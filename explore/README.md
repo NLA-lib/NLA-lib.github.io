@@ -34,6 +34,13 @@ python3 explore/content_pages.py --site /path/to/built/explorer
 
 For result placement and review, see [choosing where a guarantee belongs](content/README.md#choosing-where-a-guarantee-belongs).
 
+After copying shared assets and the About/Design pages into the deployment root,
+`python3 explore/assemble_site.py --site /path/to/site` promotes the homepage and
+generates `sitemap.xml` from the built HTML. Redirects, pages marked `noindex`,
+noncanonical aliases and asset/API directories are excluded. Large maps split into
+numbered files referenced by a sitemap index. The root `robots.txt` advertises the
+map. Modification dates are omitted because build times are not content edit dates.
+
 ## Metadata contract
 
 The input is schema 1: `commit`, `date`, `decls`, `modules`, and `sourceHashes`.

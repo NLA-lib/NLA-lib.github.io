@@ -81,7 +81,7 @@ jobs:
             --out ../_site/explore $renames $module_map
       - name: Add shared assets, About and Design pages
         run: rsync -a --exclude .git --exclude .github --exclude explore --exclude _site ./ _site/
-      - name: Make the Explorer the homepage
+      - name: Assemble the homepage and crawler sitemap
         run: python3 explore/assemble_site.py --site _site
       - uses: actions/configure-pages@v5
       # one artifact name per attempt: a re-run would otherwise find two "github-pages" artifacts

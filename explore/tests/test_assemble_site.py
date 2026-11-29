@@ -3,6 +3,8 @@ from pathlib import Path
 import tempfile
 import unittest
 from assemble_site import assemble, MARKER
+from sitemap import NAMESPACE
+import xml.etree.ElementTree as ET
 
 class SiteAssemblyTests(unittest.TestCase):
     def setUp(self):
@@ -21,9 +23,17 @@ class SiteAssemblyTests(unittest.TestCase):
         self.assertIn('content="0;url=/"',redirect)
         self.assertEqual((self.site/'explore/theory/index.html').read_text(),'Theory remains here')
         self.assertIn('About NLA-lib',(self.site/'about/index.html').read_text())
+        urls = [node.text for node in ET.parse(self.site/'sitemap.xml').getroot().iter('{' + NAMESPACE + '}loc')]
+        self.assertIn('https://nla-lib.org/', urls)
+        self.assertIn('https://nla-lib.org/explore/theory/', urls)
+        self.assertNotIn('https://nla-lib.org/explore/', urls)
     def test_assembly_can_repeat_without_turning_homepage_into_redirect(self):
-        assemble(self.site);original=(self.site/'index.html').read_bytes();assemble(self.site)
+        assemble(self.site);original=(self.site/'index.html').read_bytes()
+        (self.site/'explore/new').mkdir()
+        (self.site/'explore/new/index.html').write_text('<h1>New result</h1>')
+        assemble(self.site)
         self.assertEqual((self.site/'index.html').read_bytes(),original)
+        self.assertIn('https://nla-lib.org/explore/new/', (self.site/'sitemap.xml').read_text())
     def test_missing_about_fails_before_replacing_homepage(self):
         (self.site/'about/index.html').unlink()
         with self.assertRaises(ValueError):assemble(self.site)
