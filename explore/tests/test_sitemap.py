@@ -44,7 +44,7 @@ class SitemapTests(unittest.TestCase):
             ORIGIN + '/explore/statements/a/',
             ORIGIN + '/explore/library/declarations/%CF%81%20%26%20sum/',
         ]))
-        self.assertFalse(list(ET.parse(self.site / 'sitemap.xml').getroot().iter('lastmod')))
+        self.assertFalse(list(ET.parse(self.site / 'sitemap.xml').getroot().iter('{' + NAMESPACE + '}lastmod')))
 
     def test_large_sites_split_and_repeat_builds_remove_obsolete_parts(self):
         for name in ['one', 'two', 'three']:
