@@ -139,3 +139,31 @@ unchanged baseline content: four unplaced named results, one unplaced tagged
 method, and 607 legacy inline-signature checks incompatible with the current
 separate statement pages. This update adds no findings and changes no audit rules.
 Browser QA was unavailable because the environment lacks Chromium system libraries.
+
+## QR presentation against `e207eefa` (2026-12-01)
+
+The QR overview and matrix-factorization task now distinguish classical and
+modified Gram–Schmidt, two-pass basis extension, full mathematical Householder
+QR, and Hessenberg Givens QR with its stored row-rotation component. Classical
+Gram–Schmidt is no longer a placeholder. The modified implementation also
+presents its exact scalar lowering. All three Gram–Schmidt pages show verified
+source definitions, arithmetic contracts, work/storage scope and accuracy.
+
+The new Householder and Givens method pages present mathematical constructions
+without labeling them complete stored factorization drivers. The Givens kernel
+has its own exact scalar implementation page. CGS preserves the incoming lower
+triangle of R and its backward reconstruction bound assumes nonzero decoded
+diagonal entries. MGS returns basis columns, not stored R. CGS2 remains a basis
+extension; generic linked block Golub–Kahan composition theorems exist, but a
+concrete instantiation is not presented here.
+
+Validation: the matching published-source build passed; 157 regression tests
+passed with eight optional integrations skipped; all 7,179 authored KaTeX
+expressions passed; the organization audit found no issues across 167 pages.
+Rendered checks cover eight QR/GS routes, internal links, pinned snapshot
+references and implementation source disclosures. The environment's previously
+identified browser-library limitation remains; no visual browser QA is claimed.
+No Lean proof, extraction snapshot, audit baseline or check policy changed.
+
+The [remaining-family inventory](qr-and-family-coverage.md) separates further
+presentation work from substantial missing driver projects.

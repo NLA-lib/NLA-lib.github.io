@@ -25,12 +25,16 @@ groups:
   family: matrix-factorizations
 - id: orthogonal
   title: Orthogonal factors and bases
-  summary: Construct orthonormal columns and the corresponding triangular coefficients.
+  summary: QR constructions by Householder reflectors or Hessenberg Givens rotations, and stored classical, modified and two-pass Gram–Schmidt programs.
   algorithms:
   - qr
+  - householder-qr
+  - givens-hessenberg-qr
   - gram-schmidt
   summaries:
-    qr: Specify orthogonal and triangular factors of a matrix.
+    qr: Compare QR constructions, stored orthogonalization programs and the guarantees available for each.
+    householder-qr: Construct full QR mathematically by successive tail reflectors; a stored dense driver is not presented.
+    givens-hessenberg-qr: Factor a tall upper-Hessenberg matrix by adjacent rotations and inspect the stored rotation kernel.
     gram-schmidt: Construct a basis by successive orthogonal projections; classical and modified orderings
       are implementations.
 - id: singular-values
