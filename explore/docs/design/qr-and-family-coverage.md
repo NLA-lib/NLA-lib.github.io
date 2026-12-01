@@ -46,31 +46,47 @@ bounded source audit, not a claim that no differently named routine exists.
 | Sparse direct methods | Dense LU/Cholesky and unrelated sparse sketching | Symbolic factorization, elimination ordering, and sparse numeric LU/Cholesky drivers |
 | GMRES and MINRES | Exact Arnoldi–Givens/back-substitution correspondence and MINRES recurrence equivalence | Stored Ops drivers and execution/resource/rounding contracts for those recurrences |
 
-## Existing programs with high-value presentation gaps
+## Existing programs reviewed in the combined coverage PR
 
-These are better suited to the next explorer pass than being described as new
+The combined coverage branch now presents the following existing programs.
+These are presentation and source-disclosure changes, rather than new Lean
 algorithm implementations:
 
 1. **Hessenberg reduction.** `Eigensolvers/HessenbergReduction.lean` contains
    the bottom-up rounded scalar `hessenbergReduceLast`, its rotation log,
    termination, machine-write correspondence and backward stability. The
    overview's exact top-down mathematical construction is a different program.
+   Separate implementation pages now present the bottom-up reducer and the
+   wrapper that replays its log on a stored accumulator.
 2. **Block Golub–Kahan.** `Krylov/GolubKahan/Band/Certification.lean` contains
    a fixed program, exact certificate, primitive counts and closed scratch.
-   The linked/stored-extension and finite-precision run results need a careful
-   bridge audit before being promoted to driver accuracy guarantees.
+   The implementation page now explains generic exact and rounded linking,
+   primitive counts, packed output storage and decoded-output accuracy. A
+   concrete CGS2 lower-model certificate is still not presented. The counted
+   linking theorem's common scratch hypothesis covers every extension frame;
+   it must not be specialized to dimension-growing scratch without a proof.
 3. **Newton–Schulz matrix sign.** `Eigensolvers/Sign/Alg.lean` and `Routine.lean`
    provide a capped program and routine judgment with matrix multiplication
-   as a primitive. Termination at the cap does not itself imply convergence.
-4. **Rounded PCG and Lanczos.** Existing stored certificates still need readable
+   as a primitive. The new capped implementation page distinguishes total
+   word execution from the stored-output numerical theorem, including its
+   finite-range, gap, precision and sufficient-cap conditions.
+4. **Rounded PCG.** A separate stored scalar zero-start page now presents the
+   physical prefix certificate, explicit instruction polynomial, complete
+   caller payload, and spectral and precision window assumptions. It does
+   not transfer exact convergence rates to the rounded run or identify a
+   zero recurrence residual with an exact solution residual.
+
+## Remaining presentation work
+
+1. **Rounded Lanczos.** Existing stored certificates still need readable
    model-specific guarantees, as recorded in the implementation presentation
-   review.
-5. **Randomized low-rank methods.** Several RSVD presentations remain
+   review. The ordinary-CG source-adapter gap remains separate from this PR.
+2. **Randomized low-rank methods.** Several RSVD presentations remain
    placeholders despite substantial error theory. Review their actual execution
    certificates separately rather than treating mathematical bounds as stored
    implementation guarantees.
 
-The recommended next sequence is Hessenberg reduction and block Golub–Kahan
-presentation, followed by stored Householder/general Givens QR and column
-pivoting. Symmetric indefinite LDL and classical dense SVD are separate larger
-implementation projects.
+The next substantial QR projects are stored Householder/general Givens QR
+drivers and column pivoting. Symmetric indefinite LDL and classical dense SVD
+are separate larger implementation projects. Further explorer passes can
+address Lanczos and randomized low-rank presentations independently.

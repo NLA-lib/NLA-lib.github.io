@@ -1,0 +1,115 @@
+---
+kind: implementation
+id: capped
+algorithm: newton-schulz-sign
+title: Capped Hermitian Newton–Schulz iteration
+summary: A stored scalar program with a matrix multiplication primitive, explicit stopping tests, and a conditional spectral-norm accuracy theorem.
+status: ready
+implementation_declarations:
+- NLAlib.Sign.signRoutine
+- NLAlib.Sign.program
+- NLAlib.Sign.initialized
+- NLAlib.Sign.loop
+- NLAlib.Sign.round
+- NLAlib.Sign.step
+- NLAlib.Sign.test
+arithmetic_models:
+- id: word
+  title: Functional scalar operations and matrix multiplication
+- id: guarded
+  title: Finite range arithmetic and matrix product error
+search_aliases: [SIGN, capped matrix sign, Newton–Schulz sign]
+---
+
+## Mathematical method
+
+{{ generated:mathematical-method }}
+
+## Algorithm
+
+The routine reads a complex $n\times n$ matrix $A$ and two scalar words, tolerance $\varepsilon$ followed by scale $b$, and writes an $n\times n$ matrix $X$. Complex entries use interleaved real and imaginary words in column-major order; entry $(i,j)$ begins at offset $2(jn+i)$. The output block is disjoint from both inputs; the input views may overlap each other. The cap is a natural size argument, fixed independently of the stored values.
+
+```text
+allocate t[5], W[2*n*n], V[2*n*n]
+den = rounded_index_literal(4*n)
+eta = epsilon / den; lo = -eta; one = literal(1)
+X = HermitianScale(A, b)
+W = matmul(X, X)
+V = HermitianShift(W, one)
+failed = any real or imaginary word of V lies outside [lo, eta]
+repeat at most cap times while failed:
+    V = -HermitianShift(W, literal(3))
+    W = matmul(X, V)
+    X = HermitianAverage(W, literal(4))
+    W = matmul(X, X)
+    V = HermitianShift(W, one)
+    failed = any word of V lies outside [lo, eta]
+release scratch; return X
+```
+
+Every displayed scalar arithmetic operation is evaluated by the machine. `HermitianShift` subtracts its scalar from diagonal real parts, writes the literal-zero word to diagonal imaginary parts, and completes the lower triangle from the upper. `HermitianScale` divides the upper triangle by its scalar and completes it. `HermitianAverage(Y,d)` forms the upper triangle of $(Y+Y^{\mathsf H})/d$ and completes it. These transformations expand into scalar instructions; **matrix multiplication remains a supplied primitive**.
+
+The test scans every real and imaginary word, rather than computing a spectral norm. The square computed by a test is cached for the next step. The program performs the initial test even at cap zero, and refreshes the test after each executed step. Exhausting the cap returns the current iterate, whether or not it passed.
+
+{{ generated:implementation-source }}
+
+## Model of arithmetic
+
+{{ generated:arithmetic-model-selector }}
+
+::: model word
+The functional execution model fixes scalar word operations, decoded comparisons, index literals and a matrix multiplication map. The routine judgment assumes `IsScalar`, `IsCmp`, `IsMatrixMul` and `IsIndexLit`, and distinct decoded literal zero and one. It has no convergence, nonzero-divisor or precision premise. Total word operations define an output even for arbitrary parameter words; that fact supplies no numerical accuracy for those inputs.
+::: end-model
+
+::: model guarded
+The numerical theorem additionally assumes the induced `FloatMachine.IsArithAccurate dec u floor Omega mu` laws: scalar and matrix operations meet the stated finite range and error contracts. Here $u$ is the scalar error parameter, $\mathrm{floor}$ the format floor, $\Omega$ its upper range parameter and $\mu(n)$ the matrix-product error coefficient. The theorem retains the input, range, scale, spectral-gap, error and cap restrictions stated below; it is not an unconditional hardware guarantee.
+::: end-model
+
+## Operations and Storage
+
+::: definition decl:NLAlib.Sign.wordSpecification name="Resource specification for the fixed program"
+The complete instrumented tree determines `staticBudget`: primitive calls, comparisons and structural instructions are counted. Work and span weight this manifest by the supplied dense resource profile; matrix multiplication work and workspace remain parameters. Scratch is `staticPeak` of this same tree, including primitive workspace and any query reservation. Total memory is $4n^2+2$ supplied words plus that scratch bound.
+:::
+
+::: theorem decl:NLAlib.Sign.initialBytes_problem name="Supplied storage"
+The canonical problem supplies two $2n^2$-word matrix blocks, one input and one uninitialized output, and two parameter words: $4n^2+2$ words in total.
+:::
+
+The listing's scoped allocations contain $4n^2+5$ words: two interleaved square work matrices and five scalar cells. This payload is separate from the multiplication primitive's workspace. With $t\le\mathrm{cap}$ executed updates, inspection of the listing gives $2t+1$ matrix multiplications and $O((t+1)n^2)$ scalar arithmetic and comparison work, apart from constant-size initialization. This is a description of the listing, not a closed replacement for the certified instruction manifest. No scalar lowering or bit-operation bound for multiplication is claimed.
+
+## Accuracy
+
+::: theorem decl:NLAlib.Sign.signRoutine_meets name="Total stored result at every cap"
+Under the functional primitive contracts, the routine terminates at every matrix order and cap, writes the packed capped `newtonSchulzSign` result and releases scoped workspace. Only the output matrix changes. Successful stopping and numerical convergence are not premises.
+:::
+
+::: theorem decl:NLAlib.Sign.certifies_signProgram name="Counted execution of that same result"
+The fixed canonical program satisfies its word-result specification with the declared budget, work, span, scratch and total memory. Its tape position is unchanged and its three supplied buffers remain after scoped storage is released.
+:::
+
+::: model word
+The certificate identifies the machine evaluation exactly. It does not imply that the returned matrix approximates a sign function, or that a passing entrywise test is numerically trustworthy without error and input hypotheses.
+::: end-model
+
+::: model guarded
+::: definition decl:NLAlib.newtonSchulzSteps name="Required iteration bound"
+Write $N(s,e)=\mathsf{newtonSchulzSteps}(s,e)$ for the source's explicit real-valued iteration bound.
+:::
+
+::: theorem decl:NLAlib.Sign.accepts_signProgram_of_isArithAccurate name="Accuracy of the actual counted output"
+Let all numerical quantities denote decoded values. Suppose $A$ is Hermitian, every eigenvalue satisfies $|\lambda|\ge a>0$, $\|A\|_2\le b$, and $0<\varepsilon\le1/2$. Put
+$$N_0=N\left(\frac{a}{2b},\frac{\varepsilon}{16n}\right).$$
+In addition to the functional execution contracts and accurate-arithmetic laws, assume
+$$u\ge0,\quad \mu(n)\ge0,\quad \mathrm{floor}\ge0,\quad
+2n\,\mathrm{floor}\le1,\quad 9(n+1)\le\Omega,$$
+$$640n\sqrt n\,(8+\mu(n))(N_0+1)u\le \frac{a}{b}\varepsilon,
+\qquad N_0\le\mathrm{cap}.$$
+Then the actual stored output $\widehat X$ satisfies
+$$\|\operatorname{sign}(A)-\widehat X\|_2\le\varepsilon.$$
+The same accepted execution carries the resource guarantees of `wordSpecification`; this is a theorem about the program's stored output, rather than only an abstract iterate. The source formula and total arithmetic conventions also cover zero dimension.
+:::
+::: end-model
+
+## Not yet presented
+
+This page does not claim an uncapped termination theorem for arbitrary input words, convergence from arbitrary scales, a scalar implementation of matrix multiplication, or a closed numerical instruction count replacing the syntactic manifest. A cap exit alone is not a success certificate. The inverse-based Newton sign iteration and polar iterations have different programs and analyses.

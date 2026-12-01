@@ -1,0 +1,62 @@
+---
+kind: implementation
+id: with-accumulator
+algorithm: hessenberg-reduction
+title: Bottom-up reduction with stored accumulator
+summary: Reduce a complex matrix and replay the rotation log on a separate stored accumulator, with a tracked unitary-similarity contract.
+status: ready
+implementation_declarations:
+- NLAlib.hessenbergReduceQ
+- NLAlib.hessenbergReduceLast
+- NLAlib.givensReplayColumns
+arithmetic_models:
+- id: standard
+  arithmetic: standard
+  program: stored-scalar
+---
+
+## Mathematical method
+
+{{ generated:mathematical-method }}
+
+## Algorithm
+
+The tree `hessenbergReduceQ` takes `[N] (A,U) → (A,U)`, with separate live complex $N\times N$ matrix and accumulator blocks. Both use interleaved real and imaginary words in column-major order. The accumulator is an arbitrary supplied matrix; initializing it to the identity is the caller's responsibility when transformation vectors are wanted.
+
+```text
+allocate Lg[N * (1 + 5*(N-1))]
+open Lg as N slots, each of width N-1
+run bottom-up reduction of A, recording into Lg from slot zero
+replay the closed log on columns of U
+release Lg
+return A,U
+```
+
+Natural subtraction is truncated at zero. The [bottom-up program](/explore/algorithms/hessenberg-reduction/implementations/bottom-up/) records and validates its rotations; unused slots and entries represent identity rotations. Replay recomputes rounded coefficients from the logged pairs and applies the corresponding right adjoint rotations to the accumulator. It does not copy an exactly unitary matrix into storage.
+
+{{ generated:implementation-source }}
+
+## Model of arithmetic
+
+{{ generated:arithmetic-model-selector }}
+
+Assume scalar operations satisfy `StdModel u id M`, with exact comparisons and conversion to natural indices (`IsCmp id`, `IsToNat id`), index literals, and exact natural literals up to $n_{\max}\ge1$. The reviewed contract applies at orders $N\le n_{\max}$ when $200n_{\max}^2u\le1$. The two matrix blocks must be live, valid and spatially disjoint. Standard relative rounding excludes overflow and underflow; no finite exponent range is asserted.
+
+## Operations and Storage
+
+The caller supplies two $2N^2$-word matrix blocks. The wrapper allocates $N(1+5(N-1))$ scoped log words in addition to the reduction and replay's nested scratch. It runs one log opening, one bottom-up reduction, and one replay. The replay contract bounds error using the fixed log capacity of $N(N-1)$ entry positions, including zero-filled identities; this is distinct from the number of active rotations. No closed total instruction or checked peak-space bound is stated here.
+
+## Accuracy
+
+::: theorem decl:NLAlib.hessenbergReduceQ_hessenbergReducerContract name="Stored Hessenberg reducer with tracked accumulator"
+Under the model, size, capacity and separation hypotheses above, the tree satisfies the dense Schur pipeline's `HessenbergReducerContract`. It terminates on every tape and stores an upper Hessenberg matrix $\widehat H$ and accumulator $\widehat U$. There is an exact unitary $V$ and a perturbation $E$ such that
+$$\widehat H=V^{\mathsf H}(A+E)V,\qquad
+\|E\|_2\le50n_{\max}^2u\|A\|_2,$$
+and
+$$\|\widehat U-UV\|_2\le27n_{\max}^2u\|U\|_2.$$
+The guarantee holds for the supplied initial accumulator $U$; it does not assume $U=I$ or assert that $\widehat U$ is exactly unitary.
+:::
+
+## Not yet presented
+
+This program is a reduction stage, not a complete Schur eigensolver. The [dense Schur pipeline](/explore/algorithms/qr-iteration/implementations/dense-schur/) composes it with later stages. A closed instruction count, total scratch certificate and finite-range machine guarantee are not presented here.

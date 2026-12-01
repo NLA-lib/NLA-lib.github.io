@@ -4,7 +4,7 @@ kind: algorithm
 id: golub-kahan
 title: Golub–Kahan process
 summary: Build a pair of Krylov bases and a block bidiagonal factorization of a rectangular operator.
-status: outline
+status: ready
 order: 8
 theory:
 - krylov-spaces
@@ -39,7 +39,7 @@ $$\mathbf{A}\mathbf{V}_{<q}=\mathbf{U}\mathbf{R},\qquad\mathbf{A}^{\mathsf{H}}\m
 
 The process alternates products with $\mathbf{A}$ and $\mathbf{A}^{\mathsf{H}}$. It is a shared Krylov factorization for a rectangular operator, as the Lanczos process is for a Hermitian one; randomized block Krylov iteration specifies how to use it for low-rank approximation. The library states the block form, with block width $\ell$ (named `b` in the Lean statements); $\ell=1$ gives bidiagonalization from a single start vector.
 
-This page holds the exact mathematical process and its theory. The program, its certificate, and the bounds for a rounded run are on the implementation page.
+This page holds the exact mathematical process and its theory. The implementation page presents the actual stored driver, operation and memory bounds, exact and rounded execution connections, and generic certificates for substituting a concrete orthogonalization program.
 
 {{ generated:source-guides }}
 
