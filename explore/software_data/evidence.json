@@ -9,6 +9,10 @@
     "DGETF2": {
       "declaration": "NLAlib.Fortran.dgetf2",
       "parser": "fparser 0.2.1",
+      "lean_source": {
+        "file": "NLAlibTools/Fortran/Dgetf2.lean",
+        "line": 25
+      },
       "importer_version": "3",
       "source_sha256": "001a765b2a8aca7baf5238da7fc59885413eef5c35695d5ddcaff5602a0b7e3f",
       "generated_sha256": "7caca0090af3cb7486fc475aff7ed781a83710dd1cddf8e6665d5230e7fd7bc4",
@@ -16,19 +20,51 @@
       "links": [
         {
           "variant": "DGER",
-          "role": "BLAS"
+          "role": "BLAS",
+          "caller_theorem": "NLAlib.Fortran.Lu.RoundedRun.dgetf2_backward_error",
+          "contracts": [
+            {
+              "title": "Rank-one update",
+              "file": "NLAlibTools/Fortran/LuRoundedBlas.lean",
+              "line": 46
+            }
+          ]
         },
         {
           "variant": "DSCAL",
-          "role": "BLAS"
+          "role": "BLAS",
+          "caller_theorem": "NLAlib.Fortran.Lu.RoundedRun.dgetf2_backward_error",
+          "contracts": [
+            {
+              "title": "Column scaling",
+              "file": "NLAlibTools/Fortran/LuRoundedBlas.lean",
+              "line": 40
+            }
+          ]
         },
         {
           "variant": "DSWAP",
-          "role": "BLAS"
+          "role": "BLAS",
+          "caller_theorem": "NLAlib.Fortran.Lu.RoundedRun.dgetf2_backward_error",
+          "contracts": [
+            {
+              "title": "Row exchange",
+              "file": "NLAlibTools/Fortran/LuRoundedBlas.lean",
+              "line": 34
+            }
+          ]
         },
         {
           "variant": "IDAMAX",
-          "role": "BLAS"
+          "role": "BLAS",
+          "caller_theorem": "NLAlib.Fortran.Lu.RoundedRun.dgetf2_backward_error",
+          "contracts": [
+            {
+              "title": "Pivot query",
+              "file": "NLAlibTools/Fortran/LuRoundedSelection.lean",
+              "line": 37
+            }
+          ]
         },
         {
           "variant": "DGETRS",
@@ -69,6 +105,10 @@
     "DGETRS": {
       "declaration": "NLAlib.Fortran.dgetrs",
       "parser": "fparser 0.2.1",
+      "lean_source": {
+        "file": "NLAlibTools/Fortran/Dgetrs.lean",
+        "line": 25
+      },
       "importer_version": "3",
       "source_sha256": "171e13264833ac7ce9007015cb721eaba71d78400af45dd59db72635a5762318",
       "generated_sha256": "5e4d9932b167203472360343df47a6a8bb1bede8bd457d67c955f4f64ab7c040",
@@ -80,7 +120,20 @@
         },
         {
           "variant": "DTRSM",
-          "role": "BLAS"
+          "role": "BLAS",
+          "caller_theorem": "NLAlib.Fortran.Lu.Solve.linked_solve_residual",
+          "contracts": [
+            {
+              "title": "Triangular residual",
+              "file": "NLAlibTools/Fortran/SolveAccuracy.lean",
+              "line": 43
+            },
+            {
+              "title": "External call and memory",
+              "file": "NLAlibTools/Fortran/SolveLink.lean",
+              "line": 72
+            }
+          ]
         },
         {
           "variant": "DGETF2",
@@ -116,6 +169,10 @@
     "DLASWP": {
       "declaration": "NLAlib.Fortran.dlaswp",
       "parser": "fparser 0.2.1",
+      "lean_source": {
+        "file": "NLAlibTools/Fortran/Dlaswp.lean",
+        "line": 25
+      },
       "importer_version": "3",
       "source_sha256": "8f50f034f7c1c075db12dcb277e743fdd4938d788fde864a1adcca70fedbc102",
       "generated_sha256": "f21de0177588fd8e3c0c3d74553b01caf99ac31eb332b475688ebc402b0ba296",
@@ -155,6 +212,10 @@
     "DTRTRS": {
       "declaration": "NLAlib.Fortran.dtrtrs",
       "parser": "fparser 0.2.1",
+      "lean_source": {
+        "file": "NLAlibTools/Fortran/Dtrtrs.lean",
+        "line": 25
+      },
       "importer_version": "3",
       "source_sha256": "b7a90b92b6f03fad832a8481cdce34713f368f5972f13d5f0f7f7c8b37101a45",
       "generated_sha256": "924d8dba0ceb68c9f034d45b545f356be8a20b77626d90a17c1f2362a729b9a4",
@@ -162,7 +223,7 @@
       "links": [
         {
           "variant": "DTRSM",
-          "role": "BLAS"
+          "role": "The singular-exit theorem shows that this call is skipped"
         }
       ],
       "explorer_links": [],
@@ -179,6 +240,166 @@
           "signature": "theorem dtrtrs_singular (x : DtrtrsCall) (info : Option Value) (pos k : Nat)\n    (tape : Tape Value) (ext : Externals) (hf : x.NonunitFlags) (hn : x.n ≤ maxInteger)\n    (hl : x.n ≤ x.lda) (hb : x.n ≤ x.ldb) (hz : x.FirstZero k) :\n    eval (interpretation dtrtrs.toInterface ext) tape dtrtrs.routine.body\n      x.frame (x.memory info pos) =\n      some ((x.memory info pos).upd (9,0) (.int k))"
         }
       ]
+    }
+  },
+  "implementations": {
+    "commit": "98269961d5175e76f25b203ea056bf0f4593f5c4",
+    "families": {
+      "trsm": {
+        "title": "Triangular solve",
+        "variants": [
+          "DTRSM"
+        ],
+        "scope": "DGETRS uses this left-sided solve with α = 1. It supports a unit lower triangle or a non-unit upper triangle, with or without transpose, and overwrites each right-hand side in column-major storage.",
+        "guarantees": "For a triangular system of order n and scalar unit roundoff v, the residual coefficient is (1 − v)⁻ⁿ − 1 when 0 ≤ v < 1 and the executed operations satisfy the standard model. The linked DGETF2–DGETRS theorem combines this with the factorization error after a successful factorization.",
+        "exact": "With exact scalar operations in the solve, zero factorization error and a successful factorization, the returned solutions satisfy the original system or its transpose exactly.",
+        "sources": [
+          {
+            "label": "Executable Lean implementation",
+            "name": "NLAlib.Blas.Trsm.solveColumns",
+            "role": "program",
+            "file": "NLAlibTools/Blas/Trsm.lean",
+            "line": 111
+          },
+          {
+            "label": "Memory proof",
+            "name": "NLAlib.Fortran.Lu.Solve.Trsm.run_of_triangle",
+            "role": "storage",
+            "file": "NLAlibTools/Fortran/TrsmMemory.lean",
+            "line": 255
+          },
+          {
+            "label": "DGETRS call contract proof",
+            "name": "NLAlib.Fortran.Lu.Solve.trsm_physical_calls",
+            "role": "storage",
+            "file": "NLAlibTools/Fortran/TrsmMemory.lean",
+            "line": 295
+          },
+          {
+            "label": "Triangular rounding-error proof",
+            "name": "NLAlib.Fortran.Lu.Solve.Simple.triangular_contract",
+            "role": "accuracy",
+            "file": "NLAlibTools/Fortran/BlasSubstitutionAccuracy.lean",
+            "line": 207
+          },
+          {
+            "label": "Exact linked solve",
+            "name": "NLAlib.Fortran.Lu.Solve.simple_solve_exact",
+            "role": "exact",
+            "file": "NLAlibTools/Fortran/TrsmFactorSolve.lean",
+            "line": 76
+          },
+          {
+            "label": "DGETF2 and DGETRS · end-to-end residual proof",
+            "name": "NLAlib.Fortran.Lu.Solve.reference_solve_residual",
+            "role": "caller",
+            "file": "NLAlibTools/Fortran/TrsmFactorSolve.lean",
+            "line": 123
+          }
+        ]
+      },
+      "dot": {
+        "title": "Real dot product",
+        "variants": [],
+        "scope": "The NLAlib routine multiplies corresponding entries of two contiguous real vectors and sums the products. With sequential summation, it writes the resulting machine word to the output cell.",
+        "guarantees": "If multiplication has unit roundoff u and summation has error coefficient e, the absolute dot-product error is at most ((1 + u)(1 + e) − 1) times the sum of the absolute products.",
+        "exact": "With exact scalar operations and sequential summation, the decoded output equals the mathematical dot product.",
+        "sources": [
+          {
+            "label": "Executable Lean implementation",
+            "name": "NLAlib.Ops.dotSumRoutine",
+            "role": "program",
+            "file": "NLAlib/Ops/Blas/Dot.lean",
+            "line": 126
+          },
+          {
+            "label": "Sequential execution proof",
+            "name": "NLAlib.Ops.dotSum_wp_seq",
+            "role": "storage",
+            "file": "NLAlib/Ops/Blas/DotExecution.lean",
+            "line": 47
+          },
+          {
+            "label": "Rounding-error proof",
+            "name": "NLAlib.Ops.dotSumRoutine_meets",
+            "role": "accuracy",
+            "file": "NLAlib/Ops/Blas/Dot.lean",
+            "line": 136
+          },
+          {
+            "label": "Callable dot-product contract",
+            "name": "NLAlib.Ops.dotSum_satisfies",
+            "role": "accuracy",
+            "file": "NLAlib/Ops/Blas/Dot.lean",
+            "line": 201
+          },
+          {
+            "label": "Exact sequential profile",
+            "name": "NLAlib.Ops.Blas.seq_certifies_exact",
+            "role": "exact",
+            "file": "NLAlib/Ops/Profiles/BlasCert.lean",
+            "line": 137
+          },
+          {
+            "label": "Ordinary CG with sequential BLAS",
+            "name": "NLAlib.Krylov.CG.HSCG.Carried.Rounded.runs_solve_seq",
+            "role": "caller",
+            "file": "NLAlib/Krylov/CG/HSCG/Carried/Rounded/Linked.lean",
+            "line": 44
+          }
+        ]
+      },
+      "axpy": {
+        "title": "Real scaled vector addition",
+        "variants": [],
+        "scope": "The NLAlib routine updates a contiguous vector in place, computing y ← αx + y with one scalar multiply and one addition per element.",
+        "guarantees": "With nonnegative unit roundoff u, each output error is at most ((1 + u)² − 1) times the sum of the magnitudes of the original entry and the scaled input.",
+        "exact": "With exact scalar operations, the linked BLAS profile returns the decoded vector αx + y.",
+        "sources": [
+          {
+            "label": "Executable Lean implementation",
+            "name": "NLAlib.Ops.axpyLoopRoutine",
+            "role": "program",
+            "file": "NLAlib/Ops/Blas/Level1.lean",
+            "line": 110
+          },
+          {
+            "label": "Store update proof",
+            "name": "NLAlib.Ops.axpyLoopRoutine_meets_exact",
+            "role": "storage",
+            "file": "NLAlib/Ops/Blas/Level1.lean",
+            "line": 134
+          },
+          {
+            "label": "Rounding-error proof",
+            "name": "NLAlib.Ops.axpyLoopRoutine_meets",
+            "role": "accuracy",
+            "file": "NLAlib/Ops/Blas/Level1.lean",
+            "line": 215
+          },
+          {
+            "label": "Callable in-place contract",
+            "name": "NLAlib.Ops.axpyLoop_satisfies",
+            "role": "accuracy",
+            "file": "NLAlib/Ops/Blas/Level1.lean",
+            "line": 303
+          },
+          {
+            "label": "Exact BLAS profile",
+            "name": "NLAlib.Ops.Blas.seq_certifies_exact",
+            "role": "exact",
+            "file": "NLAlib/Ops/Profiles/BlasCert.lean",
+            "line": 137
+          },
+          {
+            "label": "Ordinary CG with sequential BLAS",
+            "name": "NLAlib.Krylov.CG.HSCG.Carried.Rounded.runs_solve_seq",
+            "role": "caller",
+            "file": "NLAlib/Krylov/CG/HSCG/Carried/Rounded/Linked.lean",
+            "line": 44
+          }
+        ]
+      }
     }
   }
 }
