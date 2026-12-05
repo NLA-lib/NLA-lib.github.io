@@ -16,11 +16,33 @@ class SoftwarePageTests(unittest.TestCase):
     def test_family_and_exact_symbol_have_distinct_search_targets(self):
         entries = {entry['url']: entry for entry in self.software.search_entries()}
         family = entries['/explore/software/lapack/getf2/']
-        self.assertEqual(family['title'], 'GETF2')
+        self.assertEqual(family['title'], 'xGETF2')
+        self.assertIn('GETF2', family['aliases'])
         self.assertIn('xGETF2', family['aliases'])
         source = entries['/explore/software/lapack/getf2/dgetf2/']
         self.assertIn('DGETF2', source['aliases'])
         self.assertNotIn('xGETF2', source['aliases'])
+
+    def test_generic_browse_and_concrete_proof_identity(self):
+        software = self.software
+        self.assertIn('>xGETF2</span>', software.group('lapack_top', 'gesv_comp_grp'))
+        self.assertIn('>xGETF2</a>', software.breadcrumb('lapack_top', 'getf2', include_self=True))
+        self.assertIn('Triangular factor panel, level 2', software.group('lapack_top', 'getf2'))
+        self.assertEqual(software.title('trsm'), 'xTRSM')
+        self.assertEqual(software.title('hetrf'), 'xHETRF / xSYTRF')
+        for gid, name in [('gesv_mixed', 'GESV'), ('iamax', 'IAMAX'), ('xerbla', 'XERBLA'), ('dot', 'DOT')]:
+            self.assertEqual(software.title(gid), name)
+        self.assertIn('DSGESV', software.group('lapack_top', 'gesv_mixed'))
+        self.assertIn('unit roundoff u as a parameter', software.routine('lapack_top', 'dgetf2'))
+        self.assertIn('DGETF2(M, N, A, LDA, IPIV, INFO)', software.routine('lapack_top', 'dgetf2'))
+
+    def test_blas_page_distinguishes_interface_source_and_nlalib_programs(self):
+        blas = self.software.group('blas_top', 'blas_top')
+        self.assertIn('Reference BLAS implementation', blas)
+        self.assertIn('/NLAlib/Ops/Blas/Dot.lean', blas)
+        self.assertIn('call BLAS through contracts', blas)
+        self.assertIn('/explore/software/lapack/getrs/dgetrs/', blas)
+        self.assertIn('/explore/software/blas/trsm/dtrsm/', blas)
 
     def test_browse_filter_preserves_specific_variant_evidence(self):
         normal = self.software.group('lapack_top', 'getf2')

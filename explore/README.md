@@ -179,8 +179,8 @@ and a Chromium path. See [architecture](docs/design/explorer-architecture.md) an
 
 The Software tab publishes the upstream LAPACK and BLAS topic hierarchies from the
 Reference LAPACK release identified in `software_data/catalog.json`. Every topic
-and documented routine has a static page. Family and concrete routine names are
-indexed separately, including the upstream generic names such as `xGETF2`.
+and documented routine has a static page. A family such as `xGETF2` is indexed by both `xGETF2`
+and `GETF2`. A concrete name such as `DGETF2` opens the double-real source.
 The **With checked evidence** filter limits the same hierarchy to variants with
 records in `software_data/evidence.json`. The four imported Fortran variants carry
 their own declarations and source fingerprints. Their mathematical parameters

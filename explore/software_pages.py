@@ -98,15 +98,21 @@ class SoftwareCatalog:
         group = self.groups[gid]
         title = group['title']
         if group['kind'] == 'family':
+            generic = [a for a in group['aliases'] if a.startswith('x')]
+            # Some Netlib groups also contain mixed-precision or differently named
+            # routines. A generic heading must account for every listed member.
+            covered = {prefix + name[1:].lower() for name in generic for prefix in 'sdcz'}
+            if generic and all(self.routines[r]['name'].lower() in covered for r in group['routines']):
+                return ' / '.join(generic)
             label = title.partition(': ')[0]
-            if label.upper() in group.get('aliases', []) or re.fullmatch(r'[a-z][a-z0-9_]*', label):
+            if re.fullmatch(r'[a-z][a-z0-9_]*', label):
                 return label.upper()
         return title
 
     def group_description(self, gid):
-        title = self.groups[gid]['title']
-        label, sep, description = title.partition(': ')
-        return description if sep and label.upper() == self.title(gid) else ''
+        group = self.groups[gid]
+        _, _, description = group['title'].partition(': ')
+        return description if group['kind'] == 'family' and self.title(gid) != group['title'] else ''
 
     def group_path(self, root, gid):
         package = 'software/' + PACKAGES[root][0]
@@ -168,15 +174,26 @@ class SoftwareCatalog:
         ids = self.group_members[gid]
         with_evidence = ids & self.checked_ids
         metadata = [f'Reference LAPACK {escape(self.catalog["version"])}', link(group['url'], 'Netlib documentation')]
-        generic = next((alias for alias in group.get('aliases', []) if alias.startswith('x')), None)
-        if generic:
-            metadata.append('Generic notation <code>' + escape(generic) + '</code>')
         body = '<p class="software-meta">' + ' · '.join(metadata) + '</p>'
         description = self.group_description(gid)
         if description:
             body += '<p>' + escape(description[:1].upper() + description[1:]) + '</p>'
         if root == gid:
-            body += '<p>' + PACKAGES[root][2] + '</p>' + search_form()
+            if root == 'blas_top':
+                body += ('<p>BLAS specifies interfaces for vector and matrix operations. The routines below come from '
+                         'the Reference BLAS implementation distributed with LAPACK. '
+                         + link('https://netlib.org/blas/', 'BLAS documentation') + '</p>'
+                         '<p>NLAlib also defines its own kernels, such as its ' +
+                         link(self.snapshot['repository'] + '/blob/' + self.snapshot['commit'] +
+                              '/NLAlib/Ops/Blas/Dot.lean#L103-L108', 'dot-product routine') +
+                         '. Imported LAPACK routines call BLAS through contracts. For example, the ' +
+                         self.symbol_link('DGETRS', root) + ' proof uses the memory and accuracy guarantees of ' +
+                         self.symbol_link('DTRSM', root) + '.</p>')
+            else:
+                body += '<p>' + PACKAGES[root][2] + '</p>'
+            body += ('<p>A lowercase <code>x</code> stands for the data-type prefix in a routine family. '
+                     'Open a source variant to see the actual Fortran routine. ' +
+                     link('https://netlib.org/lapack/lug/node24.html', 'LAPACK naming convention') + '</p>' + search_form())
         if with_evidence or root == gid:
             body += coverage_control(path, checked)
         parents = self.parents[root, gid]
@@ -318,7 +335,7 @@ class SoftwareCatalog:
             title = self.title(gid)
             ancestors = self.ancestors[root, gid]
             summary = ' · '.join(part for part in (' › '.join(self.title(parent) for parent in ancestors), self.group_description(gid)) if part)
-            yield entry(self.group_path(root, gid), title, summary or PACKAGES[root][2], [title, *group.get('aliases', [])])
+            yield entry(self.group_path(root, gid), title, summary or PACKAGES[root][2], list(dict.fromkeys([title, *group.get('aliases', [])])))
         for root, rid in self.homes:
             routine = self.routines[rid]
             gid = self.homes[root, rid][0]
