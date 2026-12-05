@@ -240,12 +240,11 @@ class SoftwareCatalog:
                 '<h3 class="explorer-card-title">' + escape(title) + '</h3><p>' + escape(summary) +
                 '</p><p class="explorer-card-note">' + ' · '.join(self.program_models(record).values()) + '</p></a>')
 
-    def implementation_section(self, families, directory=False):
+    def implementation_section(self, families):
         cards = []
         for gid in families:
             impl = self.implementations['families'][gid]
-            prefix = self.title(gid) + ' · ' if directory else ''
-            summary = prefix + impl['program']['algorithm'][0]
+            summary = impl['program']['algorithm'][0]
             cards.append('<section id="implementation-' + gid + '">' +
                          self.implementation_card('blas_top', gid, impl, summary) + '</section>')
         return '<h2 id="nlalib-implementations">NLAlib implementations</h2>' + ''.join(cards) if cards else ''
@@ -374,74 +373,23 @@ class SoftwareCatalog:
                      '<h2 class="explorer-card-title">' + title + '</h2><p>' + description + '</p>'
                      '<p class="explorer-card-note">' + count(len(ids), 'routine') + ' · ' +
                      f'{checked_count} with source-variant proofs</p></a>')
-        impl_url = url(self.group_path('blas_top', 'blas_top')) + '#nlalib-implementations'
-        body += '<p>' + link(impl_url, 'Browse NLAlib’s BLAS implementations and proofs') + '</p>'
         body += '<p class="software-meta">' + link(BASE + 'api/v1/software/LAPACK-LICENSE.txt', 'Upstream license') + '</p>'
         body += self.proof_list('lapack_top', self.evidence)
         return body
 
-    def row(self, href, title, meta='', source=''):
-        return (('<li class="software-variant">' if source else '<li>') + '<a href="' +
+    def row(self, href, title, meta='', source='', anchor=''):
+        attrs = ' class="software-variant"' if source else ''
+        if anchor:
+            attrs += ' id="' + escape(anchor, quote=True) + '"'
+        return ('<li' + attrs + '><a href="' +
                 escape(href, quote=True) + '"><span>' + escape(title) + '</span>' +
                 ('<small>' + escape(meta) + '</small>' if meta else '') + '</a>' + source + '</li>')
 
-    def group(self, root, gid, checked=False):
-        group = self.groups[gid]
-        path = self.group_path(root, gid)
-        ids = self.group_members[gid]
-        with_evidence = ids & self.checked_ids
-        metadata = [f'Reference LAPACK {escape(self.catalog["version"])}', link(group['url'], 'Netlib documentation')]
-        body = '<p class="software-meta">' + ' · '.join(metadata) + '</p>'
-        description = self.group_description(gid)
-        if description:
-            body += '<p>' + escape(description[:1].upper() + description[1:]) + '</p>'
-        if root == gid:
-            if root == 'blas_top':
-                body += ('<p>BLAS specifies interfaces for vector and matrix operations. The routines below come from '
-                         'the Reference BLAS implementation distributed with LAPACK. '
-                         + link('https://netlib.org/blas/', 'BLAS documentation') + '</p>'
-                         '<p>Imported LAPACK routines call BLAS through contracts. An NLAlib implementation '
-                         'can supply the operation and prove that its code meets the contract.</p>')
-            else:
-                body += '<p>' + PACKAGES[root][2] + '</p>'
-            body += ('<p>A lowercase <code>x</code> stands for the data-type prefix in a routine family. '
-                     'Open a source variant to see the actual Fortran routine. ' +
-                     link('https://netlib.org/lapack/lug/node24.html', 'LAPACK naming convention') + '</p>' + search_form())
-        if with_evidence or root == gid:
-            body += coverage_control(path, checked)
-        implementations = self.implementations['families']
-        if root == gid == 'blas_top':
-            body += self.implementation_section(implementations, directory=True)
-        elif root == 'blas_top' and gid in implementations:
-            body += self.implementation_section([gid])
-        symbols = [symbol for symbol in self.evidence if self.symbol_ids[symbol.casefold()] in with_evidence]
-        if group['kind'] == 'family' and symbols:
-            body += '<h2 id="evidence">NLAlib implementations</h2>'
-            for symbol in symbols:
-                record = self.evidence[symbol]
-                variant = url(self.routine_path(root, self.symbol_ids[symbol.casefold()]))
-                body += self.implementation_card(root, gid, record, 'Generated from Reference LAPACK ' + symbol + '.')
-                body += '<p>' + self.lean_link(record['lean_source'], 'Generated Lean routine') + ' · ' + link(variant, 'Source and import record') + '</p>'
-                body += self.result_links(record)
-        elif root == gid:
-            body += self.proof_list(root, symbols)
-        if root == gid == 'blas_top' and not checked:
-            body += self.caller_proofs(root, sorted(ids))
-        elif group['kind'] == 'family' and not checked:
-            callers = self.caller_proofs(root, group['routines'])
-            if callers and not with_evidence:
-                callers += '<p>This catalog has no proof for the reference implementations in this family.</p>'
-            body += callers
-        parents = self.parents[root, gid]
-        if len(parents) > 1:
-            body += '<p>Also listed under ' + ', '.join(
-                link(url(self.group_path(root, g)), self.title(g)) for g in parents[1:]) + '.</p>'
-
-        children = group['children']
+    def topic_rows(self, root, gid, checked, directory=False):
         child_rows = []
         # Netlib uses empty groups as section dividers among sibling families.
         divider = ''
-        for child in children:
+        for child in self.groups[gid]['children']:
             subgroup = self.groups[child]
             if subgroup['kind'] == 'divider' and not subgroup['children'] and not subgroup['routines']:
                 divider = '<li class="software-divider">' + link(url(self.group_path(root, child)), self.title(child)) + '</li>'
@@ -459,8 +407,78 @@ class SoftwareCatalog:
             meta = (description + ' · ' if description else '') + count(len(subset), 'routine')
             if proof_count:
                 meta += f' · {proof_count} with source-variant proofs'
+            # Older package bookmarks identify a program. Their anchors now sit
+            # on the corresponding family entry in the full BLAS directory.
+            anchor = 'implementation-' + child if directory and child in self.implementations['families'] else ''
             child_rows.append(self.row(url(self.group_path(root, child) + ('/checked' if checked else '')),
-                                       self.title(child), meta))
+                                       self.title(child), meta, anchor=anchor))
+        return child_rows
+
+    def blas_directory(self, checked):
+        root = 'blas_top'
+        path = self.group_path(root, root)
+        body = ('<p id="nlalib-implementations">Choose a function family to see its source variants '
+                'and available NLAlib implementations.</p>')
+        sections = []
+        for level in self.groups[root]['children']:
+            rows = self.topic_rows(root, level, checked, directory=True)
+            if rows:
+                level_path = self.group_path(root, level) + ('/checked' if checked else '')
+                sections += ['<h2>' + link(url(level_path), self.title(level)) + '</h2>',
+                             '<ul class="software-list">' + ''.join(rows) + '</ul>']
+        body += ''.join(sections) or '<p>No Reference BLAS source variant has a recorded proof.</p>'
+        body += coverage_control(path, checked) + search_form()
+        body += ('<p>BLAS specifies interfaces for vector and matrix operations. The source variants come '
+                 'from Reference BLAS in LAPACK ' + escape(self.catalog['version']) + '. A lowercase '
+                 '<code>x</code> stands for a data-type prefix. Imported LAPACK routines call BLAS '
+                 'through contracts.</p><p class="software-meta">' +
+                 link(self.groups[root]['url'], 'Netlib routine directory') + ' · ' +
+                 link('https://netlib.org/blas/', 'BLAS documentation') + '</p>')
+        return body
+
+    def group(self, root, gid, checked=False):
+        if root == gid == 'blas_top':
+            return self.blas_directory(checked)
+        group = self.groups[gid]
+        path = self.group_path(root, gid)
+        ids = self.group_members[gid]
+        with_evidence = ids & self.checked_ids
+        metadata = [f'Reference LAPACK {escape(self.catalog["version"])}', link(group['url'], 'Netlib documentation')]
+        body = '<p class="software-meta">' + ' · '.join(metadata) + '</p>'
+        description = self.group_description(gid)
+        if description:
+            body += '<p>' + escape(description[:1].upper() + description[1:]) + '</p>'
+        if root == gid:
+            body += '<p>' + PACKAGES[root][2] + '</p>'
+            body += ('<p>A lowercase <code>x</code> stands for the data-type prefix in a routine family. '
+                     'Open a source variant to see the actual Fortran routine. ' +
+                     link('https://netlib.org/lapack/lug/node24.html', 'LAPACK naming convention') + '</p>' + search_form())
+        if with_evidence or root == gid:
+            body += coverage_control(path, checked)
+        if root == 'blas_top' and gid in self.implementations['families']:
+            body += self.implementation_section([gid])
+        symbols = [symbol for symbol in self.evidence if self.symbol_ids[symbol.casefold()] in with_evidence]
+        if group['kind'] == 'family' and symbols:
+            body += '<h2 id="evidence">NLAlib implementations</h2>'
+            for symbol in symbols:
+                record = self.evidence[symbol]
+                variant = url(self.routine_path(root, self.symbol_ids[symbol.casefold()]))
+                body += self.implementation_card(root, gid, record, 'Generated from Reference LAPACK ' + symbol + '.')
+                body += '<p>' + self.lean_link(record['lean_source'], 'Generated Lean routine') + ' · ' + link(variant, 'Source and import record') + '</p>'
+                body += self.result_links(record)
+        elif root == gid:
+            body += self.proof_list(root, symbols)
+        if group['kind'] == 'family' and not checked:
+            callers = self.caller_proofs(root, group['routines'])
+            if callers and not with_evidence:
+                callers += '<p>This catalog has no proof for the reference implementations in this family.</p>'
+            body += callers
+        parents = self.parents[root, gid]
+        if len(parents) > 1:
+            body += '<p>Also listed under ' + ', '.join(
+                link(url(self.group_path(root, g)), self.title(g)) for g in parents[1:]) + '.</p>'
+
+        child_rows = self.topic_rows(root, gid, checked)
         if child_rows:
             body += '<h2>Topics</h2><ul class="software-list">' + ''.join(child_rows) + '</ul>'
         rows = []

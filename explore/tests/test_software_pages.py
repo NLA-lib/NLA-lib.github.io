@@ -48,13 +48,19 @@ class SoftwarePageTests(unittest.TestCase):
         self.assertIn('data-statement-id=', software.imported_implementation('lapack_top', 'getf2', 'dgetf2'))
         self.assertIn('DGETF2(M, N, A, LDA, IPIV, INFO)', software.routine('lapack_top', 'dgetf2'))
 
-    def test_blas_page_distinguishes_interface_source_and_nlalib_programs(self):
-        blas = self.software.group('blas_top', 'blas_top')
-        self.assertIn('Reference BLAS implementation', blas)
-        self.assertIn('/explore/software/blas/dot/implementations/products-and-sum/', blas)
-        self.assertIn('call BLAS through contracts', blas)
-        self.assertIn('/explore/software/lapack/getrs/', blas)
-        self.assertIn('/explore/software/blas/trsm/dtrsm/', blas)
+    def test_blas_directory_links_every_level_and_family_in_upstream_order(self):
+        software = self.software
+        directory = software.group('blas_top', 'blas_top')
+        top = software.groups['blas_top']
+        expected = [gid for level in top['children'] for gid in [level, *software.groups[level]['children']]]
+        actual = re.findall(r'href="/explore/software/blas/([^/"]+)/"', directory)
+        self.assertEqual([gid for gid in actual if gid != 'checked'], expected)
+        self.assertEqual(sum(software.groups[gid]['kind'] == 'family' for gid in actual if gid != 'checked'), 38)
+        self.assertNotIn('/implementations/', directory)
+        self.assertNotIn('/explore/statements/', directory)
+        self.assertIn('No Reference BLAS source variant has a recorded proof', software.group('blas_top', 'blas_top', True))
+        self.assertNotIn('/blas/#nlalib-implementations', software.home())
+        self.assertIn('id="nlalib-implementations"', directory)
 
     def test_browse_filter_preserves_specific_variant_evidence(self):
         normal = self.software.group('lapack_top', 'getf2')
@@ -160,7 +166,8 @@ class SoftwarePageTests(unittest.TestCase):
         for gid, target in [('trsm', 'Trsm.lean#L111'), ('dot', 'Dot.lean#L126'), ('axpy', 'Level1.lean#L110')]:
             record = software.implementations['families'][gid]
             path = '/explore/' + software.implementation_path('blas_top', gid, record) + '/'
-            self.assertIn(path, directory)
+            self.assertNotIn(path, directory)
+            self.assertIn(f'id="implementation-{gid}"><a href="/explore/software/blas/{gid}/"', directory)
             family = software.group('blas_top', gid)
             self.assertIn(f'id="implementation-{gid}"', family)
             detail = software.blas_implementation(gid)
