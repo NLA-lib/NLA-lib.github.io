@@ -24,7 +24,7 @@ import yaml
 from bibliography import editorial_references, references_panel, frontend_references
 from statement_sources import STATEMENT, load_statements, expand_imports
 
-from cg_presentation import card, disclosure, mathematics, prose
+from cg_presentation import arithmetic_model_picker, card, disclosure, mathematics, prose
 from notation import math_spans
 from models import FACETS as MODEL_FACETS, FACTS as MODEL_FACTS, PROGRAMS, model_title, tags as model_tags
 from rendering import (INDEX_SIZES_LABEL, INDEX_SIZES_TIP, badge, commentary_html, inline_title, notes_html, record_component,
@@ -701,17 +701,6 @@ class Explorer:
             models = page.meta.get('arithmetic_models')
             if not models:
                 raise ValueError(f'{page.source}: arithmetic-model-selector requires arithmetic_models')
-            # Same place, same frame: a selector for several models, a plain line for one.
-            if len(models) > 1:
-                options = ''.join('<option value="' + model['id'] + '"' +
-                                  (' data-aliases="' + ' '.join(model['aliases']) + '"' if model.get('aliases') else '') +
-                                  '>' + html.escape(model['title']) + '</option>' for model in models)
-                control = ('<label for="computation-model">Show the statements for</label>'
-                           '<select id="computation-model">' + options + '</select>'
-                           '<p id="model-status" class="visually-hidden" role="status"></p>')
-            else:
-                control = ('<p class="cg-model-label">All statements on this page are for</p><p class="cg-model-value">' +
-                           html.escape(models[0]['title']) + '</p>')
             notes = '<a href="' + BASE + 'arithmetic-models/">Definitions of the arithmetic models</a>'
             siblings = [p for p in self.pages.values() if p.kind == 'implementation' and p is not page
                         and p.meta['algorithm'] == page.meta['algorithm'] and self.status(p) != 'placeholder']
@@ -719,7 +708,7 @@ class Explorer:
                 notes += ' · Other programs of this algorithm: ' + ', '.join(
                     self.link(p) + self.model_names(p, ' (', ')') for p in
                     sorted(siblings, key=lambda p: (p.meta.get('order', 100), p.meta['title'])))
-            return '<section class="cg-model-picker">' + control + '<p class="explorer-card-note">' + notes + '</p></section>'
+            return arithmetic_model_picker(models, notes)
         if slot == 'task-groups':
             if page.kind != 'task':
                 raise ValueError(f'{page.source}: task-groups requires a task page')

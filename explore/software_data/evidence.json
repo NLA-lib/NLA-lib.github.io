@@ -8,6 +8,15 @@
   "variants": {
     "DGETF2": {
       "declaration": "NLAlib.Fortran.dgetf2",
+      "program": {
+        "slug": "dgetf2",
+        "title": "Unblocked LU with partial pivoting",
+        "algorithm": [
+          "Process the columns from left to right. Select the first maximum-magnitude entry in the active column and record its row.",
+          "For a nonzero pivot, exchange rows as needed and form the multipliers below the pivot. Record the first zero pivot in INFO.",
+          "Apply a rank-one update to the trailing submatrix and continue. The factors share the original matrix storage."
+        ]
+      },
       "parser": "fparser 0.2.1",
       "lean_source": {
         "file": "NLAlibTools/Fortran/Dgetf2.lean",
@@ -104,6 +113,15 @@
     },
     "DGETRS": {
       "declaration": "NLAlib.Fortran.dgetrs",
+      "program": {
+        "slug": "dgetrs",
+        "title": "Solve with packed LU factors",
+        "algorithm": [
+          "Read the packed lower and upper triangular factors and the pivot indices from the completed factorization.",
+          "For a normal solve, apply the recorded row exchanges and solve first with the unit lower and then with the upper triangle.",
+          "For a transpose solve, use the transposed triangular systems in reverse order, then undo the row exchanges."
+        ]
+      },
       "parser": "fparser 0.2.1",
       "lean_source": {
         "file": "NLAlibTools/Fortran/Dgetrs.lean",
@@ -168,6 +186,14 @@
     },
     "DLASWP": {
       "declaration": "NLAlib.Fortran.dlaswp",
+      "program": {
+        "slug": "dlaswp",
+        "title": "Pivot-directed row exchanges",
+        "algorithm": [
+          "Select the pivot range and traversal direction from the pivot increment. Return immediately when the increment is zero.",
+          "Across the specified columns, exchange each selected row with the row named in the pivot vector."
+        ]
+      },
       "parser": "fparser 0.2.1",
       "lean_source": {
         "file": "NLAlibTools/Fortran/Dlaswp.lean",
@@ -211,6 +237,15 @@
     },
     "DTRTRS": {
       "declaration": "NLAlib.Fortran.dtrtrs",
+      "program": {
+        "slug": "dtrtrs",
+        "title": "Triangular solve with a singularity check",
+        "algorithm": [
+          "Check the input flags, dimensions and leading dimensions.",
+          "For a non-unit triangle, scan the diagonal. Return the first zero diagonal index in INFO if one is encountered.",
+          "After a successful check, call the triangular solve on the supplied right-hand sides."
+        ]
+      },
       "parser": "fparser 0.2.1",
       "lean_source": {
         "file": "NLAlibTools/Fortran/Dtrtrs.lean",
@@ -243,16 +278,29 @@
     }
   },
   "implementations": {
-    "commit": "98269961d5175e76f25b203ea056bf0f4593f5c4",
+    "commit": "ca3aabc60ec56701be4d3faf50592a6e24c4ce3a",
     "families": {
       "trsm": {
         "title": "Triangular solve",
+        "program": {
+          "slug": "scalar",
+          "title": "Scalar triangular substitution",
+          "algorithm": [
+            "Visit each right-hand side in turn. After accounting for transposition, traverse a lower triangle from top to bottom and an upper triangle from bottom to top.",
+            "Start with the stored right-hand-side entry. For each already solved row, subtract its value times the corresponding triangular coefficient.",
+            "Divide by the diagonal for a non-unit triangle. Write the solved entry back to the right-hand side."
+          ]
+        },
         "variants": [
           "DTRSM"
         ],
-        "scope": "DGETRS uses this left-sided solve with α = 1. It supports a unit lower triangle or a non-unit upper triangle, with or without transpose, and overwrites each right-hand side in column-major storage.",
-        "guarantees": "For a triangular system of order n and scalar unit roundoff v, the residual coefficient is (1 − v)⁻ⁿ − 1 when 0 ≤ v < 1 and the executed operations satisfy the standard model. The linked DGETF2–DGETRS theorem combines this with the factorization error after a successful factorization.",
-        "exact": "With exact scalar operations in the solve, zero factorization error and a successful factorization, the returned solutions satisfy the original system or its transpose exactly.",
+        "caller": {
+          "title": "Solve with packed LU factors",
+          "url": "/explore/software/lapack/getrs/implementations/dgetrs/"
+        },
+        "scope": "This left-sided solve with α = 1 uses a unit lower or non-unit upper triangle, with or without transpose. Let T be the resulting triangular matrix of order n. The column-major views may have independent offsets and leading dimensions of at least n. Active RHS words and the required coefficients must be initialized and correctly decoded. Coefficient reads must be disjoint from RHS writes. The kernel overwrites only the active RHS cells. With any RHS present, every non-unit pivot must be nonzero.",
+        "guarantees": "For each right-hand side b and its returned column x, the componentwise bound is |b − Tx| ≤ ((1 − u)⁻ⁿ − 1) |T| |x|. It requires 0 ≤ u < 1 and the standard-model relative error bound for each multiplication, subtraction and division actually executed.",
+        "exact": "With exact scalar multiplication, subtraction and division, the returned RHS words represent X satisfying TX = B for every column of B.",
         "sources": [
           {
             "label": "Executable Lean implementation",
@@ -262,45 +310,64 @@
             "line": 111
           },
           {
+            "label": "Input and layout contract",
+            "name": "NLAlib.Blas.Trsm.Inputs",
+            "role": "storage",
+            "file": "NLAlibTools/Blas/TrsmView.lean",
+            "line": 56
+          },
+          {
             "label": "Memory proof",
-            "name": "NLAlib.Fortran.Lu.Solve.Trsm.run_of_triangle",
+            "name": "NLAlib.Blas.Trsm.solveColumns_run",
             "role": "storage",
-            "file": "NLAlibTools/Fortran/TrsmMemory.lean",
-            "line": 255
+            "file": "NLAlibTools/Blas/TrsmExecution.lean",
+            "line": 192
           },
           {
-            "label": "DGETRS call contract proof",
-            "name": "NLAlib.Fortran.Lu.Solve.trsm_physical_calls",
-            "role": "storage",
-            "file": "NLAlibTools/Fortran/TrsmMemory.lean",
-            "line": 295
-          },
-          {
-            "label": "Triangular rounding-error proof",
-            "name": "NLAlib.Fortran.Lu.Solve.Simple.triangular_contract",
+            "label": "Standard-model proof for solveColumns",
+            "name": "NLAlib.Blas.Trsm.solveColumns_standard",
             "role": "accuracy",
-            "file": "NLAlibTools/Fortran/BlasSubstitutionAccuracy.lean",
-            "line": 207
+            "file": "NLAlibTools/Blas/TrsmCertificate.lean",
+            "line": 37
           },
           {
-            "label": "Exact linked solve",
-            "name": "NLAlib.Fortran.Lu.Solve.simple_solve_exact",
+            "label": "Exact-arithmetic proof for solveColumns",
+            "name": "NLAlib.Blas.Trsm.solveColumns_exact",
             "role": "exact",
-            "file": "NLAlibTools/Fortran/TrsmFactorSolve.lean",
-            "line": 76
+            "file": "NLAlibTools/Blas/TrsmCertificate.lean",
+            "line": 53
+          },
+          {
+            "label": "DGETRS · call and accuracy contracts",
+            "name": "NLAlib.Fortran.Lu.Solve.trsm_standard_contract",
+            "role": "caller",
+            "file": "NLAlibTools/Fortran/TrsmMemory.lean",
+            "line": 138
           },
           {
             "label": "DGETF2 and DGETRS · end-to-end residual proof",
             "name": "NLAlib.Fortran.Lu.Solve.reference_solve_residual",
             "role": "caller",
             "file": "NLAlibTools/Fortran/TrsmFactorSolve.lean",
-            "line": 123
+            "line": 120
           }
         ]
       },
       "dot": {
         "title": "Real dot product",
+        "program": {
+          "slug": "products-and-sum",
+          "title": "Products followed by summation",
+          "algorithm": [
+            "Allocate a scratch vector and write one scalar product for each pair of corresponding input entries.",
+            "Call the summation routine on the scratch vector. Store the sum in the output cell and release the scratch vector."
+          ]
+        },
         "variants": [],
+        "caller": {
+          "title": "Ordinary CG",
+          "url": "/explore/algorithms/conjugate-gradient/implementations/ordinary/?model=standard"
+        },
         "scope": "The NLAlib routine multiplies corresponding entries of two contiguous real vectors and sums the products. With sequential summation, it writes the resulting machine word to the output cell.",
         "guarantees": "If multiplication has unit roundoff u and summation has error coefficient e, the absolute dot-product error is at most ((1 + u)(1 + e) − 1) times the sum of the absolute products.",
         "exact": "With exact scalar operations and sequential summation, the decoded output equals the mathematical dot product.",
@@ -351,7 +418,19 @@
       },
       "axpy": {
         "title": "Real scaled vector addition",
+        "program": {
+          "slug": "scalar-loop",
+          "title": "Scalar AXPY loop",
+          "algorithm": [
+            "Visit corresponding entries of the input and output vectors.",
+            "Multiply the input entry by α, add the original output entry and store the result in its place."
+          ]
+        },
         "variants": [],
+        "caller": {
+          "title": "Ordinary CG",
+          "url": "/explore/algorithms/conjugate-gradient/implementations/ordinary/?model=standard"
+        },
         "scope": "The NLAlib routine updates a contiguous vector in place, computing y ← αx + y with one scalar multiply and one addition per element.",
         "guarantees": "With nonnegative unit roundoff u, each output error is at most ((1 + u)² − 1) times the sum of the magnitudes of the original entry and the scaled input.",
         "exact": "With exact scalar operations, the linked BLAS profile returns the decoded vector αx + y.",

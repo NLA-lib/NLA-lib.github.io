@@ -146,8 +146,6 @@ code, pre { font-family: var(--mono); font-size: 82%; }
 .software-variant > a:last-child { font-size:.85rem; text-decoration:underline; }
 .software-list > .software-divider { font-weight:600; background:var(--explorer-surface); }
 .software-claim h3 { margin-top:.2rem; }
-.software-result { border-top:1px solid var(--rule); margin-top:1rem; }
-.software-result h4 { margin:.2rem 0; }
 .software-provenance dl { margin-bottom:1rem; }
 .software-provenance dt { font-weight:600; margin-top:.7rem; }
 .software-provenance dd { margin-left:0; overflow-wrap:anywhere; }

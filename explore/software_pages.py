@@ -8,6 +8,9 @@ import re
 import shutil
 from urllib.parse import quote
 
+from cg_presentation import arithmetic_model_picker, pseudocode_html
+from models import model_title
+
 BASE = '/explore/'
 DATA = Path(__file__).with_name('software_data')
 PACKAGES = {
@@ -153,31 +156,86 @@ class SoftwareCatalog:
         target = f"{snap['repository']}/blob/{commit or snap['commit']}/{quote(record['file'])}#L{record['line']}"
         return link(target, label)
 
+    def implementation_path(self, root, gid, record):
+        return self.group_path(root, gid) + '/implementations/' + record['program']['slug']
+
+    def program_models(self, record):
+        # The row swaps and singular-return branch have storage and control-flow
+        # guarantees, independent of a scalar rounding model.
+        if record['program']['slug'] in {'dlaswp', 'dtrtrs'}:
+            return {'storage': 'Storage and control flow'}
+        return {key: model_title(key) for key in ('exact', 'standard')}
+
+    def implementation_card(self, root, gid, record, summary):
+        title = record['program']['title']
+        destination = url(self.implementation_path(root, gid, record))
+        return ('<a class="explorer-card explorer-link-card" href="' + destination + '">'
+                '<h3 class="explorer-card-title">' + escape(title) + '</h3><p>' + escape(summary) +
+                '</p><p class="explorer-card-note">' + ' · '.join(self.program_models(record).values()) + '</p></a>')
+
     def implementation_section(self, families, directory=False):
         cards = []
         for gid in families:
             impl = self.implementations['families'][gid]
-            links = defaultdict(list)
-            for source in impl['sources']:
-                links[source['role']].append(self.lean_link(source, source['label'], self.implementations['commit']))
-            if directory:
-                family = url(self.group_path('blas_top', gid)) + '#implementation-' + gid
-                cards.append('<li>' + link(family, self.title(gid) + ' · ' + impl['title']) +
-                             '<br>' + ' · '.join(links['program'] + links['accuracy'][:1]) + '</li>')
-            else:
-                cards.append('<section class="explorer-card software-claim" id="implementation-' + gid + '">'
-                             '<h3 class="explorer-card-title">' + escape(impl['title']) + '</h3>'
-                             '<p>' + ' · '.join(links['program']) + '</p><h4>Operations and storage</h4>'
-                             '<p>' + escape(impl['scope']) + '</p><p>' + ' · '.join(links['storage']) +
-                             '</p><h4>Exact arithmetic</h4><p>' + escape(impl['exact']) + '</p><p>' +
-                             ' · '.join(links['exact']) + '</p><h4>Standard floating-point model</h4><p>' +
-                             escape(impl['guarantees']) + '</p><p>' + ' · '.join(links['accuracy']) +
-                             '</p><h4>Used by</h4><p>' + ' · '.join(links['caller']) + '</p></section>')
-        if not cards:
-            return ''
-        return ('<h2 id="nlalib-implementations">NLAlib implementations</h2>'
-                '<p>These Lean programs implement the indicated operations within the scope shown.</p>' +
-                ('<ul>' + ''.join(cards) + '</ul>' if directory else ''.join(cards)))
+            prefix = self.title(gid) + ' · ' if directory else ''
+            summary = prefix + impl['program']['algorithm'][0]
+            links = [self.lean_link(source, source['label'], self.implementations['commit'])
+                     for source in impl['sources'] if source['role'] in {'program', 'exact', 'accuracy'}]
+            cards.append('<section id="implementation-' + gid + '">' +
+                         self.implementation_card('blas_top', gid, impl, summary) +
+                         '<p>' + ' · '.join(links) + '</p></section>')
+        return '<h2 id="nlalib-implementations">NLAlib implementations</h2>' + ''.join(cards) if cards else ''
+
+    def implementation_intro(self, root, gid, record, program_link):
+        return ('<p class="eyebrow">Implementation of ' +
+                link(url(self.group_path(root, gid)), self.title(gid)) + '</p>'
+                '<h2>Algorithm</h2>' + pseudocode_html([('', record['program']['algorithm'])]) +
+                '<p>' + program_link + '</p>')
+
+    def models_section(self, models):
+        return '<h2>Model of arithmetic</h2>' + arithmetic_model_picker(
+            [{'id': key, 'title': label} for key, label in models.items()],
+            link(BASE + 'arithmetic-models/', 'Definitions of the arithmetic models'))
+
+    def model_result(self, key, title, body):
+        return ('<section data-cg-model="' + key + '" aria-label="' + escape(title, quote=True) +
+                '"><h3>' + escape(title) + '</h3>' + body + '</section>')
+
+    def blas_implementation(self, gid):
+        impl = self.implementations['families'][gid]
+        refs = defaultdict(list)
+        for source in impl['sources']:
+            target = self.lean_link(source, source['label'], self.implementations['commit'])
+            refs[source['role']].append('<span id="lean-' + source['name'].split('.')[-1] + '">' + target + '</span>')
+        models = self.program_models(impl)
+        body = self.implementation_intro('blas_top', gid, impl, ' · '.join(refs['program']))
+        body += self.models_section(models)
+        body += '<h2>Operations and storage</h2><p>' + escape(impl['scope']) + '</p><p>' + ' · '.join(refs['storage']) + '</p>'
+        body += '<h2>Accuracy</h2>'
+        for key, text, role in [('exact', impl['exact'], 'exact'), ('standard', impl['guarantees'], 'accuracy')]:
+            body += self.model_result(key, models[key], '<p>' + escape(text) + '</p><p>' + ' · '.join(refs[role]) + '</p>')
+        caller = impl['caller']
+        body += '<h2>Used by</h2><p>' + link(caller['url'], caller['title']) + '</p><p>' + ' · '.join(refs['caller']) + '</p>'
+        return body
+
+    def imported_implementation(self, root, gid, rid):
+        symbol = self.routines[rid]['name']
+        record = self.evidence[symbol]
+        body = self.implementation_intro(root, gid, record, self.lean_link(record['lean_source'], 'Generated Lean routine for ' + symbol))
+        models = self.program_models(record)
+        structural = 'storage' in models
+        body += self.models_section(models)
+        body += ('<h2>Operations and storage</h2><pre><code>' + escape(self.routines[rid]['signature']) +
+                 '</code></pre><p>' + link(url(self.routine_path(root, rid)), symbol + ' source and import record') +
+                 ' · ' + self.source_link(rid) + '</p>')
+        body += '<h2>' + ('Execution results' if structural else 'Accuracy') + '</h2>'
+        for key, title in models.items():
+            claims = [c for c in record['claims'] if structural or (key == 'standard') == (c['kind'] == 'Rounded guarantee')]
+            body += self.model_result(key, title, self.claim_cards(claims, symbol))
+        if record['links']:
+            body += '<h2>Related routines</h2><ul>' + ''.join('<li>' + self.symbol_link(item['variant'], root) +
+                    ' · ' + escape(item['role']) + '</li>' for item in record['links']) + '</ul>'
+        return body
 
     def proof_list(self, root, symbols):
         rows = []
@@ -190,6 +248,15 @@ class SoftwareCatalog:
             return ''
         return ('<h2>Lean proofs</h2><p>Each theorem applies to the named source variant under its stated assumptions.</p>'
                 '<ul>' + ''.join(rows) + '</ul>')
+
+    def result_links(self, path, record):
+        rows = []
+        for claim in record['claims']:
+            anchor = claim_anchor(claim)
+            rows.append('<li id="' + anchor + '">' + link(url(path) + '#' + anchor, claim['title']) +
+                        ' · ' + self.lean_link(claim, 'Lean proof') + '<p>' +
+                        escape(claim['statement'].partition('. ')[0].rstrip('.')) + '.</p></li>')
+        return '<ul>' + ''.join(rows) + '</ul>'
 
     def caller_proofs(self, root, members):
         rows = []
@@ -280,10 +347,9 @@ class SoftwareCatalog:
             for symbol in symbols:
                 record = self.evidence[symbol]
                 variant = url(self.routine_path(root, self.symbol_ids[symbol.casefold()]))
-                body += ('<section class="explorer-card software-claim"><h3 class="explorer-card-title">' +
-                         escape(symbol) + '</h3><p>' + self.lean_link(record['lean_source'], 'Generated Lean routine for ' + symbol) +
-                         ' · ' + link(variant, 'Source and import record') + '</p>' +
-                         self.claim_cards(record, symbol, nested=True) + '</section>')
+                body += self.implementation_card(root, gid, record, 'Generated from Reference LAPACK ' + symbol + '.')
+                body += '<p>' + self.lean_link(record['lean_source'], 'Generated Lean routine for ' + symbol) + ' · ' + link(variant, 'Source and import record') + '</p>'
+                body += self.result_links(self.implementation_path(root, gid, record), record)
         elif root == gid:
             body += self.proof_list(root, symbols)
         if root == gid == 'blas_top' and not checked:
@@ -352,16 +418,14 @@ class SoftwareCatalog:
                 body += '<p>The upstream topic lists no routines in this release.</p>'
         return body
 
-    def claim_cards(self, evidence, symbol, nested=False):
+    def claim_cards(self, claims, symbol):
         body = ''
-        heading = 'h4' if nested else 'h3'
-        css = 'software-result' if nested else 'explorer-card software-claim'
-        for claim in evidence['claims']:
-            body += ('<section class="' + css + '" id="' + claim_anchor(claim) +
+        for claim in claims:
+            body += ('<section class="explorer-card software-claim" id="' + claim_anchor(claim) +
                      '"><p class="explorer-card-note">' +
-                     escape(claim['kind'] if nested else symbol + ' · ' + claim['kind']) +
-                     '</p><' + heading + ' class="explorer-card-title">' + escape(claim['title']) +
-                     '</' + heading + '><p>' + self.lean_link(claim, 'Open Lean proof') + ' · <code>' +
+                     escape(symbol + ' · ' + claim['kind']) +
+                     '</p><h3 class="explorer-card-title">' + escape(claim['title']) +
+                     '</h3><p>' + self.lean_link(claim, 'Open Lean proof') + ' · <code>' +
                      escape(claim['theorem'].split('.')[-1]) + '</code></p><p>' + escape(claim['statement']) +
                      '</p><p><strong>Assumptions.</strong> ' + escape(claim['assumptions']) +
                      '</p><details><summary>Full Lean statement</summary><p><code>' + escape(claim['theorem']) +
@@ -370,8 +434,8 @@ class SoftwareCatalog:
                      escape(claim['file_sha256']) + '</code></p></details></section>')
         return body
 
-    def proof(self, evidence, root, symbol):
-        body = '<h2 id="evidence">Lean proofs</h2>' + self.claim_cards(evidence, symbol)
+    def proof(self, evidence, root, path):
+        body = '<h2 id="evidence">Lean proofs</h2>' + self.result_links(path, evidence)
         snap = self.snapshot
         commit_url = snap['repository'] + '/commit/' + snap['commit']
         body += ('<h3>Source import and checked round trip</h3><p>Imported as <code>' + escape(evidence['declaration']) +
@@ -419,7 +483,9 @@ class SoftwareCatalog:
             body += '<p>Also listed under ' + ', '.join(link(url(self.group_path(root, g)), self.title(g))
                                                         for g in homes[1:]) + '.</p>'
         if evidence:
-            body += self.proof(evidence, root, routine['name'])
+            path = self.implementation_path(root, homes[0], evidence)
+            body += '<p>' + link(url(path), 'NLAlib implementation and model-specific results') + '</p>'
+            body += self.proof(evidence, root, path)
         else:
             body += '<h2 id="evidence">Reference implementation</h2><p>This catalog has no proof record for this source variant.</p>'
             body += self.caller_proofs(root, [rid])
@@ -445,14 +511,18 @@ class SoftwareCatalog:
             yield entry(self.group_path(root, gid), title, summary or PACKAGES[root][2], list(dict.fromkeys([title, *group.get('aliases', [])])))
             if root == 'blas_top' and gid in self.implementations['families']:
                 impl = self.implementations['families'][gid]
-                aliases = [name for source in impl['sources'] for name in (source['name'], source['name'].split('.')[-1])]
-                result = entry(self.group_path(root, gid), 'NLAlib ' + impl['title'].lower(),
-                               title + ' · Lean implementation and proofs · ' + impl['scope'], aliases)
-                result['id'] += ':implementation'
-                result['url'] += '#implementation-' + gid
-                result['record'] = BASE + 'api/v1/software/evidence.json'
-                result['search_text'] += ' ' + ' '.join(aliases).lower()
-                yield result
+                path = self.implementation_path(root, gid, impl)
+                for source in impl['sources']:
+                    name = source['name']
+                    short = name.split('.')[-1]
+                    title = impl['program']['title'] if source['role'] == 'program' else short
+                    result = entry(path, title, self.title(gid) + ' · ' + source['label'], [name, short])
+                    if source['role'] != 'program':
+                        result['id'] += ':' + short
+                        result['url'] += '#lean-' + short
+                    result['record'] = BASE + 'api/v1/software/evidence.json'
+                    result['search_text'] += ' ' + name.lower()
+                    yield result
         for root, rid in self.homes:
             routine = self.routines[rid]
             gid = self.homes[root, rid][0]
@@ -461,10 +531,15 @@ class SoftwareCatalog:
             yield entry(self.routine_path(root, rid), title, summary, [title])
             evidence = self.evidence.get(title.upper())
             if evidence:
+                path = self.implementation_path(root, gid, evidence)
+                program = entry(path, evidence['program']['title'], title + ' · Generated Lean implementation', [evidence['declaration']])
+                program['record'] = BASE + 'api/v1/software/evidence.json'
+                program['search_text'] += ' ' + evidence['declaration'].lower()
+                yield program
                 for claim in evidence['claims']:
                     name = claim['theorem']
                     anchor = claim_anchor(claim)
-                    proof = entry(self.group_path(root, gid), name.split('.')[-1],
+                    proof = entry(path, name.split('.')[-1],
                                   title + ' · Lean proof · ' + claim['title'], [name, name.split('.')[-1]])
                     proof['url'] += '#' + anchor
                     proof['id'] += ':' + anchor
@@ -484,8 +559,17 @@ class SoftwareCatalog:
             if self.group_members[gid] & self.checked_ids or gid == root:
                 explorer.write(path + '/checked', self.title(gid), self.group(root, gid, True), 'software',
                                self.breadcrumb(root, gid, checked=True))
+        for gid, impl in self.implementations['families'].items():
+            root = 'blas_top'
+            explorer.write(self.implementation_path(root, gid, impl), impl['program']['title'],
+                           self.blas_implementation(gid), 'software', self.breadcrumb(root, gid, include_self=True))
         for root, rid in self.homes:
             routine = self.routines[rid]
             group = self.homes[root, rid][0]
             explorer.write(self.routine_path(root, rid), routine['name'], self.routine(root, rid), 'software',
                            self.breadcrumb(root, group, include_self=True))
+            record = self.evidence.get(routine['name'].upper())
+            if record:
+                explorer.write(self.implementation_path(root, group, record), record['program']['title'],
+                               self.imported_implementation(root, group, rid), 'software',
+                               self.breadcrumb(root, group, include_self=True))
