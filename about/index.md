@@ -5,6 +5,7 @@ keywords: NLA-lib,  lean, lean4, formal verification
 menu:
   - Algorithms: /explore/algorithms/
   - Theory: /explore/theory/
+  - Software: /explore/software/
 ---
 
 We are building NLA-lib, an open source Lean 4 library covering numerical linear algebra.

@@ -5,6 +5,7 @@ tab-title: NLA-lib · Design
 menu:
   - Algorithms: /explore/algorithms/
   - Theory: /explore/theory/
+  - Software: /explore/software/
 ---
 
 NLA-lib aims to serve as a foundation for the formalization of new and existing numerical linear algebra results.

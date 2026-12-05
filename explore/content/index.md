@@ -6,6 +6,6 @@ title: Explore numerical linear algebra
 status: ready
 ---
 
-Find an algorithm for a task, study the mathematics behind it, or search the full library.
+Find an algorithm for a task, study the mathematics behind it, browse scientific software, or search the full library.
 
 {{ generated:entry-points }}

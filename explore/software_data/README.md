@@ -1,0 +1,26 @@
+# LAPACK and BLAS catalog
+
+The Explorer builds from `catalog.json` and `evidence.json` offline. Catalog entries use the exact memberships, order and identifiers of Reference LAPACK 3.12.1. This includes both top-level packages, all topics, the upstream section dividers, empty topic pages, the Fortran constants module, and every indexed function in these topics. The website’s Software paths are independent of Netlib’s hashed Doxygen URLs.
+
+## Regenerate the catalog
+
+From the site checkout:
+
+```sh
+curl -fL https://codeload.github.com/Reference-LAPACK/lapack/tar.gz/6ec7f2bc4ecf4c4a93496aa2fa519575bc0e39ca -o /tmp/lapack-3.12.1.tar.gz
+python3 explore/software_data/update_catalog.py /tmp/lapack-3.12.1.tar.gz --check
+```
+
+Omit `--check` to regenerate the JSON. The generator validates SHA-256 for the source archive and the included Netlib index snapshot before reading either. It checks every hierarchy edge against both `DOCS/groups-usr.dox` in the pinned source and the published topic table. Each concrete member of a topic is bound to its individual Netlib documentation and to the matching Fortran declaration and group annotation in the source archive. The generic x-name aliases use the family stem and actual member names. The precision variants of mixed and nonstandard groups are kept under their declared upstream topic.
+
+`netlib-index-3.12.1.zip` preserves the published Doxygen 1.11.0 topic table (`topics.html`), search manifest (`search/searchdata.js`), all 14 function index shards (`search/functions_0.js` through `functions_d.js` in hexadecimal order) and the constants-module topic page. Paths in the zip are relative to the [Netlib documentation root](https://netlib.org/lapack/explore-html/). Retaining these files keeps the 3.12.1 catalog reproducible when the public website moves on. Upstream documentation and source descriptions are distributed under the [LAPACK license](LAPACK-LICENSE.txt).
+
+## Refresh proof evidence
+
+From the site checkout:
+
+```sh
+python3 explore/software_data/update_evidence.py /path/to/nlalib-lapack --check
+```
+
+This checks the fixture and theorem snapshots using Git blobs at the revision recorded in `evidence.json`. To refresh after a source or proof change, review and publish the library commit, then rerun with `--revision FULL_COMMIT_SHA` and omit `--check`. The NLAlib checkout's `tools/fortran/README.md` documents the Lean validation and Fortran round-trip checks.

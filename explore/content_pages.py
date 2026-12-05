@@ -37,7 +37,7 @@ RELATIONS = {'tasks': 'task', 'theory': 'theory', 'prerequisites': 'theory',
 MARKER = re.compile(r'^\{\{\s*generated:([a-z-]+)\s*\}\}\s*$', re.M)
 MODEL_BLOCK = re.compile(r'^::: model ([a-z0-9][a-z0-9-]*)[ \t]*\n(.*?)^::: end-model[ \t]*$', re.M | re.S)
 MD = MarkdownIt('commonmark', {'html': False}).enable('table')
-NAVIGATION = [('algorithms', 'Algorithms'), ('theory', 'Theory')]
+NAVIGATION = [('algorithms', 'Algorithms'), ('theory', 'Theory'), ('software', 'Software')]
 
 
 def navigation(active=''):
@@ -323,6 +323,10 @@ class Explorer:
             if declaration_key:by_declaration.setdefault(declaration_key,[]).append(item)
         self.editorial_declarations={key:items[0] for key,items in by_declaration.items() if len(items)==1}
         self.references.update(frontend_references(content))
+        self.software = None
+        if 'index:software' in self.pages:
+            from software_pages import SoftwareCatalog
+            self.software = SoftwareCatalog.load()
         self.template = (self.site / 'index.html').read_text()
         self.search_version = ''
         self.search_form = ('<form id="library-search" role="search"><label>Query <input id="library-query" name="q" type="search"></label>'
@@ -667,6 +671,8 @@ class Explorer:
         self.write('references', 'Shared bibliography', bibliography, 'references')
 
     def generated(self, slot, page):
+        if slot == 'software':
+            return self.software.home()
         if slot == 'implementation-source':
             names = page.meta.get('implementation_declarations')
             if page.kind != 'implementation' or not names:
@@ -734,7 +740,7 @@ class Explorer:
             links = ''.join('<p><a href="' + g['url'] + '">' + inline_title(g['title']) + '</a></p>' for g in guides)
             return disclosure(links, 'Implementation guides') if links else ''
         if slot == 'entry-points':
-            return self.cards(self.pages['index:' + key] for key in ['algorithms', 'theory', 'library', 'api-reference'])
+            return self.cards(self.pages['index:' + key] for key in ['algorithms', 'theory', 'software', 'library', 'api-reference'] if 'index:' + key in self.pages)
         if slot == 'tasks':
             return self.cards(p for p in self.pages.values() if p.kind == 'task')
         if slot == 'algorithms':
@@ -825,7 +831,7 @@ class Explorer:
                            if kind != 'guides' or self.records['guides'])
         if slot == 'search':
             form = self.search_form.replace('<option>variant</option>', '<option>implementation</option>')
-            for kind in ['family', 'implementation', 'task', 'theory', 'guide']:
+            for kind in ['family', 'implementation', 'task', 'theory', 'guide', 'software']:
                 if '<option>' + kind + '</option>' not in form:
                     form = form.replace('<option>algorithm</option>', '<option>algorithm</option><option>' + kind + '</option>')
             # Offer only the model facts that some record of this snapshot has.
@@ -905,10 +911,10 @@ class Explorer:
             rendered = markdown(text)
         return re.sub(r'<p>EXPLORERGENERATEDBLOCK(\d+)END</p>', lambda m: slots[int(m[1])], rendered)
 
-    def write(self, path, title, body, active=''):
+    def write(self, path, title, body, active='', breadcrumb=''):
         body = statement_links(body)
         template = re.sub(r'<nav class="menu"[^>]*>.*?</nav>', navigation(active), self.template, flags=re.S)
-        page = re.sub(r'<main id="content">.*?</main>', lambda _: '<main id="content"><div class="page-heading"><h1 class="page-title">' + inline_title(mathematics(title)) + '</h1></div>' + body + '</main>', template, flags=re.S)
+        page = re.sub(r'<main id="content">.*?</main>', lambda _: '<main id="content">' + breadcrumb + '<div class="page-heading"><h1 class="page-title">' + inline_title(mathematics(title)) + '</h1></div>' + body + '</main>', template, flags=re.S)
         page = re.sub(r'<title>.*?</title>', lambda _: '<title>NLA-lib · Explorer' + (' · ' + html.escape(title) if path else '') + '</title>', page)
         page = re.sub(r'<meta name="description"[^>]*>', '', page)
         page = re.sub(r'<link rel="canonical"[^>]*>', '', page)
@@ -1043,7 +1049,7 @@ class Explorer:
         data = json.loads(path.read_text())
         inherited_search = {e['library_algorithm']: e.get('library_search_text', '')
                             for e in data['entries'] if e.get('library_algorithm')}
-        data['entries'] = [entry for entry in data['entries'] if not entry.get('editorial_page') and not entry.get('editorial_statement')]
+        data['entries'] = [entry for entry in data['entries'] if not entry.get('editorial_page') and not entry.get('editorial_statement') and not entry.get('software_page')]
         alg_routes = {p.meta['library_algorithm']: p.url for p in self.pages.values()
                       if p.kind == 'algorithm' and p.meta.get('library_algorithm')}
         for p in self.pages.values():
@@ -1068,6 +1074,8 @@ class Explorer:
             entry['url'] = alg_routes.get(entry['id'], entry['url']) if kind == 'algorithms' else self.reference_url(kind, entry['id'])
             retained.append(entry)
         data['entries'] = retained
+        if self.software:
+            data['entries'].extend(self.software.search_entries())
         for page in self.pages.values():
             data['entries'].append({'id': page.key, 'kind': page.kind, 'title': page.meta['title'], 'url': page.url,
                 'summary': page.meta.get('summary', ''), 'module': '', 'record': BASE + 'api/v1/editorial-pages.json',
@@ -1115,7 +1123,8 @@ class Explorer:
         self.search_and_registry()
         self.render_library()
         for page in self.pages.values():
-            active = ('theory' if page.kind == 'theory' or page.key in {'index:theory', 'index:arithmetic-models'} else
+            active = ('software' if page.key == 'index:software' else
+                      'theory' if page.kind == 'theory' or page.key in {'index:theory', 'index:arithmetic-models'} else
                       'library' if page.key == 'index:library' else '' if page.kind == 'home' or page.key in {'index:search', 'index:api-reference'} else 'algorithms')
             body = rendered[page.key]
             if page.kind == 'implementation':
@@ -1144,6 +1153,8 @@ class Explorer:
                        '<script>location.replace(' + json.dumps(new) + '+location.search+location.hash)</script>' +
                        '<noscript><meta http-equiv="refresh" content="0;url=' + new + '"></noscript>')
         self.render_statement_pages()
+        if self.software:
+            self.software.render(self)
         print(f'Markdown explorer: {len(self.pages)} authored pages; {sum(len(self.records[k]) for k in ["declarations", "results", "modules"]):,} library records')
 
 
