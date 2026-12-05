@@ -1,6 +1,7 @@
 """Regression tests for the upstream family vs. concrete evidence boundary."""
 import copy
 from pathlib import Path
+import re
 import sys
 import unittest
 
@@ -70,7 +71,77 @@ class SoftwarePageTests(unittest.TestCase):
         evidence = copy.deepcopy(self.software.evidence)
         evidence['DGETF2']['source_url'] = self.software.source('sgetf2')
         with self.assertRaisesRegex(ValueError, 'pinned source'):
-            SoftwareCatalog(self.software.catalog, {'variants': evidence, 'snapshot': self.software.snapshot})
+            SoftwareCatalog(self.software.catalog, {'variants': evidence, 'snapshot': self.software.snapshot,
+                                                     'implementations': self.software.implementations})
+
+    def test_direct_proofs_and_source_are_visible_without_opening_details(self):
+        software = self.software
+        proof = software.evidence['DGETF2']['claims'][0]
+        target = proof['file'] + '#L' + str(proof['line'])
+        for markup in [software.home(), software.group('lapack_top', 'getf2'),
+                       software.group('lapack_top', 'getf2', True), software.routine('lapack_top', 'dgetf2')]:
+            visible = re.sub(r'<details\b.*?</details>', '', markup, flags=re.S)
+            self.assertIn(target, visible)
+        self.assertNotIn(target, software.routine('lapack_top', 'sgetf2'))
+        source = software.routine('lapack_top', 'dgetf2')
+        self.assertIn('Fortran source</a>', source)
+        self.assertIn('Dgetf2.lean#L25">Generated Lean routine</a>', source)
+
+    def test_blas_caller_proof_and_contract_sources_have_distinct_scope(self):
+        software = self.software
+        for markup in [software.group('blas_top', 'trsm'), software.routine('blas_top', 'dtrsm')]:
+            self.assertIn('SolveCertificate.lean#L55">Caller proof in Lean</a>', markup)
+            self.assertIn('SolveAccuracy.lean#L43">Triangular residual</a>', markup)
+            self.assertIn('SolveLink.lean#L72">External call and memory</a>', markup)
+            self.assertIn('has no proof', markup)
+            self.assertNotIn('Singular.lean', markup)
+        self.assertIn('this call is skipped', software.routine('blas_top', 'dtrsm'))
+        self.assertNotIn('SolveCertificate.lean', software.routine('blas_top', 'strsm'))
+
+    def test_theorem_search_resolves_to_its_proof_section(self):
+        software = self.software
+        hits = {entry['url']: entry for entry in software.search_entries() if '#proof-' in entry['url']}
+        self.assertEqual(len(hits), sum(len(record['claims']) for record in software.evidence.values()))
+        for symbol, record in software.evidence.items():
+            rid = software.symbol_ids[symbol.casefold()]
+            gid = software.homes['lapack_top', rid][0]
+            page = software.group('lapack_top', gid)
+            for claim in record['claims']:
+                short = claim['theorem'].split('.')[-1]
+                url = '/explore/' + software.group_path('lapack_top', gid) + '/#proof-' + short
+                self.assertIn(f'id="proof-{short}"', page)
+                self.assertEqual(hits[url]['title'], short)
+                self.assertIn(claim['theorem'], hits[url]['aliases'])
+
+    def test_family_displays_program_claim_and_actual_source_variants(self):
+        family = self.software.group('lapack_top', 'getf2')
+        self.assertIn('Dgetf2.lean#L25">Generated Lean routine for DGETF2', family)
+        self.assertIn('unit roundoff u as a parameter', family)
+        self.assertIn('every entry of QA − LU', family)
+        self.assertIn('Full Lean statement', family)
+        for prefix in 'sdcz':
+            self.assertIn(f'/SRC/{prefix}getf2.f#L', family)
+
+    def test_blas_programs_are_scoped_to_their_families(self):
+        software = self.software
+        directory = software.group('blas_top', 'blas_top')
+        for gid, target in [('trsm', 'Trsm.lean#L111'), ('dot', 'Dot.lean#L126'), ('axpy', 'Level1.lean#L110')]:
+            self.assertIn(f'/explore/software/blas/{gid}/#implementation-{gid}', directory)
+            self.assertIn(target, directory)
+            family = software.group('blas_top', gid)
+            self.assertIn(target, family)
+            self.assertIn(f'id="implementation-{gid}"', family)
+            for section in ['Operations and storage', 'Exact arithmetic', 'Standard floating-point model', 'Used by']:
+                self.assertIn(f'<h4>{section}</h4>', family)
+            if gid != 'trsm':
+                self.assertIn('BlasCert.lean#L137', family)
+                self.assertIn('Linked.lean#L44', family)
+        dtrsm = software.routine('blas_top', 'dtrsm')
+        self.assertIn('TrsmFactorSolve.lean#L123', dtrsm)
+        self.assertIn('BlasSubstitutionAccuracy.lean#L207', dtrsm)
+        self.assertIn('α = 1', dtrsm)
+        self.assertNotIn('TrsmFactorSolve.lean', software.routine('blas_top', 'ctrsm'))
+        self.assertEqual(software.group_members['blas_top'] & software.checked_ids, set())
 
 if __name__ == '__main__':
     unittest.main()

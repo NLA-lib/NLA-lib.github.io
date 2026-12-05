@@ -1,6 +1,6 @@
 """Refresh the Explorer's checked LAPACK theorem signatures from committed NLAlib sources.
 
-python3 explore/software_data/update_evidence.py /path/to/nlalib-lapack [--revision COMMIT] [--check]
+python3 explore/software_data/update_evidence.py /path/to/nlalib-lapack [--revision COMMIT] [--implementation-revision COMMIT] [--check]
 The library's proof/build and round-trip checks are documented in tools/fortran/README.md.
 This command verifies the fixture fingerprints and extracts declarations; it does not run Lean.
 """
@@ -67,12 +67,82 @@ RELATED = {
     'DGETF2': {'DGETRS': 'Uses the packed LU factors in the proved factor-and-solve path'},
     'DGETRS': {'DGETF2': 'Produces the packed LU factors in the proved composition'},
     'DLASWP': {'DGETRS': 'Executes this imported helper'},
-    'DTRTRS': {},
+    'DTRTRS': {'DTRSM': 'The singular-exit theorem shows that this call is skipped'},
+}
+
+# A caller theorem may assume a contract on an external routine. Cite that
+# assumption independently of the caller’s theorem and of the upstream source.
+CALLER_CONTRACTS = {
+    'DGETF2': ('dgetf2_backward_error', {
+        'DGER': [('Rank-one update', 'LuRoundedBlas', '  update (')],
+        'DSCAL': [('Column scaling', 'LuRoundedBlas', '  scale (')],
+        'DSWAP': [('Row exchange', 'LuRoundedBlas', '  exchange (')],
+        'IDAMAX': [('Pivot query', 'LuRoundedSelection', 'def PivotQuery (')],
+    }),
+    'DGETRS': ('linked_solve_residual', {
+        'DTRSM': [('Triangular residual', 'SolveAccuracy', 'def TriangularContract ('),
+                  ('External call and memory', 'SolveLink', 'def TriCalls (')],
+    }),
 }
 
 EXPLORER_LINKS = {
     'DGETF2': [dict(title='PLU factorization', url='/explore/algorithms/plu/')],
 }
+
+# These are separately authored implementations of a BLAS operation. The variant
+# list records specific source pages where a proved caller actually uses the provider.
+IMPLEMENTATIONS = {
+    'trsm': ('Triangular solve', ['DTRSM'],
+             'DGETRS uses this left-sided solve with α = 1. It supports a unit lower triangle or a non-unit upper triangle, with or without transpose, and overwrites each right-hand side in column-major storage.',
+             'For a triangular system of order n and scalar unit roundoff v, the residual coefficient is (1 − v)⁻ⁿ − 1 when 0 ≤ v < 1 and the executed operations satisfy the standard model. The linked DGETF2–DGETRS theorem combines this with the factorization error after a successful factorization.',
+             'With exact scalar operations in the solve, zero factorization error and a successful factorization, the returned solutions satisfy the original system or its transpose exactly.',
+             [('Executable Lean implementation', 'NLAlibTools/Blas/Trsm', 'NLAlib.Blas.Trsm.solveColumns', 'program'),
+              ('Memory proof', 'NLAlibTools/Fortran/TrsmMemory', 'NLAlib.Fortran.Lu.Solve.Trsm.run_of_triangle', 'storage'),
+              ('DGETRS call contract proof', 'NLAlibTools/Fortran/TrsmMemory', 'NLAlib.Fortran.Lu.Solve.trsm_physical_calls', 'storage'),
+              ('Triangular rounding-error proof', 'NLAlibTools/Fortran/BlasSubstitutionAccuracy', 'NLAlib.Fortran.Lu.Solve.Simple.triangular_contract', 'accuracy'),
+              ('Exact linked solve', 'NLAlibTools/Fortran/TrsmFactorSolve', 'NLAlib.Fortran.Lu.Solve.simple_solve_exact', 'exact'),
+              ('DGETF2 and DGETRS · end-to-end residual proof', 'NLAlibTools/Fortran/TrsmFactorSolve', 'NLAlib.Fortran.Lu.Solve.reference_solve_residual', 'caller')]),
+    'dot': ('Real dot product', [],
+            'The NLAlib routine multiplies corresponding entries of two contiguous real vectors and sums the products. With sequential summation, it writes the resulting machine word to the output cell.',
+            'If multiplication has unit roundoff u and summation has error coefficient e, the absolute dot-product error is at most ((1 + u)(1 + e) − 1) times the sum of the absolute products.',
+            'With exact scalar operations and sequential summation, the decoded output equals the mathematical dot product.',
+            [('Executable Lean implementation', 'NLAlib/Ops/Blas/Dot', 'NLAlib.Ops.dotSumRoutine', 'program'),
+             ('Sequential execution proof', 'NLAlib/Ops/Blas/DotExecution', 'NLAlib.Ops.dotSum_wp_seq', 'storage'),
+             ('Rounding-error proof', 'NLAlib/Ops/Blas/Dot', 'NLAlib.Ops.dotSumRoutine_meets', 'accuracy'),
+             ('Callable dot-product contract', 'NLAlib/Ops/Blas/Dot', 'NLAlib.Ops.dotSum_satisfies', 'accuracy'),
+             ('Exact sequential profile', 'NLAlib/Ops/Profiles/BlasCert', 'NLAlib.Ops.Blas.seq_certifies_exact', 'exact'),
+             ('Ordinary CG with sequential BLAS', 'NLAlib/Krylov/CG/HSCG/Carried/Rounded/Linked', 'NLAlib.Krylov.CG.HSCG.Carried.Rounded.runs_solve_seq', 'caller')]),
+    'axpy': ('Real scaled vector addition', [],
+             'The NLAlib routine updates a contiguous vector in place, computing y ← αx + y with one scalar multiply and one addition per element.',
+             'With nonnegative unit roundoff u, each output error is at most ((1 + u)² − 1) times the sum of the magnitudes of the original entry and the scaled input.',
+             'With exact scalar operations, the linked BLAS profile returns the decoded vector αx + y.',
+             [('Executable Lean implementation', 'NLAlib/Ops/Blas/Level1', 'NLAlib.Ops.axpyLoopRoutine', 'program'),
+              ('Store update proof', 'NLAlib/Ops/Blas/Level1', 'NLAlib.Ops.axpyLoopRoutine_meets_exact', 'storage'),
+              ('Rounding-error proof', 'NLAlib/Ops/Blas/Level1', 'NLAlib.Ops.axpyLoopRoutine_meets', 'accuracy'),
+              ('Callable in-place contract', 'NLAlib/Ops/Blas/Level1', 'NLAlib.Ops.axpyLoop_satisfies', 'accuracy'),
+              ('Exact BLAS profile', 'NLAlib/Ops/Profiles/BlasCert', 'NLAlib.Ops.Blas.seq_certifies_exact', 'exact'),
+              ('Ordinary CG with sequential BLAS', 'NLAlib/Krylov/CG/HSCG/Carried/Rounded/Linked', 'NLAlib.Krylov.CG.HSCG.Carried.Rounded.runs_solve_seq', 'caller')]),
+}
+
+
+def location(read, path, *starts):
+    lines = [i for i, line in enumerate(read(path).decode().splitlines(), 1) if line.startswith(starts)]
+    if len(lines) != 1:
+        raise ValueError(f'Expected one declaration beginning with {starts} in {path}')
+    return dict(file=str(path), line=lines[0])
+
+
+def implementations(read):
+    result = {}
+    for family, (title, variants, scope, guarantees, exact, sources) in IMPLEMENTATIONS.items():
+        references = []
+        for label, module, name, role in sources:
+            kind = 'def' if role == 'program' else 'theorem'
+            source = location(read, Path(module + '.lean'), f"{kind} {name.split('.')[-1]} ")
+            references.append(dict(label=label, name=name, role=role, **source))
+        result[family] = dict(title=title, variants=variants, scope=scope, guarantees=guarantees, exact=exact,
+                              sources=references)
+    return result
 
 
 def theorem(read, spec):
@@ -108,14 +178,25 @@ def variant(read, name):
     related = {symbol: role for symbol, role in manifest['dependencies'].items()
                if role in {'BLAS', 'LAPACK helper'}}
     related.update(RELATED[name])
+    claims = [theorem(read, spec) for spec in CLAIMS[name]]
+    links = {symbol: dict(variant=symbol, role=role) for symbol, role in related.items()}
+    if name in CALLER_CONTRACTS:
+        caller, uses = CALLER_CONTRACTS[name]
+        claim, = (c for c in claims if c['theorem'].endswith('.' + caller))
+        for symbol, contracts in uses.items():
+            links[symbol]['caller_theorem'] = claim['theorem']
+            links[symbol]['contracts'] = [
+                dict(title=title, **location(read, generated.with_name(module + '.lean'), start))
+                for title, module, start in contracts]
     return {
         'declaration': manifest['generated_declaration'], 'parser': manifest['parser'],
+        'lean_source': location(read, generated, f'def {name.lower()} :', f'def «{name.lower()}» :'),
         'importer_version': manifest['importer_version'], 'source_sha256': manifest['source_sha256'],
         'generated_sha256': manifest['generated_sha256'],
         'source_url': f'https://github.com/{manifest["upstream"]}/blob/{COMMIT}/{manifest["upstream_path"]}',
-        'links': [dict(variant=symbol, role=role) for symbol, role in related.items()],
+        'links': list(links.values()),
         'explorer_links': EXPLORER_LINKS.get(name, []),
-        'claims': [theorem(read, spec) for spec in CLAIMS[name]],
+        'claims': claims,
     }
 
 
@@ -123,18 +204,23 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('library', type=Path, help='local NLAlib trial checkout')
     parser.add_argument('--revision', help='full published NLAlib commit, defaults to the current evidence pin')
+    parser.add_argument('--implementation-revision', help='full published commit for the authored BLAS implementations')
     parser.add_argument('--check', action='store_true', help='compare without changing the stored evidence')
     args = parser.parse_args()
-    revision = args.revision or json.loads(OUTPUT.read_text())['snapshot']['commit']
-    if not re.fullmatch(r'[0-9a-f]{40}', revision):
-        parser.error('Supply a full 40-character published NLAlib commit.')
+    current = json.loads(OUTPUT.read_text())
+    revision = args.revision or current['snapshot']['commit']
+    impl_revision = args.implementation_revision or current['implementations']['commit']
+    for commit in (revision, impl_revision):
+        if not re.fullmatch(r'[0-9a-f]{40}', commit):
+            parser.error('Supply a full 40-character published NLAlib commit.')
 
     @cache
-    def read(path):
-        return subprocess.check_output(['git', '-C', str(args.library), 'show', f'{revision}:{path}'])
+    def read(commit, path):
+        return subprocess.check_output(['git', '-C', str(args.library), 'show', f'{commit}:{path}'])
 
     data = dict(snapshot={'repository': 'https://github.com/NLA-lib/NLAlib', 'commit': revision, **SNAPSHOT},
-                variants={name: variant(read, name) for name in CLAIMS})
+                variants={name: variant(lambda path: read(revision, path), name) for name in CLAIMS},
+                implementations=dict(commit=impl_revision, families=implementations(lambda path: read(impl_revision, path))))
     result = json.dumps(data, ensure_ascii=False, indent=2) + '\n'
     if args.check:
         if OUTPUT.read_text(encoding='utf-8') != result:

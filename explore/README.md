@@ -181,10 +181,16 @@ The Software tab publishes the upstream LAPACK and BLAS topic hierarchies from t
 Reference LAPACK release identified in `software_data/catalog.json`. Every topic
 and documented routine has a static page. A family such as `xGETF2` is indexed by both `xGETF2`
 and `GETF2`. A concrete name such as `DGETF2` opens the double-real source.
-The **With checked evidence** filter limits the same hierarchy to variants with
+The **With source-variant proofs** filter limits the same hierarchy to variants with
 records in `software_data/evidence.json`. The four imported Fortran variants carry
 their own declarations and source fingerprints. Their mathematical parameters
-and backend assumptions are recorded on the variant pages.
+and backend assumptions are recorded on the variant pages. Software and family
+pages link directly to the checked Lean theorems. Searching for a short or fully
+qualified theorem name opens its statement and assumptions on the family page.
+BLAS pages link to the contracts that published LAPACK caller proofs assume.
+The BLAS landing page also lists NLAlib's authored implementations with their
+own proof links and source revision. These programs are cataloged separately
+from the reference Fortran variants.
 
 A regular Explorer build uses the two checked-in data files offline. The
 generated catalog and evidence are also available at `api/v1/software/` as
