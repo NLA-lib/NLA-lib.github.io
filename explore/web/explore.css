@@ -126,3 +126,23 @@ code, pre { font-family: var(--mono); font-size: 82%; }
 .definition-preview-content pre{padding:.65rem .8rem;background:#f4f4f4;border:0;border-left:5px solid #71869b;border-radius:var(--corner-radius);white-space:pre-wrap;overflow-wrap:anywhere}
 .definition-preview-content .math.display{display:block;overflow:auto}
 .definition-preview-footer{margin:.8rem 0 0;font-size:.85rem}.definition-preview a:hover{background:transparent;text-decoration:underline}
+
+/* The Software catalog shares the reading column with the mathematical pages. */
+.software-crumbs ol { display:flex; flex-wrap:wrap; align-items:baseline; gap:.2rem .5rem; padding:0; margin:0; list-style:none; font-size:.83rem; color:var(--faint); }
+.software-crumbs li + li::before { content:'›'; margin-right:.5rem; }
+.explore-pages .software-crumbs + .page-heading { margin-top:.8rem; }
+.software-meta { font-size:.9rem; color:var(--faint); }
+.software-search { margin:1.4rem 0; }
+.software-coverage { display:flex; flex-wrap:wrap; gap:.4rem 1.2rem; align-items:center; padding:.65rem 0; margin:1.2rem 0 1rem; border-block:1px solid var(--rule); font-size:.9rem; }
+.software-coverage [aria-current="page"] { font-weight:600; text-decoration:none; }
+.software-list { padding:0; list-style:none; border-top:1px solid var(--rule); }
+.software-list > li { border-bottom:1px solid var(--rule); }
+.software-list > li > a { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:.2rem 1rem; padding:.55rem .4rem; text-decoration:none; }
+.software-list > li > a:hover, .software-list > li > a:focus-visible { background:var(--explorer-surface); text-decoration:none; }
+.software-list a span { flex:1 1 12rem; }
+.software-list a small { color:var(--faint); font-size:.82rem; }
+.software-list > .software-divider { font-weight:600; background:var(--explorer-surface); }
+.software-claim h3 { margin-top:.2rem; }
+.software-provenance dl { margin-bottom:1rem; }
+.software-provenance dt { font-weight:600; margin-top:.7rem; }
+.software-provenance dd { margin-left:0; overflow-wrap:anywhere; }

@@ -1,0 +1,184 @@
+{
+  "snapshot": {
+    "repository": "https://github.com/NLA-lib/NLAlib",
+    "commit": "d52ff01bad5fd5b8868a95c94defacc7c2a6a07d",
+    "translation": "Lean checked that exporting this generated routine to Fortran and re-importing it reproduces its Ops routine. The fixed-form parser and the Python mapping from its syntax tree are trusted.",
+    "binary": "The theorems concern the generated NLAlib routine. Applying them to a compiled binary requires compiler and backend correspondence."
+  },
+  "variants": {
+    "DGETF2": {
+      "declaration": "NLAlib.Fortran.dgetf2",
+      "parser": "fparser 0.2.1",
+      "importer_version": "3",
+      "source_sha256": "001a765b2a8aca7baf5238da7fc59885413eef5c35695d5ddcaff5602a0b7e3f",
+      "generated_sha256": "7caca0090af3cb7486fc475aff7ed781a83710dd1cddf8e6665d5230e7fd7bc4",
+      "source_url": "https://github.com/Reference-LAPACK/lapack/blob/6ec7f2bc4ecf4c4a93496aa2fa519575bc0e39ca/SRC/dgetf2.f",
+      "links": [
+        {
+          "variant": "DGER",
+          "role": "BLAS"
+        },
+        {
+          "variant": "DSCAL",
+          "role": "BLAS"
+        },
+        {
+          "variant": "DSWAP",
+          "role": "BLAS"
+        },
+        {
+          "variant": "IDAMAX",
+          "role": "BLAS"
+        },
+        {
+          "variant": "DGETRS",
+          "role": "Uses the packed LU factors in the proved factor-and-solve path"
+        }
+      ],
+      "explorer_links": [
+        {
+          "title": "PLU factorization",
+          "url": "/explore/algorithms/plu/"
+        }
+      ],
+      "claims": [
+        {
+          "kind": "Rounded guarantee",
+          "title": "Backward error of the returned LU factors",
+          "statement": "For the returned packed factors L and U, Lean bounds every entry of QA − LU, where Q applies the recorded row exchanges. IPIV identifies the first maximum at each step, INFO reports the first computed zero pivot, and padding is preserved. The result includes empty, rectangular, and singular inputs.",
+          "assumptions": "The active rectangle contains finite represented real values. Dimensions and addresses fit the storage model. Pivot search, safe minimum, and the individual BLAS calls meet their contracts. The unit roundoff u bounds arithmetic on the operands actually reached.",
+          "theorem": "NLAlib.Fortran.Lu.RoundedRun.dgetf2_backward_error",
+          "file": "NLAlibTools/Fortran/LuRoundedCertificate.lean",
+          "line": 65,
+          "file_sha256": "d0c5065c981d4d36be3ea442a1757d915c0514e1379f1567448799211c598f98",
+          "signature": "theorem dgetf2_backward_error (x : Call m n) (a : Rect m n) (ha : x.Holds a)\n    (prev : Option Value) (op : RoundedOps) (u : ℚ) (hu : 0 ≤ u) (f : FunctionBindings)\n    (ext : Externals) (τ : Tape Value) (pick : Selector m n)\n    (hp : ∀ b k, StagePivot b k (pick b k)) (hq : PivotQuery x f pick)\n    (hm : f.machine \"S\" = some x.sf) (hb : ExternalBlas ext x op)\n    (hr : InRange op u x pick (x.initial a)) :\n    ∃ μ, eval (roundedInterp op f ext) τ dgetf2.routine.body x.env (x.original prev) = some μ ∧\n      OutputFacts op u x pick (x.initial a) μ"
+        },
+        {
+          "kind": "Exact result",
+          "title": "First LU step in exact arithmetic",
+          "statement": "The first iteration of the generated loop chooses the earliest maximum pivot. It writes the row exchange, multipliers, and trailing update into the packed matrix. A zero pivot leaves the matrix unchanged and sets INFO to 1.",
+          "assumptions": "The nonempty rectangle contains exact rational data. The theorem starts after valid argument checks and the safe-minimum query, with INFO initially zero. Pivot search and the three updating BLAS operations satisfy their individual contracts.",
+          "theorem": "NLAlib.Fortran.Lu.first_iteration_of_blas",
+          "file": "NLAlibTools/Fortran/LuFirstStep.lean",
+          "line": 77,
+          "file_sha256": "eb4af49edc7b490cc65a46bba43387851a7788af5b4e766e329c5c78a4887a1b",
+          "signature": "theorem first_iteration_of_blas {ext : Externals} {f : FunctionBindings} (x : Input m n)\n    (query : FirstIamax f x) (h : FirstBlas ext x) (τ : Tape Value) (s : State m n)\n    (hinfo : s.info = 0) :\n    ∃ (p : Fin (m + 1)) (idx : Option Nat), FirstMaximum s.a p ∧\n      eval (scalarInterp f ext) τ roundTree x.env\n        (x.layout.image s) = some (x.active\n          {s with a := if s.a p 0 = 0 then s.a else packed (swap s.a p),\n                  ipiv := some (p.val + 1), jp := some p, i := idx,\n                  info := if s.a p 0 = 0 then 1 else 0})"
+        }
+      ]
+    },
+    "DGETRS": {
+      "declaration": "NLAlib.Fortran.dgetrs",
+      "parser": "fparser 0.2.1",
+      "importer_version": "3",
+      "source_sha256": "171e13264833ac7ce9007015cb721eaba71d78400af45dd59db72635a5762318",
+      "generated_sha256": "5e4d9932b167203472360343df47a6a8bb1bede8bd457d67c955f4f64ab7c040",
+      "source_url": "https://github.com/Reference-LAPACK/lapack/blob/6ec7f2bc4ecf4c4a93496aa2fa519575bc0e39ca/SRC/dgetrs.f",
+      "links": [
+        {
+          "variant": "DLASWP",
+          "role": "LAPACK helper"
+        },
+        {
+          "variant": "DTRSM",
+          "role": "BLAS"
+        },
+        {
+          "variant": "DGETF2",
+          "role": "Produces the packed LU factors in the proved composition"
+        }
+      ],
+      "explorer_links": [],
+      "claims": [
+        {
+          "kind": "Rounded guarantee",
+          "title": "Residual of DGETF2 followed by DGETRS",
+          "statement": "For each right-hand side, Lean bounds every entry of B − AX for the returned X, or B − AᵀX in either real transpose mode. The driver forwards the returned LU factors and pivot log to DGETRS and executes the imported DLASWP. The bound combines the LU error and the two triangular-solve errors.",
+          "assumptions": "DGETF2 completes a valid square factorization with INFO = 0 under its arithmetic and storage contracts. Each executed DTRSM call meets its memory and triangular residual contracts. Standalone DGETRS assumes usable factors and does not test the factorization status.",
+          "theorem": "NLAlib.Fortran.Lu.Solve.linked_solve_residual",
+          "file": "NLAlibTools/Fortran/SolveCertificate.lean",
+          "line": 55,
+          "file_sha256": "59bac9d05533ebb3c4e4c11e74f1d579ab41ef3ed7eb06ce89983d1dacc465e7",
+          "signature": "theorem linked_solve_residual (f : Factorization n) (s : RightHandSides n r) (B : Rect n r)\n    (prev : Option Value) (τ : Tape Value) (ext : Externals) (tri : TriKind → Rect n r → Rect n r)\n    (η : TriKind → ℚ) (dom : TriKind → Rect n r → Prop) (u : ℚ) (hf : f.Valid u)\n    (hs : f.finish.info = 0) (hB : s.Holds B) (hflag : (s.attach f f.buffers).ValidFlag)\n    (hbound : n ≠ 0 → r ≠ 0 → (s.attach f f.buffers).IntegerRange)\n    (hc : TriCalls (s.attach f f.buffers) ext tri)\n    (ht : TriangularContract f.finish.a η tri dom)\n    (hr : SolveRange (s.attach f f.buffers).normal f.order tri dom B) :\n    ∃ μ ν, factorSolve f s prev (linked τ ext) τ = some (μ,ν) ∧\n      SolveOutput f u s B tri η μ ν"
+        },
+        {
+          "kind": "Exact result",
+          "title": "Exact solution at zero roundoff",
+          "statement": "At zero factorization and triangular-solve error the returned X solves AX = B, or AᵀX = B for the real transpose modes.",
+          "assumptions": "The same successful DGETF2 and DGETRS composition satisfies its output guarantees with both triangular error allowances and the factorization roundoff set to zero.",
+          "theorem": "NLAlib.Fortran.Lu.Solve.SolveOutput.exact_solution",
+          "file": "NLAlibTools/Fortran/SolvePipeline.lean",
+          "line": 137,
+          "file_sha256": "b30338aa48d80815b1f76a2a7073bb8d5810d54cef6a3136add815aa7c81b27a",
+          "signature": "theorem SolveOutput.exact_solution {f : Factorization n} {s : RightHandSides n r}\n    {B : Rect n r} {tri : TriKind → Rect n r → Rect n r} {μ ν : Mem Value}\n    (h : SolveOutput f 0 s B tri (fun _ => 0) μ ν) :\n    let y := s.attach f μ\n    (if y.normal then f.input else f.input.transpose) * result y.normal tri (permute f.order) B =\n      B"
+        }
+      ]
+    },
+    "DLASWP": {
+      "declaration": "NLAlib.Fortran.dlaswp",
+      "parser": "fparser 0.2.1",
+      "importer_version": "3",
+      "source_sha256": "8f50f034f7c1c075db12dcb277e743fdd4938d788fde864a1adcca70fedbc102",
+      "generated_sha256": "f21de0177588fd8e3c0c3d74553b01caf99ac31eb332b475688ebc402b0ba296",
+      "source_url": "https://github.com/Reference-LAPACK/lapack/blob/6ec7f2bc4ecf4c4a93496aa2fa519575bc0e39ca/SRC/dlaswp.f",
+      "links": [
+        {
+          "variant": "DGETRS",
+          "role": "Executes this imported helper"
+        }
+      ],
+      "explorer_links": [],
+      "claims": [
+        {
+          "kind": "Exact result",
+          "title": "Row exchanges in the order stored by the caller",
+          "statement": "Every active column undergoes the same permutation. Positive pivot increments traverse the selected rows in forward order and negative increments in reverse order, including nonunit increments. The implementation preserves padding, the pivot vector, and the caller’s scalar arguments.",
+          "assumptions": "The active matrix is initialized and uses a valid offset and leading dimension. The pivot subrange is nonempty and the required pivot indices, strided accesses, and loop counters are valid in the signed integer model.",
+          "theorem": "NLAlib.Fortran.RowSwaps.dlaswp_run",
+          "file": "NLAlibTools/Fortran/SwapExecution.lean",
+          "line": 85,
+          "file_sha256": "1fe9ceacf5e82755a0c7c0c78c9d8a46b77fabe61a7ada32ebb7e9f5d559ae08",
+          "signature": "theorem dlaswp_run (x : Call m n) (p : Fin x.len → Fin m) (hp : x.Pivots p)\n    (a : Lu.Rect m n) (ha : x.Holds a) (ext : Externals) (τ : Tape Value) :\n    eval (interpretation abi ext) τ dlaswp.routine.body x.env (x.caller x.aStore) =\n      some (x.caller (x.image fun i j => a (order (x.pairs p) i) j))"
+        },
+        {
+          "kind": "Exact result",
+          "title": "Immediate return for zero increment",
+          "statement": "When INCX is zero, the routine returns with the original caller memory.",
+          "assumptions": "The matrix has the specified physical layout. This case requires no pivot values.",
+          "theorem": "NLAlib.Fortran.RowSwaps.dlaswp_zero_image",
+          "file": "NLAlibTools/Fortran/SwapExecution.lean",
+          "line": 49,
+          "file_sha256": "1fe9ceacf5e82755a0c7c0c78c9d8a46b77fabe61a7ada32ebb7e9f5d559ae08",
+          "signature": "theorem dlaswp_zero_image (x : Call m n) (a : Lu.Rect m n) (hs : x.stride = 0)\n    (ext : Externals) (τ : Tape Value) :\n    eval (interpretation abi ext) τ dlaswp.routine.body x.env (x.caller (x.image a)) =\n      some (x.caller (x.image a))"
+        }
+      ]
+    },
+    "DTRTRS": {
+      "declaration": "NLAlib.Fortran.dtrtrs",
+      "parser": "fparser 0.2.1",
+      "importer_version": "3",
+      "source_sha256": "b7a90b92b6f03fad832a8481cdce34713f368f5972f13d5f0f7f7c8b37101a45",
+      "generated_sha256": "924d8dba0ceb68c9f034d45b545f356be8a20b77626d90a17c1f2362a729b9a4",
+      "source_url": "https://github.com/Reference-LAPACK/lapack/blob/6ec7f2bc4ecf4c4a93496aa2fa519575bc0e39ca/SRC/dtrtrs.f",
+      "links": [
+        {
+          "variant": "DTRSM",
+          "role": "BLAS"
+        }
+      ],
+      "explorer_links": [],
+      "claims": [
+        {
+          "kind": "Exact result",
+          "title": "First zero on a non-unit diagonal",
+          "statement": "If the first zero on the diagonal is at position k, the whole routine sets INFO to k. The right-hand sides and every other caller cell are preserved. No call to DTRSM or XERBLA occurs, even with zero right-hand sides.",
+          "assumptions": "UPLO and TRANS are valid ASCII flags and DIAG selects a non-unit diagonal. The leading dimensions and signed loop bound are valid. The diagonal prefix through k is initialized and its preceding entries are nonzero.",
+          "theorem": "NLAlib.Fortran.dtrtrs_singular",
+          "file": "NLAlibTools/Fortran/Singular.lean",
+          "line": 334,
+          "file_sha256": "e9bbe616de25fda3a819e569b19fb2a0b62ee9d4b8b396d452d4a4ce2a27a69f",
+          "signature": "theorem dtrtrs_singular (x : DtrtrsCall) (info : Option Value) (pos k : Nat)\n    (tape : Tape Value) (ext : Externals) (hf : x.NonunitFlags) (hn : x.n ≤ maxInteger)\n    (hl : x.n ≤ x.lda) (hb : x.n ≤ x.ldb) (hz : x.FirstZero k) :\n    eval (interpretation dtrtrs.toInterface ext) tape dtrtrs.routine.body\n      x.frame (x.memory info pos) =\n      some ((x.memory info pos).upd (9,0) (.int k))"
+        }
+      ]
+    }
+  }
+}

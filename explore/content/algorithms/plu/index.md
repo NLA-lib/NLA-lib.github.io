@@ -28,6 +28,8 @@ Row-pivoted LU selects rows during elimination and returns factors of the row-pe
 
 Partial pivoting has both exact and standard-rounding guarantees for the same stored scalar tree. Threshold and scaled policies currently present exact arithmetic. For independent row and column choices, see [PLUQ factorization](/explore/algorithms/pluq/).
 
+For the packed factors returned by LAPACK’s unblocked routine, see the [DGETF2 backward-error theorem](/explore/software/lapack/getf2/dgetf2/).
+
 ## Implementations
 
 {{ generated:implementations }}

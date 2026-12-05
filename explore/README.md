@@ -174,3 +174,18 @@ records, Markdown relationships, statement links, and documentation/search tools
 Browser scripts under `tests/check_*_browser.py` accept a separately served preview
 and a Chromium path. See [architecture](docs/design/explorer-architecture.md) and
 [the legacy retirement notes](docs/design/legacy-retirement.md).
+
+## Software catalog
+
+The Software tab publishes the upstream LAPACK and BLAS topic hierarchies from the
+Reference LAPACK release identified in `software_data/catalog.json`. Every topic
+and documented routine has a static page. Family and concrete routine names are
+indexed separately, including the upstream generic names such as `xGETF2`.
+The **With checked evidence** filter limits the same hierarchy to variants with
+records in `software_data/evidence.json`. The four imported Fortran variants carry
+their own declarations and source fingerprints. Their mathematical parameters
+and backend assumptions are recorded on the variant pages.
+
+A regular Explorer build uses the two checked-in data files offline. The
+generated catalog and evidence are also available at `api/v1/software/` as
+`catalog.json` and `evidence.json`.
