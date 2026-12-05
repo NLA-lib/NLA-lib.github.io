@@ -26,6 +26,8 @@ uses:
 
 Spectral bisection divides a Hermitian eigenproblem into smaller problems on invariant subspaces. After solving those problems, it combines their bases to recover the eigenvectors of the original matrix.
 
+For a general complex matrix, Colbrook's subdivision uses planar cuts and returns an upper triangular Schur factor. [Complex Schur spectral subdivision (Colbrook)](/explore/algorithms/spectral-subdivision/)
+
 ## Implementations
 
 {{ generated:implementations }}
