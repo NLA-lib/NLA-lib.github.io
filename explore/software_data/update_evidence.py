@@ -28,7 +28,7 @@ CLAIMS = {
     'DGETF2': [
         ('Rounded guarantee', 'Backward error of the returned LU factors',
          'For the returned packed factors L and U, Lean bounds every entry of QA − LU, where Q applies the recorded row exchanges. IPIV identifies the first maximum at each step, INFO reports the first computed zero pivot, and padding is preserved. The result includes empty, rectangular, and singular inputs.',
-         'The active rectangle contains finite represented real values. Dimensions and addresses fit the storage model. Pivot search, safe minimum, and the individual BLAS calls meet their contracts. The unit roundoff u bounds arithmetic on the operands actually reached.',
+         'The active rectangle contains finite represented real values. Dimensions and addresses fit the storage model. Pivot search, safe minimum, and the individual BLAS calls meet their contracts. The theorem takes the real arithmetic model’s unit roundoff u as a parameter and requires its bound on the operands actually reached.',
          'LuRoundedCertificate', 'NLAlib.Fortran.Lu.RoundedRun', 'dgetf2_backward_error'),
         ('Exact result', 'First LU step in exact arithmetic',
          'The first iteration of the generated loop chooses the earliest maximum pivot. It writes the row exchange, multipliers, and trailing update into the packed matrix. A zero pivot leaves the matrix unchanged and sets INFO to 1.',
@@ -38,7 +38,7 @@ CLAIMS = {
     'DGETRS': [
         ('Rounded guarantee', 'Residual of DGETF2 followed by DGETRS',
          'For each right-hand side, Lean bounds every entry of B − AX for the returned X, or B − AᵀX in either real transpose mode. The driver forwards the returned LU factors and pivot log to DGETRS and executes the imported DLASWP. The bound combines the LU error and the two triangular-solve errors.',
-         'DGETF2 completes a valid square factorization with INFO = 0 under its arithmetic and storage contracts. Each executed DTRSM call meets its memory and triangular residual contracts. Standalone DGETRS assumes usable factors and does not test the factorization status.',
+         'DGETF2 completes a valid square factorization with INFO = 0 under its arithmetic and storage contracts. The factorization roundoff and the two triangular error allowances are parameters. Each executed DTRSM call meets its memory and triangular residual contracts. Standalone DGETRS assumes usable factors and does not test the factorization status.',
          'SolveCertificate', 'NLAlib.Fortran.Lu.Solve', 'linked_solve_residual'),
         ('Exact result', 'Exact solution at zero roundoff',
          'At zero factorization and triangular-solve error the returned X solves AX = B, or AᵀX = B for the real transpose modes.',
