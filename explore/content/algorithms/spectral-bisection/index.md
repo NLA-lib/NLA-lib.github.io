@@ -26,6 +26,8 @@ uses:
 
 Recursively split the spectrum of a Hermitian matrix, solve the smaller eigenproblems, and assemble their invariant subspaces.
 
+For a general complex matrix, Colbrook's subdivision uses planar cuts and returns an upper triangular Schur factor. [Complex Schur spectral subdivision (Colbrook)](/explore/algorithms/spectral-subdivision/)
+
 ## Implementations
 
 {{ generated:implementations }}

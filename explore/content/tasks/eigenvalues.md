@@ -14,9 +14,10 @@ theory:
 groups:
 - id: spectral-splitting
   title: Spectral divide-and-conquer
-  summary: Split the spectrum, solve smaller invariant-subspace problems, and assemble a diagonalization.
+  summary: Split the spectrum into invariant subspaces to compute a Hermitian diagonalization or a general complex Schur form.
   algorithms:
   - spectral-bisection
+  - spectral-subdivision
 - id: krylov
   title: Krylov factorizations
   summary: Shared basis constructions used to extract Ritz eigenvalues and vectors; the factorizations also serve linear solves, matrix functions, and quadrature.
