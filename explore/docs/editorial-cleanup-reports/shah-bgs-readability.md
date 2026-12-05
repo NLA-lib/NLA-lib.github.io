@@ -8,6 +8,7 @@
 | Readers had to expand a definition and interpret 15 consecutive instructions to see the algorithm. | Put splitting, compression and reconstruction on the page. Grouped initialization, terminal cases, the split and reconstruction in the detailed definition. |
 | The simple bit bound, its general forms, and the transfer to the stored output had similar labels. The metadata also selected a theorem already imported by declaration. The renderer suppressed that extra card. | Moved precision ahead of resource accounting, put the 104-bit example beside the theorem, explained the transfer premise and removed the redundant selection. Kept the two general reference results. |
 | The combined work bound was a single wide polynomial. Its probability qualifier made the resource guarantee easy to misread. | Displayed the three scalar polynomials separately from the matrix cost. Distinguished the work and storage guarantees on every tape from the numerical guarantee with probability at least $1-\theta$. |
+| The [standalone bit-count theorem](/explore/statements/f4d4d0ae-90be-549e-ada9-fcf1cc63b4af/) ended after three of four example inputs. The fourth appeared under Commentary, and readers had to work through a single paragraph to find the two precision conditions and the conclusion. | Put the diagonalization guarantee first, grouped the hypotheses, and displayed the two bit thresholds separately. Recalculated the four examples and paired each input with the NLAlib and Shah values in a single table. |
 
 ## BGS shifted QR, the small-block solver and dense Schur
 
