@@ -188,7 +188,9 @@ and backend assumptions are recorded on the variant pages. Software and family
 pages link to shared theorem statements by stable UUID. Searching for a short or fully
 qualified theorem name opens its mathematical statement, verified Lean source
 declaration, and pinned source. Family cards lead to each program and its arithmetic
-models. BLAS pages distinguish the reference Fortran variants, the contracts
+models. The BLAS landing page links every function family directly under its
+upstream level. Each family page lists its source variants and available
+NLAlib implementations. BLAS pages distinguish the reference Fortran variants, the contracts
 assumed by published LAPACK proofs, and NLAlib's own implementations.
 
 The seven implementation pages use the same theorem cards and editable Markdown
