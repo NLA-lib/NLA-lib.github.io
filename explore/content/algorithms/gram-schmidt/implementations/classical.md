@@ -3,31 +3,115 @@ uid: 1ff7dad6-8f30-56f4-9dbc-fd7d1b049af1
 kind: implementation
 id: classical
 algorithm: gram-schmidt
-title: Classical Gram–Schmidt
-summary: Project against the basis using the classical recurrence.
-status: placeholder
+title: Classical Gram–Schmidt (CGS)
+summary: Store Q and the upper triangle of R using classical projections, with checked rounded execution and componentwise backward error.
+status: ready
 order: 7
+implementation_declarations:
+- NLAlib.Ops.Examples.cgsRoutine
+- NLAlib.Ops.Examples.cgs
+- NLAlib.Ops.Examples.cgsCol
+- NLAlib.Ops.Examples.cgsDots
+- NLAlib.Ops.Examples.cgsProj
+arithmetic_models:
+- id: relative
+  arithmetic: relative-error
+  program: relative-blas
+- id: standard
+  arithmetic: standard
+  program: stored-scalar
+search_aliases:
+- CGS
+- classical QR
 ---
 
 ## Mathematical method
 
 {{ generated:mathematical-method }}
 
+## Algorithm
 
-Project against the basis using the classical recurrence.
+The input is a real $n\times p$ matrix $A$ stored by columns. The caller supplies separate buffers for $A$, the $np$-cell output $Q$, and the $p^2$-cell updated block $R$, with sufficient live capacity. Only the upper triangle of $R$ is written; its lower triangle retains its incoming values. Interpret that upper triangle as the triangular factor, or initialize the lower triangle to zero before using the entire stored block as a matrix.
 
-## Definition
+```text
+allocate scalar t and length-n work vector v
+for j = 0,...,p-1:
+    for i = 0,...,j-1:
+        R[i,j] = dot(Q[:,i], A[:,j])
+    v = copy(A[:,j])
+    for i = 0,...,j-1:
+        t = -R[i,j]
+        v = axpy(t, Q[:,i], v)
+    R[j,j] = nrm2(v)
+    v = divide_by_scalar(R[j,j], v)
+    Q[:,j] = copy(v)
+release scratch
+```
 
-Readable pseudocode and the implementation definition will be filled from reviewed source metadata.
+Every coefficient uses the original input column before any subtraction. This is the classical order. The source's `scal` primitive divides by its scalar operand. There is no zero-residual guard; the execution contract permits the machine's total arithmetic at zero, while the backward-error conclusion below requires a nonzero decoded diagonal for the column in question.
+
+{{ generated:implementation-source }}
+
+## Model of arithmetic
+
+{{ generated:arithmetic-model-selector }}
+
+::: model relative
+Scalar operations satisfy `IsScalar`, negation is exact after decoding, and the level-one operations satisfy `IsBlas1` at caller-supplied error coefficients. The length $n$ must be admitted by those contracts. The execution theorem is conditional on these primitive contracts; it does not certify a particular hardware BLAS. Zero error coefficients specialize these relations to exact arithmetic, without adding a rank-deficiency guard to the program.
+::: end-model
+
+::: model standard
+The same tree is mechanically linked to scalar kernels with sequential or pairwise summation. The scalar machine satisfies `StdModel u dec M`, with $u\ge0$, including exact decoded negation. The pairwise theorem additionally requires $\lceil\log_2 n\rceil<k$, where $k$ is its chosen reduction-depth parameter. These are relative-error laws without overflow or underflow guarantees.
+
+::: theorem decl:NLAlib.Ops.Examples.runs_cgs_link_seq name="Sequential scalar execution"
+Under the standard scalar model and the live, separated operand and capacity hypotheses, sequentially linked CGS satisfies the computed-column contract within the explicitly expanded scalar count and workspace bounds.
+:::
+
+::: theorem decl:NLAlib.Ops.Examples.runs_cgs_link_pairwise name="Pairwise scalar execution"
+With the additional reduction-depth condition, pairwise linking gives the same computed-column contract at its profile's error constants, with its own scalar count and reduction workspace.
+:::
+::: end-model
 
 ## Operations and Storage
 
-Operation counts, work assumptions, and storage bounds are not curated on this page yet.
+::: theorem decl:NLAlib.Ops.Examples.staticCost_cgs name="Primitive-call counts"
+Column $j$ makes $j$ dots, $j$ scalar negations, $j$ vector updates, two vector copies, one norm and one vector division. Thus there are $p(p-1)/2$ dots and updates, $2p$ vector copies, $p$ norms and $p$ vector divisions. The exact static count is `cgsCount n p`. These are primitive calls; the scalar-linked theorems expand their costs.
+:::
+
+::: theorem decl:NLAlib.Ops.Examples.staticPeak_cgs_le name="Workspace"
+The program allocates $n+1$ scratch cells, plus the largest workspace required by a called primitive, as specified by `cgsPeak`. The caller's input and output blocks are separate from this scratch. With linear-cost length-$n$ primitives, the numerical work for positive dimensions is $O(np^2)$.
+:::
 
 ## Accuracy
 
-Arithmetic-model choices and checked execution-to-accuracy links will be added here. No model switch is shown until a coherent implementation and theorem are linked.
+::: theorem decl:NLAlib.Ops.Examples.runs_cgs_rounded name="Stored execution contract"
+Under the scalar and level-one contracts, admitted dimensions, live separate buffers, readable input and R blocks, and writable output capacities, CGS satisfies `CgsFactored`: its stored upper-triangular coefficients and Q columns obey the rounded column recurrence, with the stated primitive-call and workspace bounds. Only Q and R are written.
+:::
 
-## Results
+::: model relative
+::: theorem decl:NLAlib.Ops.Examples.CgsOut.backward name="Componentwise backward error"
+For a computed column $j$ with decoded $\widehat r_{jj}\ne0$, and nonnegative update and scaling error constants,
+$$
+\left|a_{\ell j}-\sum_{i=0}^{j}\widehat r_{ij}\widehat q_{\ell i}\right|
+\le \bigl((1+\varepsilon_{\mathrm{scal}})(1+\varepsilon_{\mathrm{axpy}})^j-1\bigr)
+\left(|a_{\ell j}|+\sum_{i<j}|\widehat r_{ij}\widehat q_{\ell i}|\right)
+$$
+for every row $\ell<n$. All entries in this statement are decoded real values. The triangular sum ignores the untouched lower triangle of the R buffer.
+:::
+::: end-model
 
-{{ generated:results }}
+::: model standard
+::: theorem decl:NLAlib.Ops.Examples.CgsOut.backward_std name="Backward error after scalar linking"
+For either scalar reduction profile, each column with decoded $\widehat r_{jj}\ne0$ satisfies
+$$
+\left|a_{\ell j}-\sum_{i=0}^{j}\widehat r_{ij}\widehat q_{\ell i}\right|
+\le \bigl((1+u)^{2j+1}-1\bigr)
+\left(|a_{\ell j}|+\sum_{i<j}|\widehat r_{ij}\widehat q_{\ell i}|\right)
+$$
+for every row $\ell<n$. All entries are decoded real values. The bound is relative to the input column and the computed off-diagonal products, rather than an input-only norm bound. The triangular sum ignores the untouched lower triangle of the R buffer.
+:::
+::: end-model
+
+## Not yet presented
+
+The cited source does not establish a bound on $|\widehat Q||\widehat R|$ solely in terms of $A$, or a condition-number-dependent loss-of-orthogonality theorem for this CGS run. The basis-only MGS endpoint and the guarded two-pass extension have different outputs and handling of dependent columns.

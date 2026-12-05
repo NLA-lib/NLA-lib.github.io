@@ -1,0 +1,88 @@
+---
+kind: implementation
+id: bottom-up
+algorithm: hessenberg-reduction
+title: Bottom-up scalar reduction with rotation log
+summary: In-place complex Hessenberg reduction by rounded adjacent-plane similarities, with a backward-error theorem for the recorded unitary.
+status: ready
+implementation_declarations:
+- NLAlib.hessenbergReduceLast
+- NLAlib.reduceLastStep
+- NLAlib.coefficients
+- NLAlib.rotateColumns
+- NLAlib.rotateRows
+arithmetic_models:
+- id: standard
+  arithmetic: standard
+  program: stored-scalar
+---
+
+## Mathematical method
+
+{{ generated:mathematical-method }}
+
+## Algorithm
+
+The actual tree `hessenbergReduceLast` accepts `[N,w,j0] (A) → (A,Lg)`. The complex $N\times N$ matrix is stored in column-major order with real and imaginary words at offsets $2(jN+i)$ and $2(jN+i)+1$. It overwrites the matrix and appends accepted slots to an already-open slotted log, spatially disjoint from the matrix. It returns a log representation of the transformation, not a stored dense unitary matrix.
+
+The log has `ns` slots of $1+5w$ words. Each slot has a validity word and $w$ entries containing a plane index and the real and imaginary parts of **two coefficient inputs**. The entries do not store the rounded coefficients. Unused entries are zero-filled identities. At entry the log has `j0` closed slots and an empty pending slot; require $j0+(N-2)\le\texttt{ns}$ and $w\ge N-2$, with natural subtraction truncated at zero. The program does not open the log itself.
+
+```text
+allocate Cf[4], Uv[4]
+for i = 0,...,N-3:                         # no rounds when N < 3
+    r = N-1-i
+    for c = 0,...,r-2:
+        p = A[r,c+1]
+        q = machine_negate(A[r,c])         # negate both real words
+        record (c,p,q) in slot j0+i, entry c
+        Cf = rounded_givens_coefficients(p,q)
+        rotate columns c,c+1 by the adjoint rotation
+        rotate rows c,c+1 by the rotation
+    validate slot j0+i
+write literal complex zero at every position below the subdiagonal
+release Cf,Uv
+return A,Lg
+```
+
+Both rotations use explicit real scalar loops over the whole square matrix. Their order, the negation of the recorded input, and the final zero writes are part of this listing. All planes avoid the last coordinate; the corresponding exact unitary fixes that coordinate.
+
+{{ generated:implementation-source }}
+
+## Model of arithmetic
+
+{{ generated:arithmetic-model-selector }}
+
+Stored execution requires a scalar interpretation (`IsScalar`), exact comparisons (`IsCmp id`), index literals (`IsIndexLit`), and exact natural literals up to an integer $n_{\max}\ge1$, with $N\le n_{\max}+1$. The matrix and log must be live, properly stored and disjoint, with the capacities and initial log invariant stated above.
+
+The backward-error theorem additionally assumes `StdModel u id M`, literal zero exactly zero, and $100N^2u\le1$ for positive order $N$. The standard model supplies relative scalar errors without overflow or underflow. This is not a finite-range IEEE certificate.
+
+## Operations and Storage
+
+There are $N-2$ accepted log slots (natural subtraction). For $N\ge2$, the listing has $(N-2)(N-1)/2$ coefficient computations and paired column/row rotations; each pair visits $N$ matrix entries in each direction. These are counts of calls visible in the loops, not a closed total Ops instruction count.
+
+Caller storage consists of $2N^2$ matrix words and `ns` log slots of $1+5w$ words each. The outer tree scopes four coefficient words and four input-pair words. Each coefficient call scopes seven further scratch words; each row or column rotation scopes ten further words. No independently checked total peak-space bound or closed instruction certificate is asserted on this page.
+
+::: theorem decl:NLAlib.length_hessenbergReduceLastSlots name="Number of accepted slots"
+The recorded list has exactly $N-2$ slots, including the empty-round cases at orders zero, one and two.
+:::
+
+## Accuracy
+
+::: theorem decl:NLAlib.hessenbergReduceLast_writes_word name="Actual stored output and log"
+Under the execution, literal, capacity and separation hypotheses above, the actual tree terminates, stores `hessenbergReduceLastWord M A`, and appends the accepted slots `hessenbergReduceLastSlots M A`. It writes only the matrix and log and preserves the tape position. The theorem states the operand invariants directly; this tree has no standalone `Routine.Meets` judgment.
+:::
+
+::: theorem decl:NLAlib.hessenbergReduceLast_isPerturbedUnitarySimilarBy name="Backward stability with the recorded unitary"
+Let $N=n+1>0$. Under the standard model, exact literal zero and $100N^2u\le1$, the stored matrix $\widehat H$ is exactly upper Hessenberg. The **exact unitary** $V$ obtained from the recorded coefficient-input pairs fixes the last coordinate and satisfies
+$$\widehat H=V^{\mathsf H}(A+E)V,\qquad
+\|E\|_2\le50N^2u\|A\|_2.$$
+This $V$ is the mathematical unitary represented by the log, not a stored matrix whose entries are asserted to be exactly unitary.
+:::
+
+::: theorem decl:NLAlib.hessenbergReduceLast_terminates name="Termination on every tape"
+For every stored matrix and every tape satisfying the execution contract, the counted loops terminate and append the specified slots. Termination does not require the small-roundoff condition used for backward stability.
+:::
+
+## Not yet presented
+
+The [accumulator program](/explore/algorithms/hessenberg-reduction/implementations/with-accumulator/) adds stored transformation vectors and has its own replay-error guarantee. This page does not present a closed scalar instruction or total scratch certificate, finite exponent-range guarantees, or an identification with the different top-down Householder construction.

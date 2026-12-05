@@ -44,7 +44,11 @@ The transformed spectrum governs convergence. The preconditioner changes the sea
 
 ## Mathematical guarantees
 
-These library results describe the mathematical PCG iterates. The implementation page establishes that its stored output is exactly the specified iterate; convergence and approximation results are collected here.
+These library results describe the mathematical PCG iterates. The exact recurrence
+implementation connects its stored output to those iterates. The separate
+[stored scalar program from zero](/explore/algorithms/preconditioned-conjugate-gradient/implementations/stored-rounded-zero-start/)
+certifies a rounded run prefix under spectral and precision hypotheses; it does
+not inherit the exact convergence rate automatically.
 
 {{ generated:results }}
 

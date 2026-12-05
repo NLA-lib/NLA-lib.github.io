@@ -4,7 +4,7 @@ kind: algorithm
 id: newton-schulz-sign
 title: Newton–Schulz sign iteration
 summary: Use a polynomial iteration to approximate a matrix sign function.
-status: outline
+status: ready
 order: 27
 theory:
 - matrix-polynomials
@@ -19,7 +19,7 @@ source_guides:
 - docs/algorithms/Sign-Deflation.md
 ---
 
-Use a polynomial iteration to approximate a matrix sign function.
+Newton–Schulz sign iteration uses a polynomial recurrence to approximate the sign of a Hermitian matrix. A spectral gap away from zero and a suitable initial scale control convergence. The stored implementation below includes Hermitian completion, an entrywise stopping test and a finite iteration cap; its returned iterate has a numerical guarantee only under the explicit precision and cap hypotheses.
 
 {{ generated:source-guides }}
 

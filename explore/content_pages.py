@@ -440,8 +440,13 @@ class Explorer:
         allowed = declaration.get('kind') in {'def', 'abbrev', 'instance', 'opaque', 'structure', 'class', 'inductive'}
         verified = declaration.get('source', {}).get('definition_verified') is True
         text = declaration.get('statement', '')
-        has_value = ':=' in text or (declaration.get('kind') in {'structure', 'class', 'inductive'} and
-                                    re.search(r'\bwhere\b|^\s*\|', text, re.M))
+        # Lean also defines functions by equation clauses, without a := token.
+        # These are values only after the same full-source verification above.
+        has_value = (':=' in text or
+                     (declaration.get('kind') in {'def', 'abbrev', 'instance', 'opaque'} and
+                      re.search(r'^\s*\|[^\n]*=>', text, re.M)) or
+                     (declaration.get('kind') in {'structure', 'class', 'inductive'} and
+                      re.search(r'\bwhere\b|^\s*\|', text, re.M)))
         if not allowed or not verified or not has_value or declaration.get('admission_reported'):
             if required:
                 raise ValueError('Verified definition source required for implementation: ' + declaration['id'])

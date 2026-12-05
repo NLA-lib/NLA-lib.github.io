@@ -139,3 +139,68 @@ unchanged baseline content: four unplaced named results, one unplaced tagged
 method, and 607 legacy inline-signature checks incompatible with the current
 separate statement pages. This update adds no findings and changes no audit rules.
 Browser QA was unavailable because the environment lacks Chromium system libraries.
+
+## QR presentation against `e207eefa` (2026-12-01)
+
+The QR overview and matrix-factorization task now distinguish classical and
+modified Gram–Schmidt, two-pass basis extension, full mathematical Householder
+QR, and Hessenberg Givens QR with its stored row-rotation component. Classical
+Gram–Schmidt is no longer a placeholder. The modified implementation also
+presents its exact scalar lowering. All three Gram–Schmidt pages show verified
+source definitions, arithmetic contracts, work/storage scope and accuracy.
+
+The new Householder and Givens method pages present mathematical constructions
+without labeling them complete stored factorization drivers. The Givens kernel
+has its own exact scalar implementation page. CGS preserves the incoming lower
+triangle of R and its backward reconstruction bound assumes nonzero decoded
+diagonal entries. MGS returns basis columns, not stored R. CGS2 remains a basis
+extension; generic linked block Golub–Kahan composition theorems exist, but a
+concrete instantiation is not presented here.
+
+Validation: the matching published-source build passed; 157 regression tests
+passed with eight optional integrations skipped; all 7,179 authored KaTeX
+expressions passed; the organization audit found no issues across 167 pages.
+Rendered checks cover eight QR/GS routes, internal links, pinned snapshot
+references and implementation source disclosures. The environment's previously
+identified browser-library limitation remains; no visual browser QA is claimed.
+No Lean proof, extraction snapshot, audit baseline or check policy changed.
+
+The [remaining-family inventory](qr-and-family-coverage.md) separates further
+presentation work from substantial missing driver projects.
+
+## Combined implementation coverage (2026-12-01)
+
+The same branch now extends the QR pass with five reviewed presentations:
+bottom-up Hessenberg reduction, its stored-accumulator wrapper, the existing
+block Golub–Kahan driver, capped Newton–Schulz matrix sign, and stored scalar
+zero-start PCG. Four implementation pages are new; the existing Golub–Kahan
+page is expanded. The site has 171 authored pages and 41 implementation pages:
+32 ready, one outline and eight placeholders.
+
+The Hessenberg pages preserve the rotation-log representation, bottom-up
+orientation and scalar-model constants, without inventing a total instruction
+or scratch certificate. The accumulator is supplied by the caller and need
+not be the identity or become exactly unitary after rounded replay. The
+Golub–Kahan page exposes generic exact and rounded linking and decoded-output
+accuracy; it preserves typing, admission and global common-workspace
+hypotheses and does not imply Gaussian rounded approximation from tape draws.
+
+The matrix-sign page keeps multiplication as a supplied primitive and
+distinguishes total capped evaluation from its conditional stored-output
+accuracy theorem. The new PCG page describes the scalar-only zero-start
+program, instruction polynomial, physical rounded prefix and spectral/precision
+window. A cap exit is not a convergence certificate, and the recurrence
+residual is not silently equated with the true system residual.
+
+Source rendering now supports verified Lean equation-clause definitions as
+well as `:=` values. The module fingerprint, full declaration-prefix,
+allowed-kind, admission and HTML-escaping checks remain in force; theorem
+proofs remain excluded. A regression checks both valid equation bodies and
+unverified, admitted, theorem and signature-only rejection.
+
+Validation uses the same `e207eefa` source snapshot: 161 regressions pass with
+eight optional integrations skipped, 7,300 authored math expressions pass
+KaTeX, and the organization audit reports zero issues across 171 pages.
+Independent source reviews covered all five expanded presentations and the
+renderer guard change. No library proofs or audit baselines changed. Visual
+browser QA remains unavailable for the environment reason recorded above.

@@ -104,6 +104,31 @@ class ImplementationSourceTests(unittest.TestCase):
         model = library.make_records(self.data, load_pages(self.content))
         self.assertFalse(model['records']['declarations']['N.program']['source']['definition_verified'])
 
+    def test_equation_clauses_require_the_same_verified_source_and_kind(self):
+        header = 'def program : Nat → String'
+        text = ('namespace N\n' + header + '\n'
+                '  | 0 => "<script>zero</script>"\n'
+                '  | _ => "successor"\nend N\n')
+        (self.source / 'N.lean').write_text(text)
+        data = copy.deepcopy(self.data)
+        data['sourceHashes']['N.lean'] = hashlib.sha256(text.encode()).hexdigest()
+        data['decls'] = [{'name': 'N.program', 'module': 'N', 'kind': 'def',
+                          'line': 2, 'endLine': 4, 'statement': header,
+                          'signature': 'N.program : Nat → String', 'doc': ''}]
+        self.assertTrue(build.validate_sources(data, self.source))
+        build.whole_definitions(data['decls'], self.source)
+        model = library.make_records(data, load_pages(self.content), source=self.source)
+        declaration = model['records']['declarations']['N.program']
+        result = Explorer.definition_code(declaration, required=True)
+        self.assertIn('| _ =&gt; &quot;successor&quot;', result)
+        self.assertIn('&lt;script&gt;zero&lt;/script&gt;', result)
+        for change in [{'source': {'definition_verified': False}}, {'admission_reported': True},
+                       {'kind': 'theorem'}, {'statement': header}]:
+            invalid = copy.deepcopy(declaration)
+            invalid.update(change)
+            with self.assertRaisesRegex(ValueError, 'Verified definition source required'):
+                Explorer.definition_code(invalid, required=True)
+
     def test_selectors_are_nonempty_unique_and_owned_by_implementation(self):
         for names in [[], 'N.program', ['N.program', 'N.program'], [None]]:
             self.page('implementation.md', {'kind': 'implementation', 'id': 'standard', 'algorithm': 'method',
