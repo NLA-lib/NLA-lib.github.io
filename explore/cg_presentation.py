@@ -34,6 +34,21 @@ def card(title, body, kind='result', identifier=None):
     return '<article class="explorer-card cg-' + kind + '"' + identity + '>' + heading + body + '</article>'
 
 
+def arithmetic_model_picker(models, notes):
+    # Same place, same frame: a selector for several models, a plain line for one.
+    if len(models) > 1:
+        options = ''.join('<option value="' + model['id'] + '"' +
+                          (' data-aliases="' + ' '.join(model['aliases']) + '"' if model.get('aliases') else '') +
+                          '>' + html.escape(model['title']) + '</option>' for model in models)
+        control = ('<label for="computation-model">Show the statements for</label>'
+                   '<select id="computation-model">' + options + '</select>'
+                   '<p id="model-status" class="visually-hidden" role="status"></p>')
+    else:
+        control = ('<p class="cg-model-label">All statements on this page are for</p><p class="cg-model-value">' +
+                   html.escape(models[0]['title']) + '</p>')
+    return '<section class="cg-model-picker">' + control + '<p class="explorer-card-note">' + notes + '</p></section>'
+
+
 def disclosure(body, label='Lean statement and details'):
     return '<details class="explorer-disclosure cg-evidence"><summary>' + html.escape(label) + '</summary><div class="explorer-disclosure-body">' + body + '</div></details>'
 
@@ -52,7 +67,7 @@ def pseudocode_html(phases):
                 items.append('<li>' + prose(step, 'AbrpqxzPwu') + '</li>')
         return '<ol>' + ''.join(items) + '</ol>'
     return '<div class="cg-pseudocode">' + ''.join(
-        '<div class="cg-pseudocode-phase">' + prose(title, 'AbrpqxzPwu') + '</div>' + steps_html(steps)
+        ('<div class="cg-pseudocode-phase">' + prose(title, 'AbrpqxzPwu') + '</div>' if title else '') + steps_html(steps)
         for title, steps in phases) + '</div>'
 
 

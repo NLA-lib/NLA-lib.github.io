@@ -186,7 +186,7 @@ records in `software_data/evidence.json`. The four imported Fortran variants car
 their own declarations and source fingerprints. Their mathematical parameters
 and backend assumptions are recorded on the variant pages. Software and family
 pages link directly to the checked Lean theorems. Searching for a short or fully
-qualified theorem name opens its statement and assumptions on the family page.
+qualified theorem name opens its statement and assumptions on the dedicated implementation page. Family cards link to each program, its arithmetic models, and the corresponding Lean results.
 BLAS pages link to the contracts that published LAPACK caller proofs assume.
 The BLAS landing page also lists NLAlib's authored implementations with their
 own proof links and source revision. These programs are cataloged separately

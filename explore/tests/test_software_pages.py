@@ -34,7 +34,7 @@ class SoftwarePageTests(unittest.TestCase):
         for gid, name in [('gesv_mixed', 'GESV'), ('iamax', 'IAMAX'), ('xerbla', 'XERBLA'), ('dot', 'DOT')]:
             self.assertEqual(software.title(gid), name)
         self.assertIn('DSGESV', software.group('lapack_top', 'gesv_mixed'))
-        self.assertIn('unit roundoff u as a parameter', software.routine('lapack_top', 'dgetf2'))
+        self.assertIn('unit roundoff u as a parameter', software.imported_implementation('lapack_top', 'getf2', 'dgetf2'))
         self.assertIn('DGETF2(M, N, A, LDA, IPIV, INFO)', software.routine('lapack_top', 'dgetf2'))
 
     def test_blas_page_distinguishes_interface_source_and_nlalib_programs(self):
@@ -105,10 +105,10 @@ class SoftwarePageTests(unittest.TestCase):
         for symbol, record in software.evidence.items():
             rid = software.symbol_ids[symbol.casefold()]
             gid = software.homes['lapack_top', rid][0]
-            page = software.group('lapack_top', gid)
+            page = software.imported_implementation('lapack_top', gid, rid)
             for claim in record['claims']:
                 short = claim['theorem'].split('.')[-1]
-                url = '/explore/' + software.group_path('lapack_top', gid) + '/#proof-' + short
+                url = '/explore/' + software.implementation_path('lapack_top', gid, record) + '/#proof-' + short
                 self.assertIn(f'id="proof-{short}"', page)
                 self.assertEqual(hits[url]['title'], short)
                 self.assertIn(claim['theorem'], hits[url]['aliases'])
@@ -116,9 +116,12 @@ class SoftwarePageTests(unittest.TestCase):
     def test_family_displays_program_claim_and_actual_source_variants(self):
         family = self.software.group('lapack_top', 'getf2')
         self.assertIn('Dgetf2.lean#L25">Generated Lean routine for DGETF2', family)
-        self.assertIn('unit roundoff u as a parameter', family)
+        detail = self.software.imported_implementation('lapack_top', 'getf2', 'dgetf2')
+        self.assertIn('/explore/software/lapack/getf2/implementations/dgetf2/', family)
+        self.assertIn('unit roundoff u as a parameter', detail)
         self.assertIn('every entry of QA − LU', family)
-        self.assertIn('Full Lean statement', family)
+        self.assertIn('Full Lean statement', detail)
+        self.assertNotIn('Full Lean statement', family)
         for prefix in 'sdcz':
             self.assertIn(f'/SRC/{prefix}getf2.f#L', family)
 
@@ -126,22 +129,57 @@ class SoftwarePageTests(unittest.TestCase):
         software = self.software
         directory = software.group('blas_top', 'blas_top')
         for gid, target in [('trsm', 'Trsm.lean#L111'), ('dot', 'Dot.lean#L126'), ('axpy', 'Level1.lean#L110')]:
-            self.assertIn(f'/explore/software/blas/{gid}/#implementation-{gid}', directory)
+            record = software.implementations['families'][gid]
+            path = '/explore/' + software.implementation_path('blas_top', gid, record) + '/'
+            self.assertIn(path, directory)
             self.assertIn(target, directory)
             family = software.group('blas_top', gid)
             self.assertIn(target, family)
             self.assertIn(f'id="implementation-{gid}"', family)
-            for section in ['Operations and storage', 'Exact arithmetic', 'Standard floating-point model', 'Used by']:
-                self.assertIn(f'<h4>{section}</h4>', family)
+            detail = software.blas_implementation(gid)
+            self.assertIn(path, family)
+            self.assertNotIn('id="computation-model"', family)
+            self.assertIn('id="computation-model"', detail)
+            for section in ['Algorithm', 'Operations and storage', 'Model of arithmetic', 'Accuracy', 'Used by']:
+                self.assertIn(f'<h2>{section}</h2>', detail)
+            self.assertIn('data-cg-model="exact"', detail)
+            self.assertIn('data-cg-model="standard"', detail)
             if gid != 'trsm':
-                self.assertIn('BlasCert.lean#L137', family)
-                self.assertIn('Linked.lean#L44', family)
+                self.assertIn('BlasCert.lean#L137', detail)
+                self.assertIn('Linked.lean#L44', detail)
         dtrsm = software.routine('blas_top', 'dtrsm')
-        self.assertIn('TrsmFactorSolve.lean#L123', dtrsm)
-        self.assertIn('BlasSubstitutionAccuracy.lean#L207', dtrsm)
-        self.assertIn('α = 1', dtrsm)
+        self.assertIn('/explore/software/blas/trsm/implementations/scalar/', dtrsm)
+        tri = software.blas_implementation('trsm')
+        self.assertIn('TrsmFactorSolve.lean#L120', tri)
+        self.assertIn('TrsmMemory.lean#L138', tri)
+        self.assertIn('TrsmCertificate.lean#L37', tri)
+        self.assertIn('TrsmCertificate.lean#L53', tri)
+        self.assertIn('α = 1', tri)
         self.assertNotIn('TrsmFactorSolve.lean', software.routine('blas_top', 'ctrsm'))
         self.assertEqual(software.group_members['blas_top'] & software.checked_ids, set())
+
+    def test_each_implementation_has_its_own_page_and_search_target(self):
+        software = self.software
+        entries = list(software.search_entries())
+        for gid, record in software.implementations['families'].items():
+            path = '/explore/' + software.implementation_path('blas_top', gid, record) + '/'
+            self.assertIn(path, software.group('blas_top', gid))
+            detail = software.blas_implementation(gid)
+            for source in record['sources']:
+                name = source['name']
+                anchor = '' if source['role'] == 'program' else '#lean-' + name.split('.')[-1]
+                self.assertTrue(any(e['url'] == path + anchor and name in e['aliases'] for e in entries))
+                if anchor:
+                    self.assertIn('id="' + anchor[1:] + '"', detail)
+        for symbol, record in software.evidence.items():
+            rid = software.symbol_ids[symbol.casefold()]
+            gid = software.homes['lapack_top', rid][0]
+            path = '/explore/' + software.implementation_path('lapack_top', gid, record) + '/'
+            self.assertIn(path, software.group('lapack_top', gid))
+            self.assertTrue(any(e['url'] == path and record['declaration'] in e['aliases'] for e in entries))
+            detail = software.imported_implementation('lapack_top', gid, rid)
+            self.assertIn('class="cg-pseudocode"', detail)
+            self.assertEqual('id="computation-model"' in detail, symbol in {'DGETF2', 'DGETRS'})
 
 if __name__ == '__main__':
     unittest.main()

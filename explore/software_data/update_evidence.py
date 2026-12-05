@@ -89,18 +89,53 @@ EXPLORER_LINKS = {
     'DGETF2': [dict(title='PLU factorization', url='/explore/algorithms/plu/')],
 }
 
+# Ordered summaries of the pinned program bodies shown alongside their Lean declarations.
+PROGRAMS = {
+    'trsm': ('scalar', 'Scalar triangular substitution', [
+        'Visit each right-hand side in turn. After accounting for transposition, traverse a lower triangle from top to bottom and an upper triangle from bottom to top.',
+        'Start with the stored right-hand-side entry. For each already solved row, subtract its value times the corresponding triangular coefficient.',
+        'Divide by the diagonal for a non-unit triangle. Write the solved entry back to the right-hand side.']),
+    'dot': ('products-and-sum', 'Products followed by summation', [
+        'Allocate a scratch vector and write one scalar product for each pair of corresponding input entries.',
+        'Call the summation routine on the scratch vector. Store the sum in the output cell and release the scratch vector.']),
+    'axpy': ('scalar-loop', 'Scalar AXPY loop', [
+        'Visit corresponding entries of the input and output vectors.',
+        'Multiply the input entry by α, add the original output entry and store the result in its place.']),
+    'DGETF2': ('dgetf2', 'Unblocked LU with partial pivoting', [
+        'Process the columns from left to right. Select the first maximum-magnitude entry in the active column and record its row.',
+        'For a nonzero pivot, exchange rows as needed and form the multipliers below the pivot. Record the first zero pivot in INFO.',
+        'Apply a rank-one update to the trailing submatrix and continue. The factors share the original matrix storage.']),
+    'DGETRS': ('dgetrs', 'Solve with packed LU factors', [
+        'Read the packed lower and upper triangular factors and the pivot indices from the completed factorization.',
+        'For a normal solve, apply the recorded row exchanges and solve first with the unit lower and then with the upper triangle.',
+        'For a transpose solve, use the transposed triangular systems in reverse order, then undo the row exchanges.']),
+    'DLASWP': ('dlaswp', 'Pivot-directed row exchanges', [
+        'Select the pivot range and traversal direction from the pivot increment. Return immediately when the increment is zero.',
+        'Across the specified columns, exchange each selected row with the row named in the pivot vector.']),
+    'DTRTRS': ('dtrtrs', 'Triangular solve with a singularity check', [
+        'Check the input flags, dimensions and leading dimensions.',
+        'For a non-unit triangle, scan the diagonal. Return the first zero diagonal index in INFO if one is encountered.',
+        'After a successful check, call the triangular solve on the supplied right-hand sides.']),
+}
+
+
+def program(key):
+    slug, title, algorithm = PROGRAMS[key]
+    return dict(slug=slug, title=title, algorithm=algorithm)
+
 # These are separately authored implementations of a BLAS operation. The variant
 # list records specific source pages where a proved caller actually uses the provider.
 IMPLEMENTATIONS = {
     'trsm': ('Triangular solve', ['DTRSM'],
-             'DGETRS uses this left-sided solve with α = 1. It supports a unit lower triangle or a non-unit upper triangle, with or without transpose, and overwrites each right-hand side in column-major storage.',
-             'For a triangular system of order n and scalar unit roundoff v, the residual coefficient is (1 − v)⁻ⁿ − 1 when 0 ≤ v < 1 and the executed operations satisfy the standard model. The linked DGETF2–DGETRS theorem combines this with the factorization error after a successful factorization.',
-             'With exact scalar operations in the solve, zero factorization error and a successful factorization, the returned solutions satisfy the original system or its transpose exactly.',
+             'This left-sided solve with α = 1 uses a unit lower or non-unit upper triangle, with or without transpose. Let T be the resulting triangular matrix of order n. The column-major views may have independent offsets and leading dimensions of at least n. Active RHS words and the required coefficients must be initialized and correctly decoded. Coefficient reads must be disjoint from RHS writes. The kernel overwrites only the active RHS cells. With any RHS present, every non-unit pivot must be nonzero.',
+             'For each right-hand side b and its returned column x, the componentwise bound is |b − Tx| ≤ ((1 − u)⁻ⁿ − 1) |T| |x|. It requires 0 ≤ u < 1 and the standard-model relative error bound for each multiplication, subtraction and division actually executed.',
+             'With exact scalar multiplication, subtraction and division, the returned RHS words represent X satisfying TX = B for every column of B.',
              [('Executable Lean implementation', 'NLAlibTools/Blas/Trsm', 'NLAlib.Blas.Trsm.solveColumns', 'program'),
-              ('Memory proof', 'NLAlibTools/Fortran/TrsmMemory', 'NLAlib.Fortran.Lu.Solve.Trsm.run_of_triangle', 'storage'),
-              ('DGETRS call contract proof', 'NLAlibTools/Fortran/TrsmMemory', 'NLAlib.Fortran.Lu.Solve.trsm_physical_calls', 'storage'),
-              ('Triangular rounding-error proof', 'NLAlibTools/Fortran/BlasSubstitutionAccuracy', 'NLAlib.Fortran.Lu.Solve.Simple.triangular_contract', 'accuracy'),
-              ('Exact linked solve', 'NLAlibTools/Fortran/TrsmFactorSolve', 'NLAlib.Fortran.Lu.Solve.simple_solve_exact', 'exact'),
+              ('Input and layout contract', 'NLAlibTools/Blas/TrsmView', 'NLAlib.Blas.Trsm.Inputs', 'storage'),
+              ('Memory proof', 'NLAlibTools/Blas/TrsmExecution', 'NLAlib.Blas.Trsm.solveColumns_run', 'storage'),
+              ('Standard-model proof for solveColumns', 'NLAlibTools/Blas/TrsmCertificate', 'NLAlib.Blas.Trsm.solveColumns_standard', 'accuracy'),
+              ('Exact-arithmetic proof for solveColumns', 'NLAlibTools/Blas/TrsmCertificate', 'NLAlib.Blas.Trsm.solveColumns_exact', 'exact'),
+              ('DGETRS · call and accuracy contracts', 'NLAlibTools/Fortran/TrsmMemory', 'NLAlib.Fortran.Lu.Solve.trsm_standard_contract', 'caller'),
               ('DGETF2 and DGETRS · end-to-end residual proof', 'NLAlibTools/Fortran/TrsmFactorSolve', 'NLAlib.Fortran.Lu.Solve.reference_solve_residual', 'caller')]),
     'dot': ('Real dot product', [],
             'The NLAlib routine multiplies corresponding entries of two contiguous real vectors and sums the products. With sequential summation, it writes the resulting machine word to the output cell.',
@@ -134,13 +169,17 @@ def location(read, path, *starts):
 
 def implementations(read):
     result = {}
+    ordinary_cg = dict(title='Ordinary CG', url='/explore/algorithms/conjugate-gradient/implementations/ordinary/?model=standard')
+    callers = {'trsm': dict(title='Solve with packed LU factors', url='/explore/software/lapack/getrs/implementations/dgetrs/'),
+               'dot': ordinary_cg, 'axpy': ordinary_cg}
     for family, (title, variants, scope, guarantees, exact, sources) in IMPLEMENTATIONS.items():
         references = []
         for label, module, name, role in sources:
-            kind = 'def' if role == 'program' else 'theorem'
-            source = location(read, Path(module + '.lean'), f"{kind} {name.split('.')[-1]} ")
+            starts = [f"{kind} {name.split('.')[-1]} " for kind in ('def', 'theorem', 'structure')]
+            source = location(read, Path(module + '.lean'), *starts)
             references.append(dict(label=label, name=name, role=role, **source))
-        result[family] = dict(title=title, variants=variants, scope=scope, guarantees=guarantees, exact=exact,
+        result[family] = dict(title=title, program=program(family), variants=variants, caller=callers[family],
+                              scope=scope, guarantees=guarantees, exact=exact,
                               sources=references)
     return result
 
@@ -189,7 +228,7 @@ def variant(read, name):
                 dict(title=title, **location(read, generated.with_name(module + '.lean'), start))
                 for title, module, start in contracts]
     return {
-        'declaration': manifest['generated_declaration'], 'parser': manifest['parser'],
+        'declaration': manifest['generated_declaration'], 'program': program(name), 'parser': manifest['parser'],
         'lean_source': location(read, generated, f'def {name.lower()} :', f'def «{name.lower()}» :'),
         'importer_version': manifest['importer_version'], 'source_sha256': manifest['source_sha256'],
         'generated_sha256': manifest['generated_sha256'],
