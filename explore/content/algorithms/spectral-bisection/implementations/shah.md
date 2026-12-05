@@ -23,7 +23,11 @@ source_guides:
 - docs/algorithms/Spectral-Bisection.md
 ---
 
-Given a stored Hermitian matrix $\mathbf{A}$ with $\|\mathbf{A}\|_2\le R_0$, Shah’s program uses a tolerance $\varepsilon$ and failure budget $\theta$ to compute a basis $\mathbf{U}$ and real eigenvalue estimates $\mathbf{d}$. Under the [precision and sampling assumptions](#precision), the reconstruction error is at most $2\varepsilon R_0$ and the singular values of $\mathbf{U}$ lie between $1-\varepsilon/3$ and $1+\varepsilon/3$, with probability at least $1-\theta$.
+For a stored Hermitian matrix $A$ with $\|A\|_2\le R_0$, choose a tolerance $\varepsilon$ and a failure budget $\theta$. Under Shah’s arithmetic and sampling assumptions, with probability at least $1-\theta$ the stored basis $U$ and eigenvalue estimates $d$ satisfy $\|A-U\operatorname{diag}(d)U^*\|_2\le 2\varepsilon R_0$, and every singular value of $U$ lies within $\varepsilon/3$ of one.
+
+**Precision and work.** Write $\Lambda=\log_2(n/(\varepsilon\theta))$. The sufficient mantissa length is $O(\Lambda)$. With classical cubic multiplication and QR, NLAlib’s worst-case work is $O(n^3\log(1/\varepsilon)\,\Lambda)$ for $n\ge2$, using the depth and sign-iteration limits in the precision theorem. The native bound includes scalar instructions and the declared work of the matrix kernels. [Precision theorem](#precision) · [Native work and accuracy theorem](#operation-count-accuracy)
+
+**Example.** At $n=1000$, $R_0=1$, $\varepsilon=2^{-15}$ and $\theta=0.01$, **104 mantissa bits** suffice for reconstruction error at most $2^{-14}$ and singular values within $2^{-15}/3$ of one, jointly with probability at least 99%. The depth is 20 and the sign-iteration cap is 127. At these caps the native work bound is $999{,}199{,}043{,}169{,}780+5{,}565\,T(1000)$, where $T(1000)$ bounds the cost of one matrix kernel at order up to 1,000.
 
 [Algorithm](#section-algorithm) · [Precision in bits](#precision) · [Work and storage](#section-operations-and-storage) · [Combined guarantee for the stored output](#operation-count-accuracy)
 
@@ -39,7 +43,7 @@ Given a stored Hermitian matrix $\mathbf{A}$ with $\|\mathbf{A}\|_2\le R_0$, Sha
 
 ## Accuracy
 
-**How many bits suffice?** For dimension $n=1000$, tolerance $\varepsilon=2^{-15}$ and failure probability $\theta=0.01$, the reference theorem gives a sufficient precision of 104 bits. The theorem specifies the primitive accuracy, exponent range, sampling law and recursion limits needed for this conclusion.
+The reference theorem specifies the required mantissa length, exponent range, sampling law and parameter choices for a given $n,\varepsilon,\theta$.
 
 {{ statement:nlalib-floatmachine-isaccurate-measurereal-not-isapproxdiagonalization-eigh-bisectiondepth-le-of-logb-le-of-haslaw-eighsamplelaw }}
 
