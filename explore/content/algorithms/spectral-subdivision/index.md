@@ -31,6 +31,8 @@ Colbrook cuts the complex plane alternately along vertical and horizontal lines.
 
 {{ statement:spectral-subdivision-grid-separation }}
 
+{{ statement:spectral-subdivision-instruction-count }}
+
 {{ generated:theory }}
 
 ## Appears under these tasks
