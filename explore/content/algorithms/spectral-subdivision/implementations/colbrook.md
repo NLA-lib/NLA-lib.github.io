@@ -3,11 +3,11 @@ uid: cec4f3b4-d43c-40ad-b55e-f9bbaca6b552
 kind: implementation
 id: colbrook
 algorithm: spectral-subdivision
-title: Randomized Schur subdivision in dense Ops
-summary: A fixed Ops program for general complex inputs, with alternating spectral cuts, full similarity updates and explicit failure returns.
+title: Colbrook’s randomized complex Schur solver
+summary: A dense Ops program for general complex matrices, with an instruction bound and a certified check of the stored Schur factors.
 status: ready
 library_algorithm: spectral-subdivision
-library_results: false
+library_results: true
 arithmetic_models:
 - id: dense-ops
   title: Dense Ops with supplied scalar arithmetic, multiplication and full QR
@@ -22,6 +22,8 @@ search_aliases:
 - Colbrook finite precision Schur
 - logarithmic precision Schur decomposition
 ---
+
+Given a complex square matrix $A$, NLAlib computes an upper triangular factor $T$ and a basis $Q$ so that $QTQ^*$ approximates $A$. The entries above the diagonal retain the couplings between Schur vectors. The caller can check the accuracy of both factors against the original input.
 
 ## Algorithm
 
@@ -48,13 +50,27 @@ For $n>1$, initialization draws $2n^2$ Gaussian words and two uniform words. An 
 
 For rational tolerance and failure requests in $(0,1/2)$, `schedule?` selects caps and scales using exact rational arithmetic. At $n=2$, tolerance $3/20$ and failure request $1/4$, it gives 96 levels, 69 Newton iterations, perturbation amplitude $2^{-11}$ and grid spacing $2^{-45}$.
 
+The instruction-count theorem covers every returned Ops execution, including a fallback. With order $n$, depth cap $L$ and Newton cap $c$, its bound is
+$$
+Lc(115n^4+814n^3+1323n^2+741n)+L(279n^3+686n^2+929n+174)+166n^2+29n+243 .
+$$
+It counts a dense matrix kernel as one call and charges each scanned block slot at the full matrix order. The five supplied buffers occupy $6n^2+3$ abstract cells. The independent output check runs after subdivision. [Instruction-count proof](https://github.com/NLA-lib/NLAlib/blob/880e39b6538872bef8ab6f87acd6347d63cca41b/NLAlib/Eigensolvers/SpectralSubdivision/OperationCount.lean)
+
 ## Accuracy
 
-**Registered result.** For $n\geq1$, $\|A\|_2\leq1$ and $0<\delta,p<1/2$, Colbrook's registered program produces exactly upper triangular $T$ on every tape. With probability at least $1-p$, the same output satisfies both $\|A-QTQ^*\|_2\leq\delta$ and $\|Q^*Q-I\|_2\leq\delta$. Its every-tape instruction bound is $O(n^3\log^2(n/(\delta p)))$. Its significand and natural control words use $O(\log(n/(\delta p)))$ bits. [Palomar v1](https://palomar-registry.org/entry?id=PALOMAR-2026-11-23-000003&version=1)
+The native entry point `checkedRun` returns the final memory when the stored factors pass verification. Its check reads the original $A$ and the returned $Q,T$. With an exact rational decoder for the stored words, it checks triangularity and computes the squared Frobenius norms of the reconstruction and orthogonality errors. If the check passes at tolerance $\delta$, Lean proves that $T$ is exactly upper triangular and
+$$
+\|A-QTQ^*\|_2\le\delta,\qquad \|Q^*Q-I\|_2\le\delta .
+$$
+The completion flag alone records that the subdivision reached scalar blocks. A bound on the probability of producing accurate factors at the requested schedule and precision remains open for this implementation. [Checked execution and proof](https://github.com/NLA-lib/NLAlib/blob/880e39b6538872bef8ab6f87acd6347d63cca41b/NLAlib/Eigensolvers/SpectralSubdivision/OutputCheck.lean)
 
-**Native Ops evidence.** Executable regressions exercise both cut directions, coupling updates, sample counts and failure returns. They check triangularity, reconstruction and orthogonality on stored outputs. An end-to-end accuracy, precision and work theorem for this Ops program remains open. The registered program implements sampling from bits and has additional magnitude guards. [Colbrook, Algorithm 1 and sections 7–9](https://arxiv.org/html/2611.29923v1)
+The grid analysis gives a probability bound for one source of failure. For any fixed $n$ points in the complex plane, the chance that a vertical or horizontal grid line comes within $r$ grid spacings of any point is at most $4n(r+e)$, assuming uniform offsets with rounding error at most $e$ grid spacings. The rank analysis bounds the error in the computed real trace even when the spectral projector is oblique.
 
-Run the native regressions with `lake build --wfail NLAlibTools.SpectralSubdivisionOpsSmoke` in the library checkout. [Native execution tests](https://github.com/NLA-lib/NLAlib/blob/d7717ec73c01baa5dfe7b05ab285fdc807c019ed/NLAlibTools/SpectralSubdivisionOpsSmoke.lean)
+{{ generated:results }}
+
+## References
+
+Colbrook describes the subdivision and analyzes the precision and probability of success in his arithmetic model. [Algorithm 1 and sections 7–9](https://arxiv.org/html/2611.29923v1) · [Palomar proof archive](https://palomar-registry.org/entry?id=PALOMAR-2026-11-23-000003&version=1)
 
 {{ generated:source-guides }}
 
