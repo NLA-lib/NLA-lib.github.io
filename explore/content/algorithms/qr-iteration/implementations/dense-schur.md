@@ -4,7 +4,8 @@ kind: implementation
 id: dense-schur
 algorithm: qr-iteration
 title: BGS + Dense Schur (end-to-end)
-summary: For any dense complex matrix, a computed Schur pair with exactly triangular T, backward and orthogonality bounds, polylogarithmic bits, a counted run and a verified single-shot form.
+summary: Accepts any dense complex matrix. Regularization and Hessenberg reduction prepare the input for BGS II, which computes the triangular factor and Schur vectors.
+order: 3
 status: ready
 library_algorithm: dense-schur
 library_results: false
@@ -24,20 +25,13 @@ search_aliases:
 - Verified Schur solver
 ---
 
-**The guarantee** (`NLAlib.Schur.denseSchur_measureReal_not_schur_le`, [stated in full below](#accuracy)). For **any** $\mathbf{A}\in\mathbb C^{(n+1)\times(n+1)}$, any $0<\delta\le1$ and $0<\varphi\le1$, at a unit roundoff $u\le u_0(n,\delta,\varphi)$, the program `denseSchur` stores, with probability at least $1-\varphi$ over its random tape, a computed $\widehat{\mathbf{U}}$ and an **exactly upper triangular** $\widehat{\mathbf{T}}$ with
+For any dense complex matrix $\mathbf{A}$, the program combines [BGS II shifted QR](/explore/algorithms/qr-iteration/implementations/rounded-shifted-qr/) with the [BGS III small-block solver](/explore/algorithms/inverse-iteration/implementations/small-eig/) to compute a Schur pair. Choose a relative tolerance $0<\delta\le1$ and failure probability $0<\varphi\le1$. At sufficient precision, the run terminates on every tape and the computed Schur vectors satisfy the orthogonality bound. With probability at least $1-\varphi$ the triangular factor is exactly upper triangular and the reconstruction error is at most $\delta\|\mathbf{A}\|_2$.
 
-$$\|\mathbf{A}-\widehat{\mathbf{U}}\widehat{\mathbf{T}}\widehat{\mathbf{U}}^{\mathsf{H}}\|_2\le\delta\|\mathbf{A}\|_2,\qquad\|\widehat{\mathbf{U}}^{\mathsf{H}}\widehat{\mathbf{U}}-\mathbf{I}\|_2\le58Ru\le\delta.$$
+The BGS III implementation has explicit bit and work bounds. Selecting a different small-block routine shows the assumptions and guarantees for that case.
 
-There is no hypothesis on $\mathbf{A}$: it need not be Hessenberg, diagonalizable or well conditioned, and no bound on its norm is supplied. $R$ is an explicit count of the rotations accumulated on $\widehat{\mathbf{U}}$. On **every** tape the run terminates and the orthogonality bound holds; only the backward bound carries the probability. The diagonal of $\widehat{\mathbf{T}}$ lists the eigenvalues of a matrix within $2\delta\|\mathbf{A}\|_2$ of $\mathbf{A}$.
+{{ generated:arithmetic-model-selector }}
 
-| | |
-| --- | --- |
-| Bits | $\log_2(1/u_0)\le c_1L^4(\log_2L+1)^2+c_2$, with $L=\log_2\frac{4(n+1)}{\delta\varphi}$ |
-| Work | At most $C(n+1)^3L^9(\log_2L+1)^6$ instructions, on every tape, that is $O(n^3L^9(\log L)^6)$ |
-| Certificate | One counted run, with no oracle: [`denseSchurAlgorithm`](#certificate) |
-| Verified form | On every tape, flag $0$ implies the guarantee; $\mathbb P[\text{flag}\ne0]\le\varphi$: [the verified solver](#verified-every-tape) |
-
-**Relation to the papers.** This solver builds on the finite-precision shifted QR of [BGS II](/explore/algorithms/qr-iteration/implementations/rounded-shifted-qr/) and the small-block program of [BGS III](/explore/algorithms/inverse-iteration/implementations/small-eig/). It goes beyond them: those papers compute eigenvalues only, while this program also computes the Schur vectors and proves the Schur form.
+[Algorithm](#section-algorithm) · [Precision](#section-model-of-arithmetic) · [Work](#section-operations-and-storage) · [Accuracy](#section-accuracy) · [Verified solver](#section-the-verified-solver)
 
 ## Algorithm
 
@@ -69,21 +63,17 @@ with $n_p$ the core's words after its threshold and $R_L$ the count of one call 
 
 Each stage is a routine parameter of the pipeline `schurPipelineWith` with its own contract. A different routine that meets a contract can replace the stage.
 
-| Stage | Routine in `denseSchur` | Contract | What the stage provides here |
-| --- | --- | --- | --- |
-| Norm estimate | `frobNormStage` | `FrobNormEstimateContract` | $\tfrac12\|\mathbf{A}\|_{\mathsf{F}}\le s\le2\|\mathbf{A}\|_{\mathsf{F}}$ |
-| Regularizer | `ginibrePerturb` | `RandomRegularizerContract` | Error $\delta'/2$, failure $3\varphi/8$, output in the class $(B,\Gamma)$ |
-| Hessenberg reducer | `hessenbergReduceQ` | `HessenbergReducerContract` | Accumulator error $27(n+1)^2u$, backward error $50(n+1)^2u$ relative to the norm |
-| Schur core | `roundedShQRSchurWith L` ([BGS II](/explore/algorithms/qr-iteration/implementations/rounded-shifted-qr/)) | `RandomSchurCoreContract` | Backward error $\delta'$, failure $\varphi/2$, accumulator error $(1+24u)^{R_c}-1$ |
-| Small-block solver `L` | `smallEigProg` ([BGS III](/explore/algorithms/inverse-iteration/implementations/small-eig/)) | `RandomSchurLeafContract` | Schur pair of a block of order at most $k$ and norm at most $32$ |
+- **Norm estimate.** `frobNormStage` meets `FrobNormEstimateContract`. $\tfrac12\|\mathbf{A}\|_{\mathsf{F}}\le s\le2\|\mathbf{A}\|_{\mathsf{F}}$.
+- **Regularizer.** `ginibrePerturb` meets `RandomRegularizerContract`. Error $\delta'/2$, failure $3\varphi/8$, output in the class $(B,\Gamma)$.
+- **Hessenberg reducer.** `hessenbergReduceQ` meets `HessenbergReducerContract`. Accumulator error $27(n+1)^2u$, backward error $50(n+1)^2u$ relative to the norm.
+- **Schur core.** `roundedShQRSchurWith L` ([BGS II](/explore/algorithms/qr-iteration/implementations/rounded-shifted-qr/)) meets `RandomSchurCoreContract`. Backward error $\delta'$, failure $\varphi/2$, accumulator error $(1+24u)^{R_c}-1$.
+- **Small-block solver `L`.** `smallEigProg` ([BGS III](/explore/algorithms/inverse-iteration/implementations/small-eig/)) meets `RandomSchurLeafContract`. Schur pair of a block of order at most $k$ and norm at most $32$.
 
 {{ statement:nlalib-schur-schurpipelinewith-measurereal-not-schur-le }}
 
 The certificate from component data, `schurPipelineAlgorithm`, has work and span equal to the sum of the stages' work bounds and a glue term $128(n+2)^2$, so a swapped stage swaps its cost term.
 
 ## Model of arithmetic
-
-{{ generated:arithmetic-model-selector }}
 
 Both models have the same machine: the standard model with unit roundoff $u$ and no overflow or underflow, exact natural literals up to $n+1$, exact index operations and comparisons, and draws that store the tape entry. The tape has a stream $s_U$ uniform on $[0,1]$, read by an exact polar disk sampler, and a stream $s_G$ with the standard real Gaussian law. The interpretation is measurable and reads the tape only in the windows of its calls.
 
@@ -100,7 +90,7 @@ The constants are not stated in closed form (`logb_inv_uDenseSchur_le`).
 ::: model any-small-block
 **The small-block solver is a routine parameter `L`.** The program is `denseSchurWith sG L`. Its contract (`RandomSchurLeafContract`) is a hypothesis: on blocks of order at most $\min(k,n+1)$ and norm at most $32$, with twelve parameter words and the cap $T$, except with probability $\varphi_L$ it stores an upper triangular $\mathbf{T}_b$ and an accumulator $\mathbf{U}_b$ with $\mathbf{T}_b=\mathbf{V}_b^{\mathsf{H}}(\mathbf{B}+\mathbf{F})\mathbf{V}_b$, $\|\mathbf{F}\|_2\le\beta_L$ and $\|\mathbf{U}_b-\mathbf{V}_b\|_2\le\varepsilon_L$ for an exact unitary $\mathbf{V}_b$. The theorem assumes $0\le\beta_L\le$ `denseSchurLeafAccuracy`, $0\le\varphi_L\le$ `denseSchurLeafFailure` and $0\le\varepsilon_L\le(1+24u)^{R_L}-1$.
 
-**Precision.** $u\le$ `uDenseSchurWith`$(n,\delta,\varphi,n_p,R_L)$, an explicit minimum of eight terms. The bit bound above is stated for the BGS III solver only.
+**Precision.** $u\le$ `uDenseSchurWith`$(n,\delta,\varphi,n_p,R_L)$, an explicit minimum of eight terms. The polylogarithmic bit bound is specific to the BGS III solver.
 ::: end-model
 
 ## Operations and Storage
@@ -135,7 +125,7 @@ The library states no closed work bound for a general `L`. The certificate from 
 {{ statement:dense-schur-small-block-oracle }}
 ::: end-model
 
-### The verified solver
+## The verified solver
 
 The theorems above are Monte Carlo: on a bad tape the run may store the flag $0$ with an inaccurate pair. A Schur form can be checked afterwards, so the library also proves a verified solver, `verifiedSchurWith Solve`. It copies $\mathbf{A}$, runs the Schur solver `Solve`, and then runs the residual check `schurResidualCheck` on the copy and the output. **On every tape, the flag $0$ implies the accuracy guarantee. Only the chance of a nonzero flag is probabilistic.** The solver runs once: the library proves no retry loop.
 

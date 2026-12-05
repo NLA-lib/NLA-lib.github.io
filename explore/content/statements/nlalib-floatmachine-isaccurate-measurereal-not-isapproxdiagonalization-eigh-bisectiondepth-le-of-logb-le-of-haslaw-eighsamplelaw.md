@@ -27,5 +27,5 @@ $$\|\mathbf{A}-\mathbf{U}\operatorname{diag}(\mathbf{d})\mathbf{U}^{\mathsf{H}}\
 
 $$(1-\varepsilon/3)^2\mathbf{I}\preceq\mathbf{U}^{\mathsf{H}}\mathbf{U}\preceq(1+\varepsilon/3)^2\mathbf{I}$$
 
-with probability at least $1-\theta$. Thus sufficient precision grows logarithmically with dimension, inverse tolerance, and inverse failure probability. For example, $n=1000$, $\varepsilon=2^{-15}$ and $\theta=1/100$ require 104 bits by this bound, giving a success probability of at least $99\%$ under the stated assumptions.
+with probability at least $1-\theta$.
 :::

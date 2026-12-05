@@ -3,8 +3,9 @@ uid: 23322f24-5357-53be-901e-cc9acfe0ac9c
 kind: implementation
 id: shifted-qr
 algorithm: qr-iteration
-title: Exact arithmetic (BGS I)
-summary: Scalar QR steps, shift search, and deflation, with two explicit local spectral primitives.
+title: Exact Hessenberg shifted QR (BGS I)
+order: 1
+summary: Computes eigenvalues of a separated, diagonalizable Hessenberg matrix in exact arithmetic. Ritz candidates and terminal eigenvalues come from two local spectral primitives.
 status: ready
 library_algorithm: shifted-qr
 library_results: false
@@ -12,12 +13,15 @@ arithmetic_models:
 - id: exact
   arithmetic: exact
 search_aliases:
+- Exact arithmetic (BGS I)
 - Exact shifted QR solver
 source_guides:
 - docs/algorithms/Shifted-QR.md
 ---
 
-The library certifies a fixed shifted-QR program on complex upper Hessenberg matrices. Givens rotations, shifted steps, inverse-row solves, candidate search, and the deflation worklist expand into scalar and index operations. Two local spectral operations remain primitives: obtaining Ritz candidates and solving terminal blocks. The numerical guarantees and resource bounds refer to the same stored execution.
+Given an upper Hessenberg matrix with separated eigenvalues and bounded eigenvector conditioning, BGS I computes the eigenvalues of a nearby matrix, with multiplicity. The same run gives a directed forward-error bound for each computed eigenvalue.
+
+[Input assumptions](#section-input-assumptions) · [Error guarantees](#section-output-guarantees) · [Cost and storage](#section-cost-and-storage)
 
 ## Algorithm
 
@@ -60,8 +64,6 @@ The exact operation model includes real arithmetic, square root, copies, compari
 Every spectral problem used by the full driver has order at most $k$. The `ritz` interface receives the active matrix and requested degree; the reference routine extracts its trailing block. Neither primitive supplies a completed QR step, a successful search, or a deflation result. Primitive work and workspace are explicit operation-model parameters.
 
 {{ statement:nlalib-shiftedqr-kernelroutines-a68765a4 }}
-
-The exact-arithmetic certificate retains this boundary, and it supplies no finite-arithmetic guarantee. The [finite-precision program](/explore/algorithms/qr-iteration/implementations/rounded-shifted-qr/) is a separate program and certificate: there the small-block solver is randomized, it returns a Schur pair, and the guarantee holds with a probability over a random tape. Its page has two models: any solver meeting a small-block Schur contract, or the [randomized shifted inverse iteration of BGS III](/explore/algorithms/inverse-iteration/implementations/small-eig/), a program with no oracle. [BGS + Dense Schur (end-to-end)](/explore/algorithms/qr-iteration/implementations/dense-schur/) builds on them for any dense matrix.
 
 ## Input assumptions
 

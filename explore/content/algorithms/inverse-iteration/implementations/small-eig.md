@@ -17,39 +17,29 @@ search_aliases:
 - BGS III
 ---
 
-The library certifies the small-eigenvalue solver of Banks, Garza-Vargas and Srivastava, *Global convergence of Hessenberg shifted QR III* (Theorem 1.1, the algorithm `Eig`). The paper computes eigenvalues. The library's program computes a Schur pair of a complex matrix: an upper triangular $\widehat{\mathbf{T}}_b$ in the matrix buffer, whose diagonal holds the computed eigenvalues, and an accumulator $\widehat{\mathbf{U}}_b$, with a backward error $\delta$ and a failure probability $\varphi$ over a random tape, in rounded arithmetic. It has no eigenvalue oracle: its primitives are scalar operations, comparisons, index operations and draws. It finds one eigenvalue at a time by shifted inverse iteration, carried out as repeated shifted QR steps with one shift, and deflates it.
+BGS III finds one eigenvalue at a time by randomized shifted inverse iteration. For a complex matrix $\mathbf{M}$ within the supplied norm bound, the program stores a triangular factor and an accumulator of Schur vectors. With the specified precision and sampling law, the diagonal lists all eigenvalues of a matrix within spectral-norm distance $\delta$ of $\mathbf{M}$, with probability at least $1-\varphi$. This is the backward-error guarantee of Theorem 1.1 in *Global convergence of Hessenberg shifted QR III*.
 
-The [finite-precision shifted QR program (BGS II)](/explore/algorithms/qr-iteration/implementations/rounded-shifted-qr/?model=bgs-iii-program) runs this program as its small-block Schur solver, and so does [BGS + Dense Schur (end-to-end)](/explore/algorithms/qr-iteration/implementations/dense-schur/).
+[Algorithm](#section-algorithm) · [Precision](#section-model-of-arithmetic) · [Work and storage](#section-operations-and-storage) · [Forward error](#forward) · [Contract used by BGS II](#schur-leaf)
 
 ## Algorithm
 
-The input is a complex matrix $\mathbf{M}$ of order $N$, not necessarily Hessenberg. The program first regularizes it by a Gaussian perturbation. With high probability the perturbed matrix is diagonalizable, with a bounded eigenvector condition number and separated eigenvalues, and every later step relies on that. The program then deflates one eigenvalue at a time, using the worklist of the shifted QR program at bottom width $k=1$.
+For a complex matrix of order $N$, initialize the accumulator to the identity. If $N\le1$, keep the block. Otherwise add a scaled complex Gaussian perturbation using $2N^2$ real draws, then reduce the result to Hessenberg form with rounded rotations. Replay these rotations on the accumulator. With high probability the perturbation gives separated eigenvalues and bounded eigenvector conditioning.
 
 ```text
-input: M of order N, overwritten; twelve parameter words Q; loop cap T
-U_b := I
-if N <= 1: keep the block; stop
-W := M + fl(gamma / sqrt N) G        G complex Gaussian, from 2N^2 draws of the Gaussian stream
-reduce W to upper Hessenberg form (rounded, bottom-up), logging the rotations; replay them on U_b
-worklist at bottom width 1, threshold word Q[6]:
-    a block of order 1: keep its entry on the diagonal
-    a block of order d >= 2:
-        RHess: draw a complex Gaussian direction g, rotate it to e_d by d - 1 rounded
-            Givens rotations, and reduce to Hessenberg form again
-        OneEig: from a uniform sample s of a disk of radius eta_2, for at most t rounds:
-            estimate by DistSpec the distance to the spectrum of six perturbed points
-            at distance tau around s, and move s to the best if its estimate is at most
-            0.66 tau; stop when the estimate at s is at most 0.9 beta'
-        Decouple: at most m_2 rounded shifted QR steps with the shift s, until the last
-            subdiagonal entry passes the threshold
-        replay the logged rotations on the couplings and on U_b
-        write an exact 0 at the cut and split off the last row and column
-output: T_b (upper triangular) in the matrix buffer, U_b; the eigenvalues are diag(T_b)
-DistSpec(H, s): m = 2^q rounded shifted QR steps with the shift s; the product of the
-    moduli of the last diagonal entries of their triangular factors; q square roots
+process active blocks with threshold Q[6]:
+    keep a singleton on the diagonal
+    for a larger block:
+        RHess: randomize its Hessenberg form
+        OneEig: find an approximate eigenvalue s
+        Decouple: apply shifted QR steps with shift s
+        replay the rotations on the couplings and accumulator
+        zero the cut and split off the last row and column
 ```
 
-`RHess` makes the weights of the last row of an eigenvector matrix large, which `OneEig` and `Decouple` need. The direction is a complex Gaussian vector applied by rotations; the paper uses a uniform vector on the sphere applied by a reflector. `DistSpec` estimates the distance to the spectrum within $10\%$, because $m$ shifted QR steps compute $\|\mathbf{e}_n^{\mathsf{T}}(\mathbf{H}-s)^{-m}\|^{-1/m}$ approximately. This is inverse iteration.
+- **Randomize.** On a block of order $d$, `RHess` rotates a fresh complex Gaussian direction to $\mathbf{e}_d$ with $d-1$ rounded Givens rotations and reduces the block to Hessenberg form again. This gives the last row sufficient eigenvector weight for the shift search. The paper uses a uniform direction on the sphere and a reflector.
+- **Estimate a shift.** `OneEig` starts at a uniform sample $s$ from a disk of radius $\eta_2$. For at most $t$ rounds it tests six perturbed points at distance $\tau$ around $s$, moving to the best if its distance estimate is at most $0.66\tau$. It stops when the estimate at $s$ is at most $0.9\beta'$.
+- **Estimate the distance.** `DistSpec` takes $m=2^q$ shifted QR steps at one shift, multiplies the moduli of the last diagonal entries of the triangular factors and takes $q$ square roots. This approximates $\|\mathbf{e}_n^{\mathsf T}(\mathbf{H}-s\mathbf{I})^{-m}\|^{-1/m}$ and estimates distance to the spectrum within $10\%$ under the analysis assumptions.
+- **Deflate.** `Decouple` takes at most $m_2$ rounded shifted QR steps with $s$ until the last subdiagonal entry passes the threshold. The final matrix buffer holds the triangular factor and its diagonal holds the eigenvalues.
 
 Every loop is capped, by the words $m,t,m_2\le T$ and by $2N$ rounds of the worklist, and the order-one blocks are a base case. So the run terminates on every tape (`smallEigProg_terminates`).
 
@@ -91,7 +81,7 @@ One list of words, chosen at $k_{\max}$, serves every order up to $k_{\max}$; in
 
 {{ statement:nlalib-smalleig-smalleigprog-randomschurleafcontract }}
 
-This contract is the hypothesis that the [shifted QR program](/explore/algorithms/qr-iteration/implementations/rounded-shifted-qr/?model=bgs-iii-program) and [BGS + Dense Schur (end-to-end)](/explore/algorithms/qr-iteration/implementations/dense-schur/) discharge with this program.
+This contract lets the [shifted QR program](/explore/algorithms/qr-iteration/implementations/rounded-shifted-qr/?model=bgs-iii-program) and [BGS + Dense Schur (end-to-end)](/explore/algorithms/qr-iteration/implementations/dense-schur/) use BGS III as their small-block solver.
 
 {{ statement:small-eig-certificate-accuracy }}
 

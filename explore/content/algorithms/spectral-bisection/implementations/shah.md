@@ -3,7 +3,7 @@ uid: c4c95246-b768-591e-9acc-0d7479c59c31
 kind: implementation
 id: shah
 algorithm: spectral-bisection
-title: Randomized, finite precision
+title: Shah’s randomized Hermitian eigensolver
 summary: Shah's Hermitian eigensolver with an explicit precision bound, stored-word arithmetic, and certified resources.
 status: ready
 library_algorithm: spectral-bisection
@@ -12,25 +12,40 @@ arithmetic_models:
 - id: float-machine
   title: Floating-point machine, Shah's contract
 search_aliases:
+- Randomized, finite precision
+- Shah bisection
 - Randomized spectral bisection
 result_ids:
 - spectral-bisection-diagonalization
 - spectral-bisection-diagonalization-bits
-- spectral-bisection-diagonalization-simple
 order: 0
 source_guides:
 - docs/algorithms/Spectral-Bisection.md
 ---
 
-Diagonalize a stored Hermitian matrix $\mathbf{A}\in\mathbb C^{n\times n}$ by splitting its spectrum, solving the smaller problems, and assembling a basis $\mathbf{U}$ and real values $\mathbf{d}$. This implementation follows Shah's randomized spectral-bisection method.
+Given a stored Hermitian matrix $\mathbf{A}$ with $\|\mathbf{A}\|_2\le R_0$, Shah’s program uses a tolerance $\varepsilon$ and failure budget $\theta$ to compute a basis $\mathbf{U}$ and real eigenvalue estimates $\mathbf{d}$. Under the [precision and sampling assumptions](#precision), the reconstruction error is at most $2\varepsilon R_0$ and the singular values of $\mathbf{U}$ lie between $1-\varepsilon/3$ and $1+\varepsilon/3$, with probability at least $1-\theta$.
 
-The [precision bound](#precision) grows logarithmically in dimension, inverse error tolerance, and inverse failure probability.
-
-{{ generated:source-guides }}
+[Algorithm](#section-algorithm) · [Precision in bits](#precision) · [Work and storage](#section-operations-and-storage) · [Combined guarantee for the stored output](#operation-count-accuracy)
 
 ## Algorithm
 
+1. **Split.** Choose a random shift. Approximate the matrix sign to separate the part of the spectrum above the shift from the part below it.
+2. **Compress.** Estimate the ranks of the two subspaces. Project Gaussian samples and use QR to build bases for the nontrivial split. Continue on the compressed matrices.
+3. **Assemble.** Traverse the tree in reverse, combine the child bases and undo the shifts in the eigenvalue estimates.
+
 {{ statement:nlalib-spectralbisection-bisectionprogram-c1b568f6 }}
+
+{{ statement:nlalib-spectralbisection-bisectionroutine-meets }}
+
+## Accuracy
+
+**How many bits suffice?** For dimension $n=1000$, tolerance $\varepsilon=2^{-15}$ and failure probability $\theta=0.01$, the reference theorem gives a sufficient precision of 104 bits. The theorem specifies the primitive accuracy, exponent range, sampling law and recursion limits needed for this conclusion.
+
+{{ statement:nlalib-floatmachine-isaccurate-measurereal-not-isapproxdiagonalization-eigh-bisectiondepth-le-of-logb-le-of-haslaw-eighsamplelaw }}
+
+The stored-output theorem transfers the reference guarantee to decoded words when the arithmetic and random tape realize the reference assumptions.
+
+{{ statement:nlalib-spectralbisection-measurereal-not-accepts-le-of-wordspecification }}
 
 ## Model of arithmetic
 
@@ -54,24 +69,18 @@ Let $E(n)$ be the maximum workspace cost of multiplication and QR over all call 
 
 {{ statement:nlalib-spectralbisection-initialbytes-add-staticpeak-workspaceenvelope-le }}
 
-## Accuracy
-
-{{ statement:nlalib-spectralbisection-bisectionroutine-meets }}
-
-{{ statement:nlalib-floatmachine-isaccurate-measurereal-not-isapproxdiagonalization-eigh-bisectiondepth-le-of-logb-le-of-haslaw-eighsamplelaw }}
-
-The precision theorem concerns the numerical reference. The next theorem transfers a reference guarantee to the stored-word execution when its arithmetic and random tape realize those assumptions.
-
-{{ statement:nlalib-spectralbisection-measurereal-not-accepts-le-of-wordspecification }}
-
-The last theorem states the work as an explicit polynomial and combines it with the accuracy guarantee, with the precision hypotheses stated for the machine itself.
+The combined theorem gives the scalar instruction count explicitly and bounds the numerical error of the same run.
 
 {{ statement:spectral-bisection-operation-count-accuracy }}
 
 ## Further numerical results
+
+The general reference bounds below allow dimension-dependent primitive errors. The [precision theorem above](#precision) specializes these bounds to explicit primitive constants.
 
 {{ generated:results }}
 
 ## Mathematical method
 
 {{ generated:mathematical-method }}
+
+{{ generated:source-guides }}
