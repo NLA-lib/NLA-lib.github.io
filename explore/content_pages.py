@@ -734,7 +734,7 @@ class Explorer:
             links = ''.join('<p><a href="' + g['url'] + '">' + inline_title(g['title']) + '</a></p>' for g in guides)
             return disclosure(links, 'Implementation guides') if links else ''
         if slot == 'entry-points':
-            return self.cards(self.pages['index:' + key] for key in ['algorithms', 'theory', 'library'])
+            return self.cards(self.pages['index:' + key] for key in ['algorithms', 'theory', 'library', 'api-reference'])
         if slot == 'tasks':
             return self.cards(p for p in self.pages.values() if p.kind == 'task')
         if slot == 'algorithms':
@@ -1116,7 +1116,7 @@ class Explorer:
         self.render_library()
         for page in self.pages.values():
             active = ('theory' if page.kind == 'theory' or page.key in {'index:theory', 'index:arithmetic-models'} else
-                      'library' if page.key == 'index:library' else '' if page.kind == 'home' or page.key == 'index:search' else 'algorithms')
+                      'library' if page.key == 'index:library' else '' if page.kind == 'home' or page.key in {'index:search', 'index:api-reference'} else 'algorithms')
             body = rendered[page.key]
             if page.kind == 'implementation':
                 body = '<p class="eyebrow">Implementation of ' + self.link(self.pages['algorithm:' + page.meta['algorithm']]) + '</p>' + body

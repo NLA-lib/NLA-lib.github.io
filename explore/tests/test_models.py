@@ -150,7 +150,7 @@ class ModelRecordTests(unittest.TestCase):
         self.root = Path(self.tmp.name)
         self.content = self.root / 'content'
         self.content.mkdir()
-        for name in ['algorithms', 'theory', 'library']:
+        for name in ['algorithms', 'theory', 'library', 'api-reference']:
             (self.content / (name + '.md')).write_text(f'---\nkind: index\nid: {name}\ntitle: {name.title()}\n---\n\n')
         (self.content / 'search.md').write_text('---\nkind: index\nid: search\ntitle: Search\n---\n\n{{ generated:search }}')
         (self.content / 'index.md').write_text('---\nkind: home\nid: home\ntitle: Explorer\n---\n\n{{ generated:entry-points }}')

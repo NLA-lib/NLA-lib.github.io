@@ -21,7 +21,7 @@ class LibraryTests(unittest.TestCase):
         self.root = Path(self.tmp.name)
         self.content = self.root / 'content'
         self.content.mkdir()
-        for name in ['algorithms', 'theory', 'library', 'search']:
+        for name in ['algorithms', 'theory', 'library', 'api-reference', 'search']:
             self.page(name + '.md', f'kind: index\nid: {name}\ntitle: {name.title()}', '')
         self.page('index.md', 'kind: home\nid: home\ntitle: Explorer', '{{ generated:entry-points }}')
         self.page('method.md', 'kind: algorithm\nid: method\ntitle: Method\nlibrary_algorithm: method',
@@ -127,7 +127,9 @@ class LibraryTests(unittest.TestCase):
             self.assertFalse((out / 'app.js').exists())
             self.assertFalse((out / 'algorithms/ladder.json').exists())
             self.assertIn('location.replace', (out / 'catalog/index.html').read_text())
-            self.assertNotIn('app.js', (out / 'index.html').read_text())
+            homepage = (out / 'index.html').read_text()
+            self.assertIn('href="/explore/api-reference/"', homepage)
+            self.assertNotIn('app.js', homepage)
 
     def test_source_hashes_fail_closed_without_target_files(self):
         (self.root / 'N.lean').write_text('def method := 7\n')
