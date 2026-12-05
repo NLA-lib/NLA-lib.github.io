@@ -23,7 +23,11 @@ search_aliases:
 - logarithmic precision Schur decomposition
 ---
 
-Given a complex square matrix $A$, Colbrook’s algorithm computes a nearly unitary basis $Q$ and an upper triangular matrix $T$ such that $A\approx QTQ^*$. The tolerance $\delta$ controls both the reconstruction error and the loss of orthogonality.
+For a general complex matrix $A$ with $\|A\|_2\le1$, choose a tolerance $\delta$ and a failure budget $p$. Colbrook’s theorem gives an upper triangular $T$ and a basis $Q$ satisfying $\|A-QTQ^*\|_2\le\delta$ and $\|Q^*Q-I\|_2\le\delta$ jointly with probability at least $1-p$, under the paper’s arithmetic and sampling assumptions.
+
+**Precision and work.** Write $\Lambda=\log_2(n/(\delta p))$. Colbrook proves that $O(\Lambda)$ mantissa bits per real component and $O(n^3\Lambda^2)$ arithmetic work suffice. NLAlib certifies both errors whenever its checker accepts. Its current native work theorem gives a looser instruction ceiling and counts each dense kernel call once. The native cubic work bound and $1-p$ success guarantee remain open. [Colbrook, Theorem 1](https://arxiv.org/html/2611.29923v1#Thmtheorem1) · [Native accuracy](#theorem-spectral-subdivision-checked-output) · [Native cost](#theorem-spectral-subdivision-instruction-count)
+
+**Example.** At $n=1000$, $\delta=2^{-15}$ and $p=0.01$, **3,301 mantissa bits** suffice in Colbrook’s model for both errors to be at most $2^{-15}$ with probability at least 99%. NLAlib selects 276 levels and 174 Newton steps per cut. For this request its worst-case ceiling is about $5.56\times10^{18}$ unit instructions. [Sufficient precision, Eq. (29)](https://arxiv.org/html/2611.29923v1#S5.E29)
 
 [Algorithm](#section-algorithm) · [Accuracy](#section-accuracy) · [Work and storage](#section-operations-and-storage)
 
@@ -37,9 +41,7 @@ Given a complex square matrix $A$, Colbrook’s algorithm computes a nearly unit
 
 ## Accuracy
 
-**How many bits suffice?** For $n=1000$, $\|A\|_2\le 1$, tolerance $\delta=2^{-15}$ and failure probability $p=0.01$, Colbrook’s theorem gives **3,301 mantissa bits** per real component. Under its arithmetic and sampling assumptions, both errors are at most $2^{-15}$ with probability at least 99%. [Colbrook, Theorem 1 and Eq. (29)](https://arxiv.org/html/2611.29923v1#S5.E29)
-
-NLAlib certifies both errors whenever its output checker accepts. Proving the 99% success probability for the native program remains open.
+NLAlib checks reconstruction against the original matrix and orthogonality against the identity. It decodes the stored entries exactly and checks both squared Frobenius norms, which bound the corresponding squared spectral norms.
 
 {{ statement:spectral-subdivision-checked-output }}
 
@@ -51,11 +53,13 @@ Each complex entry occupies two scalar cells. The program uses scalar arithmetic
 
 ## Operations and Storage
 
-Colbrook’s analysis gives $O(n^3\log^2(n/(\delta p)))$ work with classical matrix kernels. NLAlib also bounds the instruction count of its own program, counting each matrix multiplication or QR call as one instruction. [Colbrook, work analysis](https://arxiv.org/html/2611.29923v1#S9.SS3)
+At the start of a level, the diagonal blocks have sizes $m_i$ with $\sum_i m_i=n$. A Newton step on a block of size $m_i$ costs $O(m_i^3)$ with classical kernels. Hence $\sum_i m_i^3\le n^3$ bounds all those steps together. The full-matrix basis updates also cost $O(n^3)$ per level. The depth and the number of Newton steps per cut are each $O(\Lambda)$, giving the paper’s $O(n^3\Lambda^2)$ bound on every run. Its units are rounded real operations and random bits. [Work analysis](https://arxiv.org/html/2611.29923v1#S9.SS3)
+
+The current Lean instruction theorem allows an arbitrary interpreter. A block-size read at offset $j$ must fit in the remaining $n-j$ rows, but the theorem assumes no relation between successive reads. Budgeting the legal sizes $n,n-1,\ldots,1$ independently gives $\sum_{m=1}^n m^3=(n(n+1)/2)^2$. A cubic native proof needs to show that stored block lengths decode exactly and that splitting a block preserves the partition for the reverse scan. [Native scan and split bookkeeping](https://github.com/NLA-lib/NLAlib/blob/880e39b6538872bef8ab6f87acd6347d63cca41b/NLAlib/Eigensolvers/SpectralSubdivision/Alg.lean) · [Current instruction theorem](https://github.com/NLA-lib/NLAlib/blob/880e39b6538872bef8ab6f87acd6347d63cca41b/NLAlib/Eigensolvers/SpectralSubdivision/OperationCount.lean)
 
 {{ statement:spectral-subdivision-instruction-count }}
 
-For the $n=1000$ example above, the depth cap is $L=276$ and the Newton iteration cap is $c=174$ per cut. The resulting upper bound is about $5.56\times10^{18}$ native instructions. Counting the program’s buffers gives at most **28,005,015 scalar cells** including input, output and scratch space, plus the workspace of one matrix kernel. [Level allocations](https://github.com/NLA-lib/NLAlib/blob/880e39b6538872bef8ab6f87acd6347d63cca41b/NLAlib/Eigensolvers/SpectralSubdivision/Alg.lean) · [Split allocations](https://github.com/NLA-lib/NLAlib/blob/880e39b6538872bef8ab6f87acd6347d63cca41b/NLAlib/Eigensolvers/SpectralSubdivision/Split.lean)
+At $n=1000$, counting the program’s buffers gives at most **28,005,015 scalar cells** including input, output and scratch space, plus the workspace of one matrix kernel. [Level allocations](https://github.com/NLA-lib/NLAlib/blob/880e39b6538872bef8ab6f87acd6347d63cca41b/NLAlib/Eigensolvers/SpectralSubdivision/Alg.lean) · [Split allocations](https://github.com/NLA-lib/NLAlib/blob/880e39b6538872bef8ab6f87acd6347d63cca41b/NLAlib/Eigensolvers/SpectralSubdivision/Split.lean)
 
 ## Mathematical method
 
