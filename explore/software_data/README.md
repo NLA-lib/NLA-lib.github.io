@@ -28,12 +28,14 @@ This checks the fixture and theorem snapshots using Git blobs at the revision re
 Each verified theorem has an editable mathematical statement in
 `../content/statements/software/`. Its Lean source declaration and source hash
 come from the revisions recorded in the evidence file. To reproduce the
-transitive axiom audit, check out the two corresponding library commits and run
+transitive axiom audit, check out each distinct library revision and run
 
 ```sh
-python3 explore/software_data/audit_software_axioms.py /path/to/lapack-pin /path/to/blas-pin --check
+python3 explore/software_data/audit_software_axioms.py /path/to/lapack-pin /path/to/blas-pin /path/to/gemm-pin --check
 ```
 
+An individual provider can be updated with `update_evidence.py --family-revision gemm=FULL_COMMIT_SHA`
+alongside the library checkout argument. Other providers retain their published source revisions.
 When changing the pinned evidence, regenerate the audit by omitting `--check`.
 The audit builds the modules, checks the source and dependency revisions and runs
 Lean's `#print axioms` for every declaration. The site checks that the audit

@@ -193,7 +193,7 @@ upstream level. Each family page lists its source variants and available
 NLAlib implementations. BLAS pages distinguish the reference Fortran variants, the contracts
 assumed by published LAPACK proofs, and NLAlib's own implementations.
 
-The seven implementation pages use the same theorem cards and editable Markdown
+The implementation pages use the same theorem cards and editable Markdown
 as the algorithm pages. Their statements live in `content/statements/software/`.
 The offline artifacts in `api/v1/software/` include the upstream catalog,
 the checked source and theorem records, and the Lean axiom audit. See

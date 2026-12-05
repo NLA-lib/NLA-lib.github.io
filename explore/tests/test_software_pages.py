@@ -191,6 +191,28 @@ class SoftwarePageTests(unittest.TestCase):
         self.assertNotIn('TrsmFactorSolve.lean', software.routine('blas_top', 'ctrsm'))
         self.assertEqual(software.group_members['blas_top'] & software.checked_ids, set())
 
+    def test_gemm_schur_update_models_caller_and_source_identity(self):
+        software = self.software
+        path = '/explore/software/blas/gemm/implementations/schur-update/'
+        family = software.group('blas_top', 'gemm')
+        self.assertIn(path, family)
+        self.assertNotIn(path, software.group('blas_top', 'blas_top'))
+        for symbol in ['dgemm','sgemm','cgemm','zgemm']:
+            self.assertIn(f'/explore/software/blas/gemm/{symbol}/', family)
+            source = software.routine('blas_top', symbol)
+            self.assertIn('no proof record for this source variant', source)
+            self.assertEqual(path in source, symbol == 'dgemm')
+        detail = software.blas_implementation('gemm')
+        self.assertIn('α = −1 and β = 1', detail)
+        self.assertIn('/SRC/dgetrf2.f#L239-L245', detail)
+        for model, name in [('exact', 'NLAlib.Blas.Gemm.run_exact'),
+                            ('standard', 'NLAlib.Blas.Gemm.run_roundoff')]:
+            panel = re.search(f'<section data-cg-model="{model}".*?</section>', detail, re.S)[0]
+            self.assertIn(software.theorem_url(name), panel)
+            self.assertIn('GemmBound.lean', software.pins[name]['source']['path'])
+        caller = 'NLAlib.Fortran.Dgetrf2Panel.run_standard'
+        self.assertIn(software.theorem_url(caller), detail.split('<h2>Used by</h2>')[1])
+
     def test_each_implementation_has_its_own_page_and_search_target(self):
         software = self.software
         entries = list(software.search_entries())
