@@ -87,7 +87,7 @@ class Catalog:
                     if shared.review_status:evidence['review_status']=shared.review_status
                 if source_kind:
                     record = (self.explorer.records['results'][source_key] if source_kind == 'result' else None)
-                    decl = self.explorer.records['declarations'][record['primary'] if record else source_key]
+                    decl = self.explorer.statement_declaration(record['primary'] if record else source_key, match[0])
                     evidence.update(declaration=decl['id'], signature=decl['signature'], source=decl.get('source', {}),
                                     admission_reported=decl.get('admission_reported', False))
                 title = opts.get('name') or (self.explorer.records['results'][source_key]['title'] if source_kind == 'result' else source_key) or 'Definition'
@@ -115,7 +115,7 @@ class Catalog:
             if shared.review_status:evidence['review_status']=shared.review_status
             if source_kind:
                 declaration_key = self.explorer.records['results'][source_key]['primary'] if source_kind=='result' else source_key
-                decl=self.explorer.records['declarations'][declaration_key]
+                decl=self.explorer.statement_declaration(declaration_key, shared.block)
                 evidence.update(declaration=decl['id'],signature=decl['signature'],source=decl.get('source',{}),admission_reported=decl.get('admission_reported',False))
                 self.declarations[declaration_key]=shared.uid
             title=opts.get('name') or source_key or 'Result'

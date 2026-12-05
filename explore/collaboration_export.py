@@ -26,6 +26,10 @@ def export(site, content):
     for pid, page in catalog.pages.items():
         for sid in re.findall(r"\{\{ statement:([a-z0-9-]+) \}\}", catalog.objects[pid]["body_markdown"]):
             placements.setdefault(sid, []).append({"title": page.meta["title"], "url": page.url})
+    software = catalog.explorer.software
+    if software:
+        for uid, linked_pages in software.pages_by_statement.items():
+            placements.setdefault(uid, []).extend({'title': title, 'url': path} for path, title in linked_pages.items())
     for oid, obj in catalog.objects.items():
         obj = copy.deepcopy(obj)
         evidence = obj['evidence']
@@ -75,7 +79,7 @@ def export(site, content):
                       'statement_id': evidence.get('statement_id')})
         paths={site / 'index.html' if url=='/' else site / url.removeprefix('/explore/') / 'index.html'}
         if obj['type']=='statement':paths.add(site / 'statements' / oid / 'index.html')
-        if evidence.get('declaration') and catalog.declarations.get(evidence['declaration'])==oid:
+        if evidence.get('declaration') in catalog.explorer.records['declarations'] and catalog.declarations.get(evidence['declaration'])==oid:
             paths.add(site / catalog.explorer.records['declarations'][evidence['declaration']]['url'].removeprefix('/explore/') / 'index.html')
         result_key=evidence.get('result') or (evidence.get('source_key') if evidence.get('source_kind')=='result' else None)
         if result_key and catalog.links.get(result_key)==oid:

@@ -36,7 +36,7 @@ CLAIMS = {
          'LuFirstStep', 'NLAlib.Fortran.Lu', 'first_iteration_of_blas'),
     ],
     'DGETRS': [
-        ('Rounded guarantee', 'Residual of DGETF2 followed by DGETRS',
+        ('Rounded guarantee', 'Residual of xGETF2 followed by xGETRS',
          'For each right-hand side, Lean bounds every entry of B − AX for the returned X, or B − AᵀX in either real transpose mode. The driver forwards the returned LU factors and pivot log to DGETRS and executes the imported DLASWP. The bound combines the LU error and the two triangular-solve errors.',
          'DGETF2 completes a valid square factorization with INFO = 0 under its arithmetic and storage contracts. The factorization roundoff and the two triangular error allowances are parameters. Each executed DTRSM call meets its memory and triangular residual contracts. Standalone DGETRS assumes usable factors and does not test the factorization status.',
          'SolveCertificate', 'NLAlib.Fortran.Lu.Solve', 'linked_solve_residual'),
@@ -101,18 +101,18 @@ PROGRAMS = {
     'axpy': ('scalar-loop', 'Scalar AXPY loop', [
         'Visit corresponding entries of the input and output vectors.',
         'Multiply the input entry by α, add the original output entry and store the result in its place.']),
-    'DGETF2': ('dgetf2', 'Unblocked LU with partial pivoting', [
+    'DGETF2': ('xgetf2', 'xGETF2 · Unblocked LU with partial pivoting', [
         'Process the columns from left to right. Select the first maximum-magnitude entry in the active column and record its row.',
         'For a nonzero pivot, exchange rows as needed and form the multipliers below the pivot. Record the first zero pivot in INFO.',
         'Apply a rank-one update to the trailing submatrix and continue. The factors share the original matrix storage.']),
-    'DGETRS': ('dgetrs', 'Solve with packed LU factors', [
+    'DGETRS': ('xgetrs', 'xGETRS · Solve with packed LU factors', [
         'Read the packed lower and upper triangular factors and the pivot indices from the completed factorization.',
         'For a normal solve, apply the recorded row exchanges and solve first with the unit lower and then with the upper triangle.',
         'For a transpose solve, use the transposed triangular systems in reverse order, then undo the row exchanges.']),
-    'DLASWP': ('dlaswp', 'Pivot-directed row exchanges', [
+    'DLASWP': ('xlaswp', 'xLASWP · Pivot-directed row exchanges', [
         'Select the pivot range and traversal direction from the pivot increment. Return immediately when the increment is zero.',
         'Across the specified columns, exchange each selected row with the row named in the pivot vector.']),
-    'DTRTRS': ('dtrtrs', 'Triangular solve with a singularity check', [
+    'DTRTRS': ('xtrtrs', 'xTRTRS · Triangular solve with a singularity check', [
         'Check the input flags, dimensions and leading dimensions.',
         'For a non-unit triangle, scan the diagonal. Return the first zero diagonal index in INFO if one is encountered.',
         'After a successful check, call the triangular solve on the supplied right-hand sides.']),
@@ -145,6 +145,7 @@ IMPLEMENTATIONS = {
              ('Sequential execution proof', 'NLAlib/Ops/Blas/DotExecution', 'NLAlib.Ops.dotSum_wp_seq', 'storage'),
              ('Rounding-error proof', 'NLAlib/Ops/Blas/Dot', 'NLAlib.Ops.dotSumRoutine_meets', 'accuracy'),
              ('Callable dot-product contract', 'NLAlib/Ops/Blas/Dot', 'NLAlib.Ops.dotSum_satisfies', 'accuracy'),
+             ('Sequential standard-model profile', 'NLAlib/Ops/Profiles/BlasCert', 'NLAlib.Ops.Blas.seq_certifies', 'accuracy'),
              ('Exact sequential profile', 'NLAlib/Ops/Profiles/BlasCert', 'NLAlib.Ops.Blas.seq_certifies_exact', 'exact'),
              ('Ordinary CG with sequential BLAS', 'NLAlib/Krylov/CG/HSCG/Carried/Rounded/Linked', 'NLAlib.Krylov.CG.HSCG.Carried.Rounded.runs_solve_seq', 'caller')]),
     'axpy': ('Real scaled vector addition', [],
@@ -155,7 +156,8 @@ IMPLEMENTATIONS = {
               ('Store update proof', 'NLAlib/Ops/Blas/Level1', 'NLAlib.Ops.axpyLoopRoutine_meets_exact', 'storage'),
               ('Rounding-error proof', 'NLAlib/Ops/Blas/Level1', 'NLAlib.Ops.axpyLoopRoutine_meets', 'accuracy'),
               ('Callable in-place contract', 'NLAlib/Ops/Blas/Level1', 'NLAlib.Ops.axpyLoop_satisfies', 'accuracy'),
-              ('Exact BLAS profile', 'NLAlib/Ops/Profiles/BlasCert', 'NLAlib.Ops.Blas.seq_certifies_exact', 'exact'),
+              ('Sequential standard-model profile', 'NLAlib/Ops/Profiles/BlasCert', 'NLAlib.Ops.Blas.seq_certifies', 'accuracy'),
+             ('Exact BLAS profile', 'NLAlib/Ops/Profiles/BlasCert', 'NLAlib.Ops.Blas.seq_certifies_exact', 'exact'),
               ('Ordinary CG with sequential BLAS', 'NLAlib/Krylov/CG/HSCG/Carried/Rounded/Linked', 'NLAlib.Krylov.CG.HSCG.Carried.Rounded.runs_solve_seq', 'caller')]),
 }
 
@@ -170,13 +172,24 @@ def location(read, path, *starts):
 def implementations(read):
     result = {}
     ordinary_cg = dict(title='Ordinary CG', url='/explore/algorithms/conjugate-gradient/implementations/ordinary/?model=standard')
-    callers = {'trsm': dict(title='Solve with packed LU factors', url='/explore/software/lapack/getrs/implementations/dgetrs/'),
+    callers = {'trsm': dict(title='xGETRS · Solve with packed LU factors', url='/explore/software/lapack/getrs/implementations/xgetrs/'),
                'dot': ordinary_cg, 'axpy': ordinary_cg}
     for family, (title, variants, scope, guarantees, exact, sources) in IMPLEMENTATIONS.items():
         references = []
         for label, module, name, role in sources:
             starts = [f"{kind} {name.split('.')[-1]} " for kind in ('def', 'theorem', 'structure')]
             source = location(read, Path(module + '.lean'), *starts)
+            path = Path(source['file'])
+            text = read(path).decode()
+            lines = text.splitlines(keepends=True)
+            beginning = ''.join(lines[source['line'] - 1:])
+            if beginning.startswith('theorem '):
+                # The proof separator ends a line; intermediate type arguments and
+                # let-bindings may also contain := within the declaration.
+                match = re.match(r'(theorem [\s\S]*?) :=(?: by)?$', beginning, re.MULTILINE)
+                if not match:
+                    raise ValueError(f'Unable to locate the end of the signature for {name} in {path}')
+                source.update(signature=match[1], file_sha256=hashlib.sha256(read(path)).hexdigest())
             references.append(dict(label=label, name=name, role=role, **source))
         result[family] = dict(title=title, program=program(family), variants=variants, caller=callers[family],
                               scope=scope, guarantees=guarantees, exact=exact,

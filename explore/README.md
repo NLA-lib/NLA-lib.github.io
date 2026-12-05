@@ -185,13 +185,14 @@ The **With source-variant proofs** filter limits the same hierarchy to variants 
 records in `software_data/evidence.json`. The four imported Fortran variants carry
 their own declarations and source fingerprints. Their mathematical parameters
 and backend assumptions are recorded on the variant pages. Software and family
-pages link directly to the checked Lean theorems. Searching for a short or fully
-qualified theorem name opens its statement and assumptions on the dedicated implementation page. Family cards link to each program, its arithmetic models, and the corresponding Lean results.
-BLAS pages link to the contracts that published LAPACK caller proofs assume.
-The BLAS landing page also lists NLAlib's authored implementations with their
-own proof links and source revision. These programs are cataloged separately
-from the reference Fortran variants.
+pages link to shared theorem statements by stable UUID. Searching for a short or fully
+qualified theorem name opens its mathematical statement, verified Lean source
+declaration, and pinned source. Family cards lead to each program and its arithmetic
+models. BLAS pages distinguish the reference Fortran variants, the contracts
+assumed by published LAPACK proofs, and NLAlib's own implementations.
 
-A regular Explorer build uses the two checked-in data files offline. The
-generated catalog and evidence are also available at `api/v1/software/` as
-`catalog.json` and `evidence.json`.
+The seven implementation pages use the same theorem cards and editable Markdown
+as the algorithm pages. Their statements live in `content/statements/software/`.
+The offline artifacts in `api/v1/software/` include the upstream catalog,
+the checked source and theorem records, and the Lean axiom audit. See
+[refreshing Software evidence](software_data/README.md#refresh-proof-evidence).

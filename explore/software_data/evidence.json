@@ -9,8 +9,8 @@
     "DGETF2": {
       "declaration": "NLAlib.Fortran.dgetf2",
       "program": {
-        "slug": "dgetf2",
-        "title": "Unblocked LU with partial pivoting",
+        "slug": "xgetf2",
+        "title": "xGETF2 · Unblocked LU with partial pivoting",
         "algorithm": [
           "Process the columns from left to right. Select the first maximum-magnitude entry in the active column and record its row.",
           "For a nonzero pivot, exchange rows as needed and form the multipliers below the pivot. Record the first zero pivot in INFO.",
@@ -114,8 +114,8 @@
     "DGETRS": {
       "declaration": "NLAlib.Fortran.dgetrs",
       "program": {
-        "slug": "dgetrs",
-        "title": "Solve with packed LU factors",
+        "slug": "xgetrs",
+        "title": "xGETRS · Solve with packed LU factors",
         "algorithm": [
           "Read the packed lower and upper triangular factors and the pivot indices from the completed factorization.",
           "For a normal solve, apply the recorded row exchanges and solve first with the unit lower and then with the upper triangle.",
@@ -162,7 +162,7 @@
       "claims": [
         {
           "kind": "Rounded guarantee",
-          "title": "Residual of DGETF2 followed by DGETRS",
+          "title": "Residual of xGETF2 followed by xGETRS",
           "statement": "For each right-hand side, Lean bounds every entry of B − AX for the returned X, or B − AᵀX in either real transpose mode. The driver forwards the returned LU factors and pivot log to DGETRS and executes the imported DLASWP. The bound combines the LU error and the two triangular-solve errors.",
           "assumptions": "DGETF2 completes a valid square factorization with INFO = 0 under its arithmetic and storage contracts. The factorization roundoff and the two triangular error allowances are parameters. Each executed DTRSM call meets its memory and triangular residual contracts. Standalone DGETRS assumes usable factors and does not test the factorization status.",
           "theorem": "NLAlib.Fortran.Lu.Solve.linked_solve_residual",
@@ -187,8 +187,8 @@
     "DLASWP": {
       "declaration": "NLAlib.Fortran.dlaswp",
       "program": {
-        "slug": "dlaswp",
-        "title": "Pivot-directed row exchanges",
+        "slug": "xlaswp",
+        "title": "xLASWP · Pivot-directed row exchanges",
         "algorithm": [
           "Select the pivot range and traversal direction from the pivot increment. Return immediately when the increment is zero.",
           "Across the specified columns, exchange each selected row with the row named in the pivot vector."
@@ -238,8 +238,8 @@
     "DTRTRS": {
       "declaration": "NLAlib.Fortran.dtrtrs",
       "program": {
-        "slug": "dtrtrs",
-        "title": "Triangular solve with a singularity check",
+        "slug": "xtrtrs",
+        "title": "xTRTRS · Triangular solve with a singularity check",
         "algorithm": [
           "Check the input flags, dimensions and leading dimensions.",
           "For a non-unit triangle, scan the diagonal. Return the first zero diagonal index in INFO if one is encountered.",
@@ -295,8 +295,8 @@
           "DTRSM"
         ],
         "caller": {
-          "title": "Solve with packed LU factors",
-          "url": "/explore/software/lapack/getrs/implementations/dgetrs/"
+          "title": "xGETRS · Solve with packed LU factors",
+          "url": "/explore/software/lapack/getrs/implementations/xgetrs/"
         },
         "scope": "This left-sided solve with α = 1 uses a unit lower or non-unit upper triangle, with or without transpose. Let T be the resulting triangular matrix of order n. The column-major views may have independent offsets and leading dimensions of at least n. Active RHS words and the required coefficients must be initialized and correctly decoded. Coefficient reads must be disjoint from RHS writes. The kernel overwrites only the active RHS cells. With any RHS present, every non-unit pivot must be nonzero.",
         "guarantees": "For each right-hand side b and its returned column x, the componentwise bound is |b − Tx| ≤ ((1 − u)⁻ⁿ − 1) |T| |x|. It requires 0 ≤ u < 1 and the standard-model relative error bound for each multiplication, subtraction and division actually executed.",
@@ -321,35 +321,45 @@
             "name": "NLAlib.Blas.Trsm.solveColumns_run",
             "role": "storage",
             "file": "NLAlibTools/Blas/TrsmExecution.lean",
-            "line": 192
+            "line": 192,
+            "signature": "theorem solveColumns_run (M : Machine ℚ) (hw : w.ReadsEncoded) (h : Inputs w k v μ P B) :\n    let X := action M k.kind (k.kind.factor P) B\n    solveColumns M w k v μ r = some (v.writeRhs w μ X)",
+            "file_sha256": "2aa4eb00251212fce6a66f7704661235b3ce9d7aecd7166dd5d0d03b9f76aba0"
           },
           {
             "label": "Standard-model proof for solveColumns",
             "name": "NLAlib.Blas.Trsm.solveColumns_standard",
             "role": "accuracy",
             "file": "NLAlibTools/Blas/TrsmCertificate.lean",
-            "line": 37
+            "line": 37,
+            "signature": "theorem solveColumns_standard (M : Machine ℚ) (hw : w.ReadsEncoded) (h : Inputs w k v μ P B)\n    {u : ℚ} (hu : 0 ≤ u) (hu₁ : u < 1) (hd : r ≠ 0 → k.unit = false → ∀ i, P i i ≠ 0)\n    (hr : Simple.InRange M u k.kind (k.kind.factor P) B) :\n    let X := Simple.action M k.kind (k.kind.factor P) B\n    solveColumns M w k v μ r = some (v.writeRhs w μ X) ∧\n      TriangularError (substitutionAllowance v.order u) (k.kind.factor P) B X",
+            "file_sha256": "f486a11a0378a785402bd65e9b6f0c6e9c9c8564ff68fd70e7c0a6e76cdc1f78"
           },
           {
             "label": "Exact-arithmetic proof for solveColumns",
             "name": "NLAlib.Blas.Trsm.solveColumns_exact",
             "role": "exact",
             "file": "NLAlibTools/Blas/TrsmCertificate.lean",
-            "line": 53
+            "line": 53,
+            "signature": "theorem solveColumns_exact (M : Machine ℚ) (hw : w.ReadsEncoded) (h : Inputs w k v μ P B)\n    (hd : r ≠ 0 → k.unit = false → ∀ i, P i i ≠ 0)\n    (hmul : ∀ a b, M.mul a b = a * b) (hsub : ∀ a b, M.sub a b = a - b)\n    (hdiv : ∀ a b, M.div a b = a / b) :\n    let X := Simple.action M k.kind (k.kind.factor P) B\n    solveColumns M w k v μ r = some (v.writeRhs w μ X) ∧ (k.kind.factor P) * X = B",
+            "file_sha256": "f486a11a0378a785402bd65e9b6f0c6e9c9c8564ff68fd70e7c0a6e76cdc1f78"
           },
           {
             "label": "DGETRS · call and accuracy contracts",
             "name": "NLAlib.Fortran.Lu.Solve.trsm_standard_contract",
             "role": "caller",
             "file": "NLAlibTools/Fortran/TrsmMemory.lean",
-            "line": 138
+            "line": 138,
+            "signature": "theorem trsm_standard_contract {x : Call n r} {P : Rect n n}\n    (hp : ∀ (i j : Fin n), (x.aStore[x.offA + (j.val * x.lda + i.val)]?).join =\n      some (.real (P i j))) (M : Machine ℚ) {u : ℚ} (hu : 0 ≤ u) (hu₁ : u < 1) :\n    TriCalls x (trsmPhysical x M) (fun k => action M k (k.factor P)) ∧\n      TriangularContract (r := r) P (fun _ => substitutionAllowance n u)\n        (fun k => action M k (k.factor P)) (fun k b => Simple.InRange M u k (k.factor P) b)",
+            "file_sha256": "ef423381af2a09604a299a41177a84fd849499b07e30f88be063d96e12092570"
           },
           {
             "label": "DGETF2 and DGETRS · end-to-end residual proof",
             "name": "NLAlib.Fortran.Lu.Solve.reference_solve_residual",
             "role": "caller",
             "file": "NLAlibTools/Fortran/TrsmFactorSolve.lean",
-            "line": 120
+            "line": 120,
+            "signature": "theorem reference_solve_residual (x : RoundedRun.Call n n) (A : Rect n n) (prevA : Option Value)\n    (op : RoundedOps) (s : RightHandSides n r) (B : Rect n r) (prevB : Option Value)\n    (τ : Tape Value) (M : Machine ℚ) (u v : ℚ) (ha : x.Holds A) (hu : 0 ≤ u)\n    (hv : 0 ≤ v) (hv₁ : v < 1) (hB : s.Holds B) :\n    let f := referenceFactorization x A prevA op\n    InRange op u x f.pick f.start → f.finish.info = 0 → (s.attach f f.buffers).ValidFlag →\n    (n ≠ 0 → r ≠ 0 → (s.attach f f.buffers).IntegerRange) → Simple.solveRange M v f s B →\n    ∃ μ ν, referenceFactorSolve x prevA op s prevB τ M = some (μ,ν) ∧\n      SolveOutput f u s B (Simple.passes M f.finish.a)\n        (fun _ => substitutionAllowance n v) μ ν",
+            "file_sha256": "3b53bbe5cb0c6f0ef45f74cfe6f1cd9c0f3ecaa8deb9ab0be258860a56c52600"
           }
         ]
       },
@@ -384,35 +394,54 @@
             "name": "NLAlib.Ops.dotSum_wp_seq",
             "role": "storage",
             "file": "NLAlib/Ops/Blas/DotExecution.lean",
-            "line": 47
+            "line": 47,
+            "signature": "theorem dotSum_wp_seq {M : Machine K} {I : Interp Op Tst K} (hI : IsScalar M I)\n    {τ : Tape K} {n : ℕ} {x y z : ℕ × ℕ} {m : Mem K} {xs ys : List K}\n    (hl : m.Live [x, y, z])\n    (hx : m.store.readBlock x.1 x.2 n = some xs)\n    (hy : m.store.readBlock y.1 y.2 n = some ys)\n    (hz : z.2 < m.store.len z.1) :\n    Wp .total I τ (dotSum.link Blas.sumSeqTable) (Env.frame [n] [x, y, z])\n      (fun m' => m' = m.upd z\n        (sumSeqF M (fun i => M.mul (vec xs i) (vec ys i)) n)) m",
+            "file_sha256": "f77f3e161d6a9fbb262b65758391ac6749edd23bb5a5584c10051c20bbdcbb7c"
           },
           {
             "label": "Rounding-error proof",
             "name": "NLAlib.Ops.dotSumRoutine_meets",
             "role": "accuracy",
             "file": "NLAlib/Ops/Blas/Dot.lean",
-            "line": 136
+            "line": 136,
+            "signature": "theorem dotSumRoutine_meets {M : Machine K} {I : Interp Op Tst K} (hI : IsScalar M I) {u : ℝ}\n    {dec : K → ℝ} (hM : StdModel u dec M) {es : ℕ → ℝ} {ok : ℕ → Prop} (hS : IsSum dec es ok I)\n    (hes : ∀ n, 0 ≤ es n) :\n    (dotSumRoutine (Op := Op) (Tst := Tst)).Meets I\n      (Routine.Spec.ofRel (dotRel dec fun n => (1 + u) * (1 + es n) - 1)\n        fun d => ok (d.headD 0))",
+            "file_sha256": "e7e7a5c9c73ff636baad142aeaba73b1c98ece95e1ccbbac344e8eb9e7ba8e61"
           },
           {
             "label": "Callable dot-product contract",
             "name": "NLAlib.Ops.dotSum_satisfies",
             "role": "accuracy",
             "file": "NLAlib/Ops/Blas/Dot.lean",
-            "line": 201
+            "line": 201,
+            "signature": "theorem dotSum_satisfies {M : Machine K} {I : Interp Op Tst K} (hI : IsScalar M I) {u : ℝ}\n    {dec : K → ℝ} (hM : StdModel u dec M) {es : ℕ → ℝ} {ok : ℕ → Prop} (hS : IsSum dec es ok I)\n    (hes : ∀ n, 0 ≤ es n) :\n    (dotSumRoutine (Op := Op) (Tst := Tst)).impl.Satisfies I .total\n      ((dotRel dec fun n => (1 + u) * (1 + es n) - 1).spec (OutApart ok))",
+            "file_sha256": "e7e7a5c9c73ff636baad142aeaba73b1c98ece95e1ccbbac344e8eb9e7ba8e61"
+          },
+          {
+            "label": "Sequential standard-model profile",
+            "name": "NLAlib.Ops.Blas.seq_certifies",
+            "role": "accuracy",
+            "file": "NLAlib/Ops/Profiles/BlasCert.lean",
+            "line": 131,
+            "signature": "theorem seq_certifies (hM : StdModel u dec M) (hu : 0 ≤ u) (ok : ℕ → Prop) :\n    (seq (Op := Op) (Tst := Tst)).Refines (fun I => IsScalar M I)\n      (fun J => IsScalar M J ∧ IsBlas1 dec (seq.err u) ok J)",
+            "file_sha256": "59d815a8c086506a21e3bb7dab95123de793a09058fc1374b8654f99910b2ef1"
           },
           {
             "label": "Exact sequential profile",
             "name": "NLAlib.Ops.Blas.seq_certifies_exact",
             "role": "exact",
             "file": "NLAlib/Ops/Profiles/BlasCert.lean",
-            "line": 137
+            "line": 137,
+            "signature": "theorem seq_certifies_exact (hM : ExactModel dec M) (ok : ℕ → Prop) :\n    (seq (Op := Op) (Tst := Tst)).Refines (fun I => IsScalar M I)\n      (fun J => IsScalar M J ∧ IsExactBlas1 dec ok J)",
+            "file_sha256": "59d815a8c086506a21e3bb7dab95123de793a09058fc1374b8654f99910b2ef1"
           },
           {
             "label": "Ordinary CG with sequential BLAS",
             "name": "NLAlib.Krylov.CG.HSCG.Carried.Rounded.runs_solve_seq",
             "role": "caller",
             "file": "NLAlib/Krylov/CG/HSCG/Carried/Rounded/Linked.lean",
-            "line": 44
+            "line": 44,
+            "signature": "theorem runs_solve_seq {M : Machine K} {dec : K → ℝ} {em u e : ℝ}\n    {n cap : ℕ} {A : Matrix (Fin n) (Fin n) ℝ} {I : Interp Op Tst K}\n    (hS : IsScalar M I) (hM : StdModel u dec M) (hA : IsMatvec dec A (em * specNorm A) I)\n    (hCmp : IsCmp dec I) (hAT : Aᵀ = A) {a a' : ℝ}\n    (ha : 0 < a) (hspec : spectrum ℝ A ⊆ Set.Icc a a') (hu : 0 ≤ u)\n    (hem : em ≤ e) (hue : u ≤ e) (hde : (Blas.seq.err u).dot n ≤ e)\n    (hae : (Blas.seq.err u).axpy ≤ e) (he : e ≤ 1 / 100)\n    (hprec : 3 * e * a' ≤ a)\n    (hwindow : (cap : ℝ) ^ 2 * Real.sqrt cap * e * (a' / a) ^ 2 ≤\n      1 / 10 ^ 5)\n    {τ : Tape K} {μ : Mem K} {b x r p v : ℕ × ℕ} {bs xs : List K}\n    (hbx : b.1 ≠ x.1) (hbr : b.1 ≠ r.1) (hbp : b.1 ≠ p.1) (hbv : b.1 ≠ v.1)\n    (hxr : x.1 ≠ r.1) (hxp : x.1 ≠ p.1) (hxv : x.1 ≠ v.1)\n    (hrp : r.1 ≠ p.1) (hrv : r.1 ≠ v.1) (hpv : p.1 ≠ v.1)\n    (hl : μ.Live [b, x, r, p, v]) (hbs : μ.store.readBlock b.1 b.2 n = some bs)\n    (hxs : μ.store.readBlock x.1 x.2 n = some xs) (hx0 : decv dec n xs = 0)\n    (hz : μ.Room [x, r, p, v] [n, n, n, 1]) :\n    ConditionalRuns I (Blas.ws 0) τ (solve.link (Blas.seq (Op := Op) (Tst := Tst)).table)\n      (Env.frame [n, cap] [b, x, x, r, p, v]) μ (seqSolveCount n cap) (2 * n + 4)\n      (fun μ' => μ'.pos = μ.pos ∧\n        Output dec A (decv dec n bs) e cap x r p v μ')",
+            "file_sha256": "9f36b5bdb76b05b4a07d7cb5a69b1050eb5bcf5026e9f5e778dfe8f981635bb4"
           }
         ]
       },
@@ -447,35 +476,54 @@
             "name": "NLAlib.Ops.axpyLoopRoutine_meets_exact",
             "role": "storage",
             "file": "NLAlib/Ops/Blas/Level1.lean",
-            "line": 134
+            "line": 134,
+            "signature": "theorem axpyLoopRoutine_meets_exact {M : Machine K} {I : Interp Op Tst K} (hI : IsScalar M I) :\n    (axpyLoopRoutine (Op := Op) (Tst := Tst)).Meets I (axpyLoopExactSpec M)",
+            "file_sha256": "3e8ff2dd74096c0c8ff2d460c9f91bca2c50e4cd98f92520c8e1ba7cdf5370bb"
           },
           {
             "label": "Rounding-error proof",
             "name": "NLAlib.Ops.axpyLoopRoutine_meets",
             "role": "accuracy",
             "file": "NLAlib/Ops/Blas/Level1.lean",
-            "line": 215
+            "line": 215,
+            "signature": "theorem axpyLoopRoutine_meets {M : Machine K} {I : Interp Op Tst K} (hI : IsScalar M I) {u : ℝ}\n    {dec : K → ℝ} (hM : StdModel u dec M) (hu : 0 ≤ u) (ok : ℕ → Prop) :\n    (axpyLoopRoutine (Op := Op) (Tst := Tst)).Meets I\n      (Routine.Spec.ofRel (axpyRel dec ((1 + u) ^ 2 - 1)) fun d => ok (d.headD 0))",
+            "file_sha256": "3e8ff2dd74096c0c8ff2d460c9f91bca2c50e4cd98f92520c8e1ba7cdf5370bb"
           },
           {
             "label": "Callable in-place contract",
             "name": "NLAlib.Ops.axpyLoop_satisfies",
             "role": "accuracy",
             "file": "NLAlib/Ops/Blas/Level1.lean",
-            "line": 303
+            "line": 303,
+            "signature": "theorem axpyLoop_satisfies {M : Machine K} {I : Interp Op Tst K} (hI : IsScalar M I) {u : ℝ}\n    {dec : K → ℝ} (hM : StdModel u dec M) (hu : 0 ≤ u) (ok : ℕ → Prop) :\n    (axpyLoopRoutine (Op := Op) (Tst := Tst)).impl.Satisfies I .total\n      ((axpyRel dec ((1 + u) ^ 2 - 1)).spec (InPlace ok))",
+            "file_sha256": "3e8ff2dd74096c0c8ff2d460c9f91bca2c50e4cd98f92520c8e1ba7cdf5370bb"
+          },
+          {
+            "label": "Sequential standard-model profile",
+            "name": "NLAlib.Ops.Blas.seq_certifies",
+            "role": "accuracy",
+            "file": "NLAlib/Ops/Profiles/BlasCert.lean",
+            "line": 131,
+            "signature": "theorem seq_certifies (hM : StdModel u dec M) (hu : 0 ≤ u) (ok : ℕ → Prop) :\n    (seq (Op := Op) (Tst := Tst)).Refines (fun I => IsScalar M I)\n      (fun J => IsScalar M J ∧ IsBlas1 dec (seq.err u) ok J)",
+            "file_sha256": "59d815a8c086506a21e3bb7dab95123de793a09058fc1374b8654f99910b2ef1"
           },
           {
             "label": "Exact BLAS profile",
             "name": "NLAlib.Ops.Blas.seq_certifies_exact",
             "role": "exact",
             "file": "NLAlib/Ops/Profiles/BlasCert.lean",
-            "line": 137
+            "line": 137,
+            "signature": "theorem seq_certifies_exact (hM : ExactModel dec M) (ok : ℕ → Prop) :\n    (seq (Op := Op) (Tst := Tst)).Refines (fun I => IsScalar M I)\n      (fun J => IsScalar M J ∧ IsExactBlas1 dec ok J)",
+            "file_sha256": "59d815a8c086506a21e3bb7dab95123de793a09058fc1374b8654f99910b2ef1"
           },
           {
             "label": "Ordinary CG with sequential BLAS",
             "name": "NLAlib.Krylov.CG.HSCG.Carried.Rounded.runs_solve_seq",
             "role": "caller",
             "file": "NLAlib/Krylov/CG/HSCG/Carried/Rounded/Linked.lean",
-            "line": 44
+            "line": 44,
+            "signature": "theorem runs_solve_seq {M : Machine K} {dec : K → ℝ} {em u e : ℝ}\n    {n cap : ℕ} {A : Matrix (Fin n) (Fin n) ℝ} {I : Interp Op Tst K}\n    (hS : IsScalar M I) (hM : StdModel u dec M) (hA : IsMatvec dec A (em * specNorm A) I)\n    (hCmp : IsCmp dec I) (hAT : Aᵀ = A) {a a' : ℝ}\n    (ha : 0 < a) (hspec : spectrum ℝ A ⊆ Set.Icc a a') (hu : 0 ≤ u)\n    (hem : em ≤ e) (hue : u ≤ e) (hde : (Blas.seq.err u).dot n ≤ e)\n    (hae : (Blas.seq.err u).axpy ≤ e) (he : e ≤ 1 / 100)\n    (hprec : 3 * e * a' ≤ a)\n    (hwindow : (cap : ℝ) ^ 2 * Real.sqrt cap * e * (a' / a) ^ 2 ≤\n      1 / 10 ^ 5)\n    {τ : Tape K} {μ : Mem K} {b x r p v : ℕ × ℕ} {bs xs : List K}\n    (hbx : b.1 ≠ x.1) (hbr : b.1 ≠ r.1) (hbp : b.1 ≠ p.1) (hbv : b.1 ≠ v.1)\n    (hxr : x.1 ≠ r.1) (hxp : x.1 ≠ p.1) (hxv : x.1 ≠ v.1)\n    (hrp : r.1 ≠ p.1) (hrv : r.1 ≠ v.1) (hpv : p.1 ≠ v.1)\n    (hl : μ.Live [b, x, r, p, v]) (hbs : μ.store.readBlock b.1 b.2 n = some bs)\n    (hxs : μ.store.readBlock x.1 x.2 n = some xs) (hx0 : decv dec n xs = 0)\n    (hz : μ.Room [x, r, p, v] [n, n, n, 1]) :\n    ConditionalRuns I (Blas.ws 0) τ (solve.link (Blas.seq (Op := Op) (Tst := Tst)).table)\n      (Env.frame [n, cap] [b, x, x, r, p, v]) μ (seqSolveCount n cap) (2 * n + 4)\n      (fun μ' => μ'.pos = μ.pos ∧\n        Output dec A (decv dec n bs) e cap x r p v μ')",
+            "file_sha256": "9f36b5bdb76b05b4a07d7cb5a69b1050eb5bcf5026e9f5e778dfe8f981635bb4"
           }
         ]
       }
