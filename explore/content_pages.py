@@ -327,6 +327,7 @@ class Explorer:
         if 'index:software' in self.pages:
             from software_pages import SoftwareCatalog
             self.software = SoftwareCatalog.load()
+            self.software.bind_statements(self.shared_statements, self.statement_overview)
         self.template = (self.site / 'index.html').read_text()
         self.search_version = ''
         self.search_form = ('<form id="library-search" role="search"><label>Query <input id="library-query" name="q" type="search"></label>'
@@ -435,7 +436,9 @@ class Explorer:
 
     def evidence(self, declaration):
         link = declaration['source']['url']
-        return '<pre><code>' + self.linked_signature(declaration) + '</code></pre>' + self.definition_code(declaration) + (
+        identity = ('<p class="source-label">Lean source declaration <code>' + html.escape(declaration['id']) + '</code></p>'
+                    if declaration['source'].get('revision') else '')
+        return identity + '<pre><code>' + self.linked_signature(declaration) + '</code></pre>' + self.definition_code(declaration) + (
             '<p><a href="' + html.escape(link, quote=True) + '">Full source on GitHub</a></p>' if link else '<p><a href="https://github.com/NLA-lib/NLAlib">Source repository on GitHub</a> · <code>' + html.escape(declaration['source'].get('path', declaration['module'])) + '</code></p><p>This statement comes from an unpublished working-tree snapshot; a revision-specific source link is unavailable.</p>')
 
     @staticmethod
@@ -500,6 +503,14 @@ class Explorer:
             '"><details class="explorer-disclosure explorer-result-details"><summary><span class="explorer-statement-label"><strong>' + \
             label + '</strong> (' + title + ')<strong>.</strong></span></summary><div class="explorer-disclosure-body">' + body + '</div></details></article>'
 
+    def statement_declaration(self, name, block):
+        # Program certificates are tied to an immutable provider revision; a
+        # rolling extraction may omit the module or contain a newer declaration.
+        item = self.software.statement_items.get(name) if self.software else None
+        if item and item.block == block.strip():
+            return self.software.pins[name]
+        return self.records['declarations'].get(name)
+
     def statement(self, match):
         kind, source_kind, key, options, body = match.groups()
         title = ''
@@ -511,9 +522,9 @@ class Explorer:
             declaration = self.records['declarations'][record['primary']]
             title = record['title']
         elif source_kind == 'decl':
-            if key not in self.records['declarations']:
+            declaration = self.statement_declaration(key, match[0])
+            if declaration is None:
                 raise ValueError('Unknown declaration in Markdown statement: ' + key)
-            declaration = self.records['declarations'][key]
             title = key.removeprefix('NLAlib.')
         elif kind == 'theorem':
             raise ValueError('A theorem block must name a library result or declaration')
@@ -571,6 +582,20 @@ class Explorer:
                     context = self._statement_contexts.setdefault(sid, {'members': {}, 'pages': {}})
                     context['members'].update(members)
                     context['pages'][page.url] = page.meta['title']
+            if self.software:
+                members_by_page = {}
+                for name, linked_pages in self.software.statement_contexts.items():
+                    item = self.software.statement_items[name]
+                    member = {'id': item.uid, 'kind': 'theorem', 'title': self.software.statement_titles[name],
+                              'url': self.statement_url(item.uid)}
+                    for path in linked_pages:
+                        members_by_page.setdefault(path, {})[item.uid] = member
+                for name, linked_pages in self.software.statement_contexts.items():
+                    item = self.software.statement_items[name]
+                    context = self._statement_contexts.setdefault(item.uid, {'members': {}, 'pages': {}})
+                    context['pages'].update(linked_pages)
+                    for path in linked_pages:
+                        context['members'].update(members_by_page[path])
         context = self._statement_contexts.get(uid, {'members': {}, 'pages': {}})
         output = ''
         for kind, title in [('theorem', 'Related results')]:
@@ -582,6 +607,11 @@ class Explorer:
             else:
                 output += '<p class="source-label">No ' + title.lower() + ' linked yet.</p>'
             output += '</div></details>'
+        software_pages = self.software.pages_by_statement.get(uid, {}) if self.software else {}
+        if software_pages:
+            output += '<h2>Implementation pages</h2><ul>' + ''.join(
+                '<li><a href="' + html.escape(path, quote=True) + '">' + html.escape(title) + '</a></li>'
+                for path, title in software_pages.items()) + '</ul>'
         return output
 
     def detail_layout(self, title, body, kind, uid, declaration=None, citations=(), proofs=(), notice='', commentary=''):
@@ -641,7 +671,7 @@ class Explorer:
             options = dict(option.split('=', 1) for option in shlex.split(match[4]))
             title = options.get('name') or match[3] or 'Definition'
             declaration = (self.records['declarations'][self.records['results'][match[3]]['primary']] if match[2] == 'result' else
-                           self.records['declarations'].get(match[3], {}))
+                           (self.statement_declaration(match[3], match[0]) or {}))
             citations = list(declaration.get('references', [])) + own_references
             self.statement(match)
             statement, commentary = split_notes(match[5])
@@ -1098,10 +1128,12 @@ class Explorer:
             for p in self.pages.values()]}
         (self.api / 'editorial-pages.json').write_text(json.dumps(registry, ensure_ascii=False, indent=2) + '\n')
         statements = load_statements(self.content)
+        software_pages = self.software.pages_by_statement if self.software else {}
         (self.api / 'editorial-statements.json').write_text(json.dumps({'schema_version': 1, 'statements': [
             {'id': item.id, 'uid': item.uid, 'source': str(item.source.relative_to(self.content)),
              'source_sha256': hashlib.sha256(item.source.read_bytes()).hexdigest(),
-             'used_by': [page.url for page in self.pages.values() if any(s.uid == item.uid for s in page.statement_imports.values())]}
+             'used_by': [page.url for page in self.pages.values() if any(s.uid == item.uid for s in page.statement_imports.values())]
+                        + list(software_pages.get(item.uid, {}))}
             for item in statements.values()]}, ensure_ascii=False, indent=2) + '\n')
 
     def build(self):

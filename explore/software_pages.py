@@ -5,11 +5,14 @@ from html import escape
 import json
 from pathlib import Path
 import re
+import shlex
 import shutil
 from urllib.parse import quote
 
 from cg_presentation import arithmetic_model_picker, pseudocode_html
+from library import write_redirect
 from models import model_title
+from statement_sources import STATEMENT
 
 BASE = '/explore/'
 DATA = Path(__file__).with_name('software_data')
@@ -100,6 +103,68 @@ class SoftwareCatalog:
         return cls(json.loads((DATA / 'catalog.json').read_text()),
                    json.loads((DATA / 'evidence.json').read_text()))
 
+    def bind_statements(self, shared, render):
+        """Join checked declarations to the same editable statements used by algorithm pages."""
+        self.pins = {}
+        self.statement_items = {}
+        self.statement_titles = {}
+        self.statement_contexts = defaultdict(dict)
+        self.render_overview = render
+        axioms = json.loads((DATA / 'software_axioms.json').read_text())
+        audited = {(revision, name) for revision, entries in axioms.items() for name in entries}
+        registered = set()
+
+        def register(name, source, revision, path, page_title):
+            dependencies = axioms.get(revision, {}).get(name)
+            if dependencies is None or set(dependencies) - {'propext', 'Classical.choice', 'Quot.sound'}:
+                raise ValueError(f'Missing or untrusted Lean axiom audit for {name} at {revision}')
+            registered.add((revision, name))
+            declaration = dict(id=name, kind='theorem', module=source['file'][:-5].replace('/', '.'),
+                               signature=source['signature'], results=[], axioms=dependencies,
+                               source=dict(path=source['file'], line=source['line'], sha256=source['file_sha256'],
+                                           revision=revision, url=self.source_url(source, revision)))
+            if self.pins.setdefault(name, declaration) != declaration:
+                raise ValueError(f'Conflicting pinned declarations for {name}')
+            self.statement_contexts[name][url(path)] = page_title
+        for symbol, record in self.evidence.items():
+            rid = self.symbol_ids[symbol.casefold()]
+            gid = self.homes['lapack_top', rid][0]
+            path = self.implementation_path('lapack_top', gid, record)
+            for claim in record['claims']:
+                register(claim['theorem'], claim, self.snapshot['commit'], path, record['program']['title'])
+        for gid, record in self.implementations['families'].items():
+            path = self.implementation_path('blas_top', gid, record)
+            for source in record['sources']:
+                if 'signature' in source:
+                    register(source['name'], source, self.implementations['commit'], path, record['program']['title'])
+        if registered != audited:
+            raise ValueError(f'Stale Software axiom records: {sorted(audited - registered)}')
+        for item in shared.values():
+            match = STATEMENT.fullmatch(item.block)
+            if match[2] == 'decl' and match[3] in self.pins:
+                name = match[3]
+                if match[1] != 'theorem':
+                    raise ValueError(f'{name} must be linked to a theorem statement')
+                if name in self.statement_items:
+                    raise ValueError(f'Multiple authored statements for software theorem {name}')
+                self.statement_items[name] = item
+                self.statement_titles[name] = dict(t.split('=', 1) for t in shlex.split(match[4]))['name']
+        missing = self.pins.keys() - self.statement_items.keys()
+        if missing:
+            raise ValueError(f'Missing authored software theorem statements: {sorted(missing)}')
+        self.pages_by_statement = {self.statement_items[name].uid: pages
+                                   for name, pages in self.statement_contexts.items()}
+
+    def theorem_url(self, name):
+        return BASE + 'statements/' + self.statement_items[name].uid + '/'
+
+    def theorem_link(self, name):
+        return link(self.theorem_url(name), self.statement_titles[name])
+
+    def theorem_box(self, name, bookmark):
+        item = self.statement_items[name]
+        return '<div id="' + escape(bookmark, quote=True) + '">' + self.render_overview(STATEMENT.fullmatch(item.block)) + '</div>'
+
     def title(self, gid):
         if gid in PACKAGES:
             return PACKAGES[gid][1]
@@ -151,10 +216,12 @@ class SoftwareCatalog:
                 refs[target['variant'].casefold()].append((symbol, target))
         return refs
 
-    def lean_link(self, record, label, commit=None):
+    def source_url(self, record, commit=None):
         snap = self.snapshot
-        target = f"{snap['repository']}/blob/{commit or snap['commit']}/{quote(record['file'])}#L{record['line']}"
-        return link(target, label)
+        return f"{snap['repository']}/blob/{commit or snap['commit']}/{quote(record['file'])}#L{record['line']}"
+
+    def lean_link(self, record, label, commit=None):
+        return link(self.source_url(record, commit), label)
 
     def implementation_path(self, root, gid, record):
         return self.group_path(root, gid) + '/implementations/' + record['program']['slug']
@@ -162,7 +229,7 @@ class SoftwareCatalog:
     def program_models(self, record):
         # The row swaps and singular-return branch have storage and control-flow
         # guarantees, independent of a scalar rounding model.
-        if record['program']['slug'] in {'dlaswp', 'dtrtrs'}:
+        if record['program']['slug'] in {'xlaswp', 'xtrtrs'}:
             return {'storage': 'Storage and control flow'}
         return {key: model_title(key) for key in ('exact', 'standard')}
 
@@ -179,11 +246,8 @@ class SoftwareCatalog:
             impl = self.implementations['families'][gid]
             prefix = self.title(gid) + ' · ' if directory else ''
             summary = prefix + impl['program']['algorithm'][0]
-            links = [self.lean_link(source, source['label'], self.implementations['commit'])
-                     for source in impl['sources'] if source['role'] in {'program', 'exact', 'accuracy'}]
             cards.append('<section id="implementation-' + gid + '">' +
-                         self.implementation_card('blas_top', gid, impl, summary) +
-                         '<p>' + ' · '.join(links) + '</p></section>')
+                         self.implementation_card('blas_top', gid, impl, summary) + '</section>')
         return '<h2 id="nlalib-implementations">NLAlib implementations</h2>' + ''.join(cards) if cards else ''
 
     def implementation_intro(self, root, gid, record, program_link):
@@ -205,23 +269,29 @@ class SoftwareCatalog:
         impl = self.implementations['families'][gid]
         refs = defaultdict(list)
         for source in impl['sources']:
-            target = self.lean_link(source, source['label'], self.implementations['commit'])
-            refs[source['role']].append('<span id="lean-' + source['name'].split('.')[-1] + '">' + target + '</span>')
+            bookmark = 'lean-' + source['name'].split('.')[-1]
+            if source['name'] in self.statement_items:
+                content = self.theorem_box(source['name'], bookmark)
+            else:
+                content = '<p id="' + bookmark + '">' + self.lean_link(source, source['label'], self.implementations['commit']) + '</p>'
+            refs[source['role']].append(content)
         models = self.program_models(impl)
-        body = self.implementation_intro('blas_top', gid, impl, ' · '.join(refs['program']))
+        program = next(s for s in impl['sources'] if s['role'] == 'program')
+        body = self.implementation_intro('blas_top', gid, impl, self.lean_link(program, program['label'], self.implementations['commit']))
         body += self.models_section(models)
-        body += '<h2>Operations and storage</h2><p>' + escape(impl['scope']) + '</p><p>' + ' · '.join(refs['storage']) + '</p>'
+        body += '<h2>Operations and storage</h2><p>' + escape(impl['scope']) + '</p>' + ''.join(refs['storage'])
         body += '<h2>Accuracy</h2>'
-        for key, text, role in [('exact', impl['exact'], 'exact'), ('standard', impl['guarantees'], 'accuracy')]:
-            body += self.model_result(key, models[key], '<p>' + escape(text) + '</p><p>' + ' · '.join(refs[role]) + '</p>')
+        for key, role in [('exact', 'exact'), ('standard', 'accuracy')]:
+            body += self.model_result(key, models[key], ''.join(refs[role]))
         caller = impl['caller']
-        body += '<h2>Used by</h2><p>' + link(caller['url'], caller['title']) + '</p><p>' + ' · '.join(refs['caller']) + '</p>'
+        body += '<h2>Used by</h2><p>' + link(caller['url'], caller['title']) + '</p>'
+        body += '<h3>Standard floating-point model</h3>' + ''.join(refs['caller'])
         return body
 
     def imported_implementation(self, root, gid, rid):
         symbol = self.routines[rid]['name']
         record = self.evidence[symbol]
-        body = self.implementation_intro(root, gid, record, self.lean_link(record['lean_source'], 'Generated Lean routine for ' + symbol))
+        body = self.implementation_intro(root, gid, record, self.lean_link(record['lean_source'], 'Generated Lean routine'))
         models = self.program_models(record)
         structural = 'storage' in models
         body += self.models_section(models)
@@ -231,9 +301,9 @@ class SoftwareCatalog:
         body += '<h2>' + ('Execution results' if structural else 'Accuracy') + '</h2>'
         for key, title in models.items():
             claims = [c for c in record['claims'] if structural or (key == 'standard') == (c['kind'] == 'Rounded guarantee')]
-            body += self.model_result(key, title, self.claim_cards(claims, symbol))
+            body += self.model_result(key, title, ''.join(self.theorem_box(c['theorem'], claim_anchor(c)) for c in claims))
         if record['links']:
-            body += '<h2>Related routines</h2><ul>' + ''.join('<li>' + self.symbol_link(item['variant'], root) +
+            body += '<h2>Related source routines</h2><ul>' + ''.join('<li>' + self.symbol_link(item['variant'], root) +
                     ' · ' + escape(item['role']) + '</li>' for item in record['links']) + '</ul>'
         return body
 
@@ -241,21 +311,21 @@ class SoftwareCatalog:
         rows = []
         for symbol in symbols:
             record = self.evidence[symbol]
-            for claim in record['claims']:
-                rows.append('<li>' + self.symbol_link(symbol, root) + ' · ' +
-                            self.lean_link(claim, claim['title']) + '</li>')
+            rid = self.symbol_ids[symbol.casefold()]
+            gid = self.homes[root, rid][0]
+            family = link(url(self.group_path(root, gid)), self.title(gid))
+            results = ''.join('<li>' + self.theorem_link(c['theorem']) + '</li>' for c in record['claims'])
+            rows.append('<li>' + family + '<ul>' + results + '</ul></li>')
         if not rows:
             return ''
-        return ('<h2>Lean proofs</h2><p>Each theorem applies to the named source variant under its stated assumptions.</p>'
+        return ('<h2>Lean proofs</h2><p>Open a theorem for its hypotheses, conclusion, and verified Lean declaration.</p>'
                 '<ul>' + ''.join(rows) + '</ul>')
 
-    def result_links(self, path, record):
+    def result_links(self, record):
         rows = []
         for claim in record['claims']:
             anchor = claim_anchor(claim)
-            rows.append('<li id="' + anchor + '">' + link(url(path) + '#' + anchor, claim['title']) +
-                        ' · ' + self.lean_link(claim, 'Lean proof') + '<p>' +
-                        escape(claim['statement'].partition('. ')[0].rstrip('.')) + '.</p></li>')
+            rows.append('<li id="' + anchor + '">' + self.theorem_link(claim['theorem']) + '</li>')
         return '<ul>' + ''.join(rows) + '</ul>'
 
     def caller_proofs(self, root, members):
@@ -266,9 +336,12 @@ class SoftwareCatalog:
                     continue
                 claim = next(c for c in self.evidence[symbol]['claims'] if c['theorem'] == use['caller_theorem'])
                 contracts = ', '.join(self.lean_link(contract, contract['title']) for contract in use['contracts'])
-                rows.append('<li>The ' + self.symbol_link(symbol, root) + ' theorem assumes ' +
+                source_id = self.symbol_ids[symbol.casefold()]
+                group = self.homes['lapack_top', source_id][0]
+                family = link(url(self.group_path('lapack_top', group)), self.title(group))
+                rows.append('<li>The ' + family + ' theorem assumes ' +
                             self.symbol_link(use['variant'], root) + ' satisfies the linked contracts. ' +
-                            self.lean_link(claim, 'Caller proof in Lean') + ' · ' + contracts + '.</li>')
+                            self.theorem_link(claim['theorem']) + ' · ' + contracts + '.</li>')
         if not rows:
             return ''
         return '<h2>Contracts used by LAPACK callers</h2><ul>' + ''.join(rows) + '</ul>'
@@ -348,8 +421,8 @@ class SoftwareCatalog:
                 record = self.evidence[symbol]
                 variant = url(self.routine_path(root, self.symbol_ids[symbol.casefold()]))
                 body += self.implementation_card(root, gid, record, 'Generated from Reference LAPACK ' + symbol + '.')
-                body += '<p>' + self.lean_link(record['lean_source'], 'Generated Lean routine for ' + symbol) + ' · ' + link(variant, 'Source and import record') + '</p>'
-                body += self.result_links(self.implementation_path(root, gid, record), record)
+                body += '<p>' + self.lean_link(record['lean_source'], 'Generated Lean routine') + ' · ' + link(variant, 'Source and import record') + '</p>'
+                body += self.result_links(record)
         elif root == gid:
             body += self.proof_list(root, symbols)
         if root == gid == 'blas_top' and not checked:
@@ -418,24 +491,8 @@ class SoftwareCatalog:
                 body += '<p>The upstream topic lists no routines in this release.</p>'
         return body
 
-    def claim_cards(self, claims, symbol):
-        body = ''
-        for claim in claims:
-            body += ('<section class="explorer-card software-claim" id="' + claim_anchor(claim) +
-                     '"><p class="explorer-card-note">' +
-                     escape(symbol + ' · ' + claim['kind']) +
-                     '</p><h3 class="explorer-card-title">' + escape(claim['title']) +
-                     '</h3><p>' + self.lean_link(claim, 'Open Lean proof') + ' · <code>' +
-                     escape(claim['theorem'].split('.')[-1]) + '</code></p><p>' + escape(claim['statement']) +
-                     '</p><p><strong>Assumptions.</strong> ' + escape(claim['assumptions']) +
-                     '</p><details><summary>Full Lean statement</summary><p><code>' + escape(claim['theorem']) +
-                     '</code></p><pre><code>' + escape(claim['signature']) +
-                     '</code></pre><p class="source-label">File SHA-256 <code>' +
-                     escape(claim['file_sha256']) + '</code></p></details></section>')
-        return body
-
-    def proof(self, evidence, root, path):
-        body = '<h2 id="evidence">Lean proofs</h2>' + self.result_links(path, evidence)
+    def proof(self, evidence, root):
+        body = '<h2 id="evidence">Lean proofs</h2>' + self.result_links(evidence)
         snap = self.snapshot
         commit_url = snap['repository'] + '/commit/' + snap['commit']
         body += ('<h3>Source import and checked round trip</h3><p>Imported as <code>' + escape(evidence['declaration']) +
@@ -485,7 +542,7 @@ class SoftwareCatalog:
         if evidence:
             path = self.implementation_path(root, homes[0], evidence)
             body += '<p>' + link(url(path), 'NLAlib implementation and model-specific results') + '</p>'
-            body += self.proof(evidence, root, path)
+            body += self.proof(evidence, root)
         else:
             body += '<h2 id="evidence">Reference implementation</h2><p>This catalog has no proof record for this source variant.</p>'
             body += self.caller_proofs(root, [rid])
@@ -501,6 +558,7 @@ class SoftwareCatalog:
             return {'id': path.replace('/', ':'), 'kind': 'software', 'title': title, 'url': url(path),
                     'summary': summary, 'aliases': aliases, 'record': BASE + 'api/v1/software/catalog.json',
                     'search_text': summary.lower(), 'admission_reported': False, 'software_page': True}
+        emitted_theorems = set()
         for root, gid in self.ancestors:
             group = self.groups[gid]
             if group['kind'] == 'divider':
@@ -520,6 +578,12 @@ class SoftwareCatalog:
                     if source['role'] != 'program':
                         result['id'] += ':' + short
                         result['url'] += '#lean-' + short
+                    if name in self.statement_items:
+                        if name in emitted_theorems:
+                            continue
+                        emitted_theorems.add(name)
+                        result['title'] = self.statement_titles[name]
+                        result['url'] = self.theorem_url(name)
                     result['record'] = BASE + 'api/v1/software/evidence.json'
                     result['search_text'] += ' ' + name.lower()
                     yield result
@@ -539,9 +603,9 @@ class SoftwareCatalog:
                 for claim in evidence['claims']:
                     name = claim['theorem']
                     anchor = claim_anchor(claim)
-                    proof = entry(path, name.split('.')[-1],
-                                  title + ' · Lean proof · ' + claim['title'], [name, name.split('.')[-1]])
-                    proof['url'] += '#' + anchor
+                    proof = entry(path, self.statement_titles[name],
+                                  self.title(gid) + ' · Lean theorem', [name, name.split('.')[-1]])
+                    proof['url'] = self.theorem_url(name)
                     proof['id'] += ':' + anchor
                     proof['record'] = BASE + 'api/v1/software/evidence.json'
                     proof['search_text'] += ' ' + name.lower()
@@ -550,7 +614,7 @@ class SoftwareCatalog:
     def render(self, explorer):
         api = explorer.api / 'software'
         api.mkdir(exist_ok=True)
-        for filename in ['catalog.json', 'evidence.json', 'LAPACK-LICENSE.txt']:
+        for filename in ['catalog.json', 'evidence.json', 'software_axioms.json', 'LAPACK-LICENSE.txt']:
             shutil.copyfile(DATA / filename, api / filename)
         explorer.write('software/checked', 'Software', self.home(checked=True), 'software')
         for root, gid in self.ancestors:
@@ -570,6 +634,9 @@ class SoftwareCatalog:
                            self.breadcrumb(root, group, include_self=True))
             record = self.evidence.get(routine['name'].upper())
             if record:
-                explorer.write(self.implementation_path(root, group, record), record['program']['title'],
+                implementation = self.implementation_path(root, group, record)
+                old = self.group_path(root, group) + '/implementations/' + rid
+                write_redirect(explorer.site / old / 'index.html', url(implementation))
+                explorer.write(implementation, record['program']['title'],
                                self.imported_implementation(root, group, rid), 'software',
                                self.breadcrumb(root, group, include_self=True))

@@ -1,6 +1,6 @@
 # LAPACK and BLAS catalog
 
-The Explorer builds from `catalog.json` and `evidence.json` offline. Catalog entries use the exact memberships, order and identifiers of Reference LAPACK 3.12.1. This includes both top-level packages, all topics, the upstream section dividers, empty topic pages, the Fortran constants module, and every indexed function in these topics. The website’s Software paths are independent of Netlib’s hashed Doxygen URLs.
+The Explorer builds from `catalog.json`, `evidence.json` and `software_axioms.json` offline. Catalog entries use the exact memberships, order and identifiers of Reference LAPACK 3.12.1. This includes both top-level packages, all topics, the upstream section dividers, empty topic pages, the Fortran constants module, and every indexed function in these topics. The website’s Software paths are independent of Netlib’s hashed Doxygen URLs.
 
 ## Regenerate the catalog
 
@@ -24,3 +24,17 @@ python3 explore/software_data/update_evidence.py /path/to/nlalib-lapack --check
 ```
 
 This checks the fixture and theorem snapshots using Git blobs at the revision recorded in `evidence.json`. To refresh after a source or proof change, review and publish the library commit, then rerun with `--revision FULL_COMMIT_SHA` and omit `--check`. The NLAlib checkout's `tools/fortran/README.md` documents the Lean validation and Fortran round-trip checks.
+
+Each verified theorem has an editable mathematical statement in
+`../content/statements/software/`. Its Lean source declaration and source hash
+come from the revisions recorded in the evidence file. To reproduce the
+transitive axiom audit, check out the two corresponding library commits and run
+
+```sh
+python3 explore/software_data/audit_software_axioms.py /path/to/lapack-pin /path/to/blas-pin --check
+```
+
+When changing the pinned evidence, regenerate the audit by omitting `--check`.
+The audit builds the modules, checks the source and dependency revisions and runs
+Lean's `#print axioms` for every declaration. The site checks that the audit
+covers exactly the selected theorems at their pinned revisions.

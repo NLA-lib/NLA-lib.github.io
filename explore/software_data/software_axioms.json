@@ -1,0 +1,111 @@
+{
+  "ca3aabc60ec56701be4d3faf50592a6e24c4ce3a": {
+    "NLAlib.Blas.Trsm.solveColumns_exact": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "NLAlib.Blas.Trsm.solveColumns_run": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "NLAlib.Blas.Trsm.solveColumns_standard": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "NLAlib.Fortran.Lu.Solve.reference_solve_residual": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "NLAlib.Fortran.Lu.Solve.trsm_standard_contract": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "NLAlib.Krylov.CG.HSCG.Carried.Rounded.runs_solve_seq": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "NLAlib.Ops.Blas.seq_certifies": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "NLAlib.Ops.Blas.seq_certifies_exact": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "NLAlib.Ops.axpyLoopRoutine_meets": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "NLAlib.Ops.axpyLoopRoutine_meets_exact": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "NLAlib.Ops.axpyLoop_satisfies": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "NLAlib.Ops.dotSumRoutine_meets": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "NLAlib.Ops.dotSum_satisfies": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "NLAlib.Ops.dotSum_wp_seq": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "d52ff01bad5fd5b8868a95c94defacc7c2a6a07d": {
+    "NLAlib.Fortran.Lu.RoundedRun.dgetf2_backward_error": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "NLAlib.Fortran.Lu.Solve.SolveOutput.exact_solution": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "NLAlib.Fortran.Lu.Solve.linked_solve_residual": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "NLAlib.Fortran.Lu.first_iteration_of_blas": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "NLAlib.Fortran.RowSwaps.dlaswp_run": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "NLAlib.Fortran.RowSwaps.dlaswp_zero_image": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "NLAlib.Fortran.dtrtrs_singular": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  }
+}
