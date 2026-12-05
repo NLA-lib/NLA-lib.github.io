@@ -51,11 +51,13 @@ Each complex entry occupies two scalar cells. The program uses scalar arithmetic
 
 ## Operations and Storage
 
-Colbrook’s analysis gives $O(n^3\log^2(n/(\delta p)))$ work with classical matrix kernels. NLAlib also bounds the instruction count of its own program, counting each matrix multiplication or QR call as one instruction. [Colbrook, work analysis](https://arxiv.org/html/2611.29923v1#S9.SS3)
+For order $n$, tolerance $\delta$ and requested failure probability $p$, write $\Lambda=\log_2(n/(\delta p))$. Colbrook’s algorithm uses $O(n^3\Lambda^2)$ arithmetic work on every run. At one level the block sizes $m_i$ sum to $n$, so $\sum_i m_i^3\le n^3$. The two logarithmic factors come from the number of subdivision levels and the number of Newton steps per cut. The paper counts rounded real operations and random bits with unit cost. [Colbrook, work analysis](https://arxiv.org/html/2611.29923v1#S9.SS3)
+
+NLAlib’s instruction bound uses the same inputs. Its schedule selector converts $\delta$ and $p$ into two loop limits. The fourth power arises because the static proof charges all $n$ possible block starts for a Newton step on a full-size block. Each such charge includes $O(n^3)$ scalar work for triangular solves. Using the actual disjoint block sizes in the native proof would remove this overestimate. [Native schedule selector](https://github.com/NLA-lib/NLAlib/blob/880e39b6538872bef8ab6f87acd6347d63cca41b/NLAlib/Eigensolvers/SpectralSubdivision/Schedule.lean) · [Native instruction proof](https://github.com/NLA-lib/NLAlib/blob/880e39b6538872bef8ab6f87acd6347d63cca41b/NLAlib/Eigensolvers/SpectralSubdivision/OperationCount.lean)
 
 {{ statement:spectral-subdivision-instruction-count }}
 
-For the $n=1000$ example above, the depth cap is $L=276$ and the Newton iteration cap is $c=174$ per cut. The resulting upper bound is about $5.56\times10^{18}$ native instructions. Counting the program’s buffers gives at most **28,005,015 scalar cells** including input, output and scratch space, plus the workspace of one matrix kernel. [Level allocations](https://github.com/NLA-lib/NLAlib/blob/880e39b6538872bef8ab6f87acd6347d63cca41b/NLAlib/Eigensolvers/SpectralSubdivision/Alg.lean) · [Split allocations](https://github.com/NLA-lib/NLAlib/blob/880e39b6538872bef8ab6f87acd6347d63cca41b/NLAlib/Eigensolvers/SpectralSubdivision/Split.lean)
+For $n=1000$, $\delta=2^{-15}$ and $p=0.01$, the selector gives $L=276$ and $c=174$. The resulting worst-case ceiling is about $5.56\times10^{18}$ native instructions. Counting the program’s buffers gives at most **28,005,015 scalar cells** including input, output and scratch space, plus the workspace of one matrix kernel. [Level allocations](https://github.com/NLA-lib/NLAlib/blob/880e39b6538872bef8ab6f87acd6347d63cca41b/NLAlib/Eigensolvers/SpectralSubdivision/Alg.lean) · [Split allocations](https://github.com/NLA-lib/NLAlib/blob/880e39b6538872bef8ab6f87acd6347d63cca41b/NLAlib/Eigensolvers/SpectralSubdivision/Split.lean)
 
 ## Mathematical method
 
