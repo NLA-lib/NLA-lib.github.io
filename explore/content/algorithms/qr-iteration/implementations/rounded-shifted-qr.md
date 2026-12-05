@@ -3,8 +3,9 @@ uid: 0a0a5104-3c54-5190-8069-fd563331d2d5
 kind: implementation
 id: rounded-shifted-qr
 algorithm: qr-iteration
-title: Finite precision (BGS II)
-summary: The shifted QR program in rounded arithmetic with a random tape. It computes a Schur pair of a Hessenberg matrix, with any small-block Schur solver or with the BGS III program.
+title: Finite-precision Hessenberg shifted QR (BGS II)
+order: 2
+summary: Computes a Schur pair for a Hessenberg matrix with separated eigenvalues and bounded eigenvector conditioning. The randomized small-block solver can be supplied by BGS III.
 status: ready
 library_algorithm: shifted-qr-rounded
 library_results: false
@@ -18,51 +19,46 @@ arithmetic_models:
   program: bgs-iii-small-block
   aliases: [small-eig-program]
 search_aliases:
+- Finite precision (BGS II)
 - Rounded shifted QR solver
 - Finite-precision shifted QR
 - Shifted QR without an oracle
 - Rounded Hessenberg Schur form
 ---
 
-The library certifies a shifted QR program for rounded arithmetic. It is a different program from the [exact-arithmetic program](/explore/algorithms/qr-iteration/implementations/shifted-qr/): scalar arithmetic is a machine in the standard model with unit roundoff $u$, terminal blocks are solved by a randomized small-block Schur solver, and the program draws shifts from a random tape. Its accuracy holds with a probability over the tape, not on every run. The analysis follows Theorem 6.3 of Banks, Garza-Vargas and Srivastava, *Global convergence of Hessenberg shifted QR II*, which computes eigenvalues. The library's program computes a Schur form.
+For an upper Hessenberg matrix with separated eigenvalues and bounded eigenvector conditioning, this implementation of BGS II computes a Schur pair in rounded arithmetic. Under the stated assumptions, with probability at least $1-\varphi$ it stores an exactly upper triangular factor whose diagonal gives the eigenvalues of a nearby matrix. The accumulated rotations supply the Schur vectors. The analysis follows Theorem 6.3 of *Global convergence of Hessenberg shifted QR II*.
 
-**The output is a Schur pair.** The matrix buffer ends holding an exactly upper triangular $\widehat{\mathbf{T}}$, and the accumulator buffer a computed $\widehat{\mathbf{U}}$. The eigenvalues are the diagonal of $\widehat{\mathbf{T}}$, a corollary of the Schur statement.
+The choice below applies throughout the page. Supply a routine satisfying the small-block Schur contract, or use the [BGS III solver](/explore/algorithms/inverse-iteration/implementations/small-eig/). For a general dense input, start with [dense Schur](/explore/algorithms/qr-iteration/implementations/dense-schur/).
 
-This page is one algorithm under two models, which differ in the small-block solver. In the **any small-block solver** model the solver is a routine parameter, and the theorem takes its contract as a hypothesis. In the **BGS III program** model it is the [randomized shifted inverse iteration of BGS III](/explore/algorithms/inverse-iteration/implementations/small-eig/), a fixed program of scalar operations and draws, and no hypothesis on a solver or on random matrices remains. To start from a general matrix, see [BGS + Dense Schur (end-to-end)](/explore/algorithms/qr-iteration/implementations/dense-schur/), which uses this program as its core.
+{{ generated:arithmetic-model-selector }}
+
+[Algorithm](#section-algorithm) · [Schur error bounds](#section-shape-of-the-guarantee) · [Precision](#section-model-of-arithmetic) · [Cost](#section-operations-and-storage)
 
 ## Algorithm
 
-The program is a deflation worklist. A block is split when one of its bottom $k$ subdiagonal entries is small; blocks of order at most the shift degree $k$ go to the small-block solver. Larger blocks go through the decoupling loop of Part II's Lemma 6.4, which alternates a randomized Ritz-value step, `Regularize`, with the shifting strategy $\mathrm{Sh}_{k,B}$. Every committed rotation is recorded in a log, so that it can be applied to the rest of the matrix and to the accumulator.
+The worklist holds active diagonal blocks. Let $N=n+1$ be the matrix order and $k$ the shift degree. Each split writes an exact zero on the subdiagonal. The backward-error bound accounts for the discarded entries.
 
 ```text
-input: H, upper Hessenberg of order N = n + 1; accumulator U; threshold word t; parameter words P
-Fl := 0; push the block [0, N) on the worklist
-repeat at most 2N rounds, while a block remains:
-    pop a block of order d and copy it to the work matrix W
-    if d <= k:
-        (T_b, U_b) := small-block Schur solver on W
-        store T_b at the block's position
-        multiply the two coupling blocks and U by U_b
-    else:
-        decoupling loop, at most F rounds, recording its committed rotations in a log,
-        until a bottom-k subdiagonal entry h of W has |h|^2 <= t_L:
-            Regularize: Ritz values of the trailing k x k block, read from the diagonal of the
-                small-block solver's T_b, each moved by an independent uniform sample of a small
-                disk; return them if they pass the optimality test, otherwise try each as a
-                degree-k shift in turn
-            Sh_{k,B}: Find selects a promising shift r by binary search; take the rounded
-                degree-k step with r if it contracts the potential psi_k by (1 - gamma);
-                otherwise try the exceptional shifts of Exc around r, at a random
-                translate of a disk net
-        if the loop failed, or the scan of the bottom k entries against t finds none:
-            Fl := 1; stop
-        replay the log on the two coupling blocks and on U
-        split W at the passing entry, write an exact 0 there, copy W back and push both blocks
-if blocks remain after 2N rounds: Fl := 1
-output: T^ in the matrix buffer, U^ in the accumulator buffer, the failure word Fl
+set the failure word to 0 and enqueue the full matrix
+for at most 2N rounds, while a block remains:
+    copy the next block to the work matrix
+    if its order is at most k:
+        solve it with the small-block Schur solver
+        store its triangular factor
+        apply its Schur vectors to the couplings and accumulator
+    otherwise:
+        run at most F decoupling rounds and log committed rotations
+        scan the bottom k subdiagonal entries against threshold t
+        if decoupling failed or no entry passes: flag failure and stop
+        replay the rotations on the couplings and accumulator
+        zero the passing entry, write back and enqueue both children
+if blocks remain: flag failure
 ```
 
-The run is capped on every tape: the worklist by $2N$ rounds, the decoupling loop by $F$ rounds, every search by its length. A capped loop that has not finished writes the failure word. The exact zeros written at the cuts are what make $\widehat{\mathbf{T}}$ exactly upper triangular; the backward-error witness accounts for the discarded entries.
+A decoupling round alternates two steps until a bottom subdiagonal entry $h$ satisfies $|h|^2\le t_L$.
+
+1. **Regularize the Ritz values.** Read the eigenvalue estimates from the small-block solver’s triangular factor for the trailing $k\times k$ block. Perturb each estimate by an independent uniform disk sample. Return the shifts if they pass the optimality test. Otherwise try each as a degree-$k$ shift in turn.
+2. **Choose a shift.** In $\mathrm{Sh}_{k,B}$, `Find` selects a promising shift $r$ by binary search. Accept its rounded degree-$k$ step if it contracts the potential $\psi_k$ by the factor $1-\gamma$. Otherwise `Exc` tries exceptional shifts around $r$ on a randomly translated disk net.
 
 ### Inputs and buffers
 
@@ -82,12 +78,12 @@ Its sizes are the order $n+1$, the shift degree $k$, the number $n_p$ of paramet
 
 The caller chooses five reals: a condition bound $B\ge1$, a separation $\Gamma>0$, a norm bound $\Sigma$, a backward error $0<\delta\le\Sigma$ and a failure probability $0<\varphi\le1$. The library computes the rest from them; the parameter words are supplied as exact reals and their computation is not charged.
 
-- The shift degree is $k=2^q$ for the least $q\ge1$ with $(4B)^{(8q+3)/(2^q-1)}\bigl(2(4B)^4\bigr)^{2/(2^q-1)}\le3$ (Part II's (eqn:setk) at $4B$). It satisfies $k=O(\log B\,\log\log B)$; at $B=1$ it is $128$.
+- The shift degree is $k=2^q$ for the least $q\ge1$ with $(4B)^{(8q+3)/(2^q-1)}\bigl(2(4B)^4\bigr)^{2/(2^q-1)}\le3$ (the shift-degree condition of BGS II evaluated at $4B$). It satisfies $k=O(\log B\,\log\log B)$; at $B=1$ it is $128$.
 - The decoupling threshold is $\omega=\min\bigl(\delta,\Gamma/(16(n+1)B)\bigr)/(12(n+1))$.
 - The iteration cap is $F=\lceil\log(4\Sigma/\omega)/\log(1/0.8016)\rceil+1$, since each round of the loop decouples or contracts the potential by $1.002(1-\gamma)=0.8016$ at $\gamma=0.2$.
 - The small-block solver must have backward error at most $\beta_0=4\Sigma\bigl(R/(16(2k+1)\Sigma)\bigr)^k$, which gives forward error $R=\omega^2/(8080\cdot4\Sigma)$ on its eigenvalues through the [Ostrowski–Elsner matching](/explore/theory/perturbation-theory/#ostrowski-elsner). $R$ is also the radius of the disk samples of `Regularize`. The solver's failure probability must be at most $\varphi_0=\varphi/(12F(n+1))$.
 
-### Shape of the guarantee
+## Shape of the guarantee
 
 In both models the conclusion has the same form. Except with probability $\varphi$ over the tape, the run sets the failure word to $0$, writes only the matrix, the accumulator and the failure word, and stores an upper triangular $\widehat{\mathbf{T}}$ and a $\widehat{\mathbf{U}}$ such that, for an exact unitary $\mathbf{W}$ and some $\|\mathbf{E}\|_2\le\delta$,
 
@@ -100,8 +96,6 @@ $$R_{\mathrm{rot}}=2(n+1)\bigl(F(k+1+n_p)\,k(n+1)+2k(k+2)\bigr)+(n+1)R_L,$$
 where $R_L$ is the corresponding count of one call of the small-block solver. The guarantee is a backward error; a forward error for the eigenvalues needs a separate perturbation bound.
 
 ## Model of arithmetic
-
-{{ generated:arithmetic-model-selector }}
 
 Both models have the same machine: the standard model with unit roundoff $u$ and no overflow or underflow, exact natural literals up to $n+1$, exact index operations and comparisons. The disk sampler is exact: it reads a radius $R$ and two entries $(t_0,t_1)$ of a uniform stream and writes $R\sqrt{t_0}\,e^{2\pi i t_1}$. The interpretation is measurable and reads the tape only in the windows of its calls.
 

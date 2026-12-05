@@ -24,7 +24,7 @@ uses:
 - deflation
 ---
 
-Recursively split the spectrum of a Hermitian matrix, solve the smaller eigenproblems, and assemble their invariant subspaces.
+Spectral bisection divides a Hermitian eigenproblem into smaller problems on invariant subspaces. After solving those problems, it combines their bases to recover the eigenvectors of the original matrix.
 
 ## Implementations
 
@@ -32,9 +32,7 @@ Recursively split the spectrum of a Hermitian matrix, solve the smaller eigenpro
 
 ## Approach
 
-Separate the spectrum of a Hermitian matrix, compress onto the resulting subspaces, solve the smaller problems, and assemble their bases. Choices of shifts, spectral splitting, randomization, arithmetic, and stopping rules specify different algorithms.
-
-The implementations above own their numerical analysis. In particular, Shah's randomized finite-precision solver has its own precision requirements, failure probability, error guarantees, and resource bounds. This overview does not identify a single canonical exact-arithmetic recurrence.
+A shift selects where to split the spectrum. Shah’s implementation approximates the sign of the shifted matrix and uses its positive and negative spectral subspaces for the two children. Its [precision theorem](/explore/algorithms/spectral-bisection/implementations/shah/#precision) relates the required arithmetic precision to the accuracy target and failure probability.
 
 ## Components
 

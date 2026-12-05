@@ -25,11 +25,13 @@ source_guides:
 - docs/algorithms/Shifted-QR.md
 ---
 
-A QR eigenvalue method preserves the spectrum through unitary similarities and exposes small subdiagonal couplings that can be discarded to split the eigenvalue problem. A shifting strategy chooses which similarities to apply; a deflation rule decides when to split. Different strategies give different algorithms.
+Banks, Garza-Vargas and Srivastava (BGS) choose shifts that drive a subdiagonal entry of a Hessenberg matrix toward zero. A small entry lets the solver split the matrix into two smaller eigenvalue problems.
 
-This page is the Hessenberg shifted QR algorithm of Banks, Garza-Vargas and Srivastava (BGS): a shifting strategy with exceptional shifts for upper Hessenberg matrices that are diagonalizable with a bounded eigenvector condition number. The library has certified programs for it in exact arithmetic (BGS I) and in finite precision (BGS II); they are different programs, not one program under two models. [BGS + Dense Schur (end-to-end)](/explore/algorithms/qr-iteration/implementations/dense-schur/) runs the finite-precision program inside a pipeline that accepts any dense matrix.
+## Programs
 
-{{ statement:shifted-qr-step-cf917bf1 }}
+{{ generated:implementations }}
+
+The [BGS III small-block solver](/explore/algorithms/inverse-iteration/implementations/small-eig/) uses randomized inverse iteration. BGS II can call it on terminal blocks and when choosing shifts. Dense Schur combines these programs with a perturbation and a Hessenberg reduction to handle a general dense input.
 
 ## Outline shared by the programs
 
@@ -42,27 +44,17 @@ while an active block remains:
     solve terminal blocks and collect their eigenvalues
 ```
 
+{{ statement:shifted-qr-step-cf917bf1 }}
+
 For multiple shifts $s_1,\ldots,s_k$, the shift polynomial is $p(z)=\prod_{j=1}^k(z-s_j)$. The exact-arithmetic program applies a sequence of single-shift steps. The candidate order, the shift search, the storage, and the operation model of each program are specified on its own page.
-
-## What is certified
-
-The library proves normal-matrix and conditioned nonnormal-matrix decoupling results, together with the Ritz-quality or early-decoupling dichotomy. The exact-arithmetic program connects scalar execution to backward error, a directed forward-error bound, and resource accounting.
-
-The exact-arithmetic program uses local spectral primitives for Ritz candidates and terminal blocks of order at most the shift degree $k$. These are explicit operation-model assumptions with declared costs. See that implementation for its precise boundary and input hypotheses.
-
-The finite-precision program has its own certificate. Its arithmetic is a machine in the standard model with unit roundoff $u$, its terminal blocks are solved by a randomized small-block Schur solver, and with probability at least $1-\varphi$ over a random tape it stores a Schur pair of a nearby matrix; the eigenvalues are the diagonal. The page of that program has two models. In one the small-block solver is any routine meeting a Schur contract. In the other it is the [randomized shifted inverse iteration of BGS III](/explore/algorithms/inverse-iteration/implementations/small-eig/), and no hypothesis on a solver or on random matrices remains.
-
-[BGS + Dense Schur (end-to-end)](/explore/algorithms/qr-iteration/implementations/dense-schur/) removes the Hessenberg and conditioning hypotheses: for any dense $\mathbf{A}$ it computes $\widehat{\mathbf{U}}$ and an exactly upper triangular $\widehat{\mathbf{T}}$.
-
-## Programs
-
-{{ generated:implementations }}
 
 ## Components
 
 {{ generated:components }}
 
 ## Results
+
+The results cover decoupling for normal and conditioned nonnormal matrices, and the alternative between accurate Ritz values and early decoupling.
 
 {{ generated:results }}
 
