@@ -40,3 +40,9 @@ When changing the pinned evidence, regenerate the audit by omitting `--check`.
 The audit builds the modules, checks the source and dependency revisions and runs
 Lean's `#print axioms` for every declaration. The site checks that the audit
 covers exactly the selected theorems at their pinned revisions.
+
+## Implementation theorems
+
+`implementation_theorems.yaml` describes the headline shown on each Software implementation page. Its keys identify the specific provider or imported source routine. Each arithmetic model selects the Lean declarations for that program and guarantee. For example, DGETF2’s exact result covers the first iteration, while its standard-model result covers the entire returned factorization. The fuller editable statements and the downstream results linked under **Used by** retain their own proof scope.
+
+A storage frame identifies the caller’s words that can change. Workspace accounting bounds temporary storage during execution and carries the unit of the cited model, such as scalar cells for sequential DOT. The `cost` and `memory` source roles identify supplemental accounting theorems. When adding one, use the evidence refresh and native Lean audit commands above for the program’s pinned revision.

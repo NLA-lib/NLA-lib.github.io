@@ -6,6 +6,7 @@ algorithm: inverse-iteration
 title: Randomized shifted inverse iteration (BGS III)
 summary: A Schur pair and all eigenvalues of a small matrix by Gaussian regularization, a random Hessenberg form and shifted inverse iteration, in rounded arithmetic.
 status: ready
+sections_collapsed: true
 library_algorithm: small-eig
 arithmetic_models:
 - id: standard
@@ -20,6 +21,47 @@ search_aliases:
 BGS III finds one eigenvalue at a time by randomized shifted inverse iteration. For a complex matrix $\mathbf{M}$ within the supplied norm bound, the program stores a triangular factor and an accumulator of Schur vectors. With the specified precision and sampling law, the diagonal lists all eigenvalues of a matrix within spectral-norm distance $\delta$ of $\mathbf{M}$, with probability at least $1-\varphi$. This is the backward-error guarantee of Theorem 1.1 in *Global convergence of Hessenberg shifted QR III*.
 
 [Algorithm](#section-algorithm) · [Precision](#section-model-of-arithmetic) · [Work and storage](#section-operations-and-storage) · [Forward error](#forward) · [Contract used by BGS II](#schur-leaf)
+
+::: implementation-theorem
+id: counted-small-block
+label: Main theorem
+title: Randomized inverse iteration on a stored block
+input: |-
+  A complex $N\times N$ matrix $M$, order bound $n_{\max}\ge N$, twelve parameter words and loop cap $T$.
+output: A triangular factor in the input matrix buffer and an accumulator of Schur vectors.
+algorithm: |-
+  Perturb the block, reduce it to Hessenberg form, then use randomized shifts and inverse iteration to split off one eigenvalue at a time. Replay the rotations on the accumulator.
+algorithm_sources:
+- decl:NLAlib.SmallEig.smallEigProg
+models:
+  standard:
+    assumptions: |-
+      Use standard rounding, exact bounded literals, measurable tape-local primitives, independent uniform and Gaussian streams, $\|M\|_2\le\Sigma$, $0<\delta\le\Sigma$, $0<\varphi\le1$ and the specified roundoff threshold with the proved Ginibre tail records.
+    accuracy: |-
+      With probability at least $1-\varphi$ the diagonal lists the eigenvalues of $M+E$ with $\|E\|_2\le\delta$. The [Schur theorem](#accuracy-schur) additionally bounds the accumulator’s distance from an exact unitary. The [forward guarantee](#forward) uses a different precision and parameter schedule.
+    cost: |-
+      For admitted inputs on every tape, work and sequential span are at most $517367\,N^4(T+1)^2$ at unit instruction costs. This includes the program frame; the supplied parameter words are precomputed.
+    storage:
+    - name: Three supplied buffers
+      count: $4N^2+n_p$ real words
+      details: |-
+        Two complex matrices and a parameter buffer of length $n_p$. Total resident memory adds the static scratch bound.
+    sources:
+    - decl:NLAlib.SmallEig.smallEigAlgorithm
+    - decl:NLAlib.SmallEig.smallEigWork
+    - result:small-eig-certificate-accuracy
+    - decl:NLAlib.SmallEig.smallEigProg_pwrites_schur
+    - decl:NLAlib.SmallEig.smallEigProblem_initialBytes
+    finite_execution:
+      source: decl:NLAlib.Ops.RandomizedClaim.holds_finite
+      statement: |-
+        Fix the input and machine limits before sampling. The backend must pass index and word admission, have room for the certified resident payload and unit-cost instruction budget, and satisfy the claim's arithmetic and interpretation hypotheses. Its finite primitive contracts must hold on every tape of the specified law. With probability at least $1-\varphi$ the bounded execution meets its resource and write limits and stores the spectrum of a matrix within $\delta$ of $M$. [Randomized claim](/explore/library/declarations/NLAlib.SmallEig.smallEigGinibreClaim/)
+operations:
+- name: Instrumented program
+  count: $\le80557\,N^4(T+1)^2$
+  guarantee: |-
+    Each instruction, including loop control and random draws, has unit cost. The larger headline bound includes the program frame.
+::: end-implementation-theorem
 
 ## Algorithm
 
@@ -63,7 +105,7 @@ This is `logb_inv_uSmallEig_le`: $O(\log^2)$ bits, as in Theorem 1.1. The consta
 
 {{ statement:nlalib-smalleig-smalleigalgorithm-cf55d814 }}
 
-The bound counts every instruction at unit cost: scalar operations, comparisons, index operations, draws, address computations, loop control and allocation. The constant is larger than the $80390\,(n+1)^4(T+1)^2$ of the instrumented program in `smallEig_work_le`, because the certificate also counts the frame of the program. The cap $T$ is a logarithm of $n_{\max}\Sigma/(\delta\varphi)$ up to constants. So the work is of order $n^4$ up to logarithmic factors. The paper's count is of order $n^4+n^3\log^2$.
+The bound counts every instruction at unit cost: scalar operations, comparisons, index operations, draws, address computations, loop control and allocation. The constant is larger than the $80557\,(n+1)^4(T+1)^2$ of the instrumented program in `smallEig_work_le`, because the certificate also counts the frame of the program. The cap $T$ is a logarithm of $n_{\max}\Sigma/(\delta\varphi)$ up to constants. So the work is of order $n^4$ up to logarithmic factors. The paper's count is of order $n^4+n^3\log^2$.
 
 The factor $n^4$ comes from re-randomizing the Hessenberg form after each deflation: `RHess` runs at every node of the worklist, with fresh randomness, at a cost of order $d^3$ for a block of order $d$. One random Hessenberg form followed by one-step decoupling would cost of order $n^3$, but no proof is known for it. The library keeps the per-node re-randomization, and it is open whether it is needed.
 

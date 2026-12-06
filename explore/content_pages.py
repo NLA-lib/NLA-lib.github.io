@@ -573,6 +573,19 @@ class Explorer:
                     sid = shared.uid if shared else str(uuid.uuid5(uuid.NAMESPACE_URL, 'https://nla-lib.org/inline/' + match[0].strip()))
                     opts = dict(token.split('=', 1) for token in shlex.split(match[4]))
                     members[sid] = {'id': sid, 'kind': match[1], 'title': opts.get('name') or match[3] or 'Definition', 'url': self.statement_url(sid)}
+                for kind, key in theorem_viewer.source_refs(page.body, self.records['declarations']):
+                    if kind == 'result':
+                        record = self.records['results'][key]
+                        sid = self.result_statement_ids[key]
+                        members.setdefault(sid, {'id': sid, 'kind': 'theorem', 'title': record['title'],
+                                                 'url': self.statement_url(sid)})
+                    elif key in self.editorial_declarations:
+                        item = self.editorial_declarations[key]
+                        match = STATEMENT.fullmatch(item.block)
+                        options = dict(token.split('=', 1) for token in shlex.split(match[4]))
+                        members.setdefault(item.uid, {'id': item.uid, 'kind': match[1],
+                                                      'title': options.get('name') or key,
+                                                      'url': self.statement_url(item.uid)})
                 results, definitions = self.selection(page)
                 for key in results:
                     sid = self.result_statement_ids[key]
@@ -707,8 +720,16 @@ class Explorer:
         bibliography='<p>The Explorer maintains this shared bibliography. <a href="/explore/references.bib" download="nla-lib-references.bib">Download the complete bibliography (BibTeX)</a>.</p>'+bibliography
         self.write('references', 'Shared bibliography', bibliography, 'references')
 
+    def viewer_statement_id(self, kind, key):
+        if kind == 'result':
+            return self.result_statement_ids.get(key)
+        if kind == 'decl' and key in self.editorial_declarations:
+            return self.editorial_declarations[key].uid
+        return None
+
     def viewer_evidence(self, ref):
         kind, _, key = ref.partition(':')
+        uid = self.viewer_statement_id(kind, key)
         if kind == 'result' and key in self.records['results']:
             key = self.records['results'][key]['primary']
         elif kind != 'decl':
@@ -716,7 +737,10 @@ class Explorer:
         declaration = self.records['declarations'].get(key)
         if not declaration or declaration.get('admission_reported'):
             raise ValueError('Missing or admitted implementation theorem source: ' + ref)
-        return declaration, self.badges(declaration, headline=False) + self.evidence(declaration)
+        evidence = self.badges(declaration, headline=False) + self.evidence(declaration)
+        if uid:
+            evidence += '<p><a href="' + self.statement_url(uid) + '">Read the statement</a></p>'
+        return declaration, evidence
 
     def generated(self, slot, page, viewer_sources=()):
         if slot == 'software':
@@ -908,7 +932,8 @@ class Explorer:
         def viewer_block(match):
             if page.kind != 'implementation':
                 raise ValueError(f'{page.source}: implementation theorem requires an implementation page')
-            rendered, identifier, sources = theorem_viewer.render(match[1], page, markdown, self.viewer_evidence)
+            rendered, identifier, sources = theorem_viewer.render(match[1], page, markdown, self.viewer_evidence,
+                                                                  self.records['declarations'])
             if identifier in viewers:
                 raise ValueError(f'{page.source}: duplicate implementation theorem id {identifier}')
             viewers.add(identifier)
@@ -1146,10 +1171,20 @@ class Explorer:
         path.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')))
         self.search_version = hashlib.sha256(path.read_bytes()).hexdigest()[:12]
         path.with_suffix('.json.gz').write_bytes(gzip.compress(path.read_bytes(), mtime=0))
+        page_statements, used_by = {}, {}
+        for page in self.pages.values():
+            ids = dict.fromkeys(item.uid for item in page.statement_imports.values())
+            for kind, key in theorem_viewer.source_refs(page.body, self.records['declarations']):
+                uid = self.viewer_statement_id(kind, key)
+                if uid in self.shared_uids:
+                    ids[uid] = None
+            page_statements[page.url] = list(ids)
+            for uid in ids:
+                used_by.setdefault(uid, []).append(page.url)
         registry = {'schema_version': 1, 'pages': [{**p.meta, 'status': self.status(p), 'url': p.url,
             'source': str(p.source.relative_to(self.content)), 'source_sha256': hashlib.sha256(p.source.read_bytes()).hexdigest(),
             'resolved_body_sha256': hashlib.sha256(p.body.encode()).hexdigest(),
-            'statements': [item.uid for item in p.statement_imports.values()]}
+            'statements': page_statements[p.url]}
             for p in self.pages.values()]}
         (self.api / 'editorial-pages.json').write_text(json.dumps(registry, ensure_ascii=False, indent=2) + '\n')
         statements = load_statements(self.content)
@@ -1157,7 +1192,7 @@ class Explorer:
         (self.api / 'editorial-statements.json').write_text(json.dumps({'schema_version': 1, 'statements': [
             {'id': item.id, 'uid': item.uid, 'source': str(item.source.relative_to(self.content)),
              'source_sha256': hashlib.sha256(item.source.read_bytes()).hexdigest(),
-             'used_by': [page.url for page in self.pages.values() if any(s.uid == item.uid for s in page.statement_imports.values())]
+             'used_by': used_by.get(item.uid, [])
                         + list(software_pages.get(item.uid, {}))}
             for item in statements.values()]}, ensure_ascii=False, indent=2) + '\n')
 

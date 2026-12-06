@@ -6,6 +6,7 @@ algorithm: plu
 title: Threshold pivoting
 summary: Keep the diagonal when it meets a fixed rational threshold; otherwise use a column maximum.
 status: ready
+sections_collapsed: true
 implementation_declarations:
 - NLAlib.LU.factorThreshold
 - NLAlib.LU.thresholdChoice
@@ -18,50 +19,202 @@ arithmetic_models:
   program: stored-scalar
 ---
 
-## Mathematical method
+Keep the diagonal when it meets a fixed rational threshold; otherwise use a column maximum.
 
-{{ generated:mathematical-method }}
+::: implementation-theorem
+id: plu-threshold-factorization
+label: Main theorem
+title: Threshold pivoting guarantee
+input:
+- name: $\mathbf A$
+  type: Stored $N\times N$ real matrix
+  details: 'Column-major, one numerical word per entry: offset $jN+i$. The source is retained by the declared separated
+    interface.'
+- name: $N$
+  type: Nonnegative matrix order
+- name: $\theta$
+  type: Rational threshold with $0<\theta\le1$
+output:
+- name: $\mathbf L$
+  type: Stored $N\times N$ lower factor
+- name: $\mathbf U$
+  type: Stored $N\times N$ upper factor
+- name: $H$
+  type: Length-$N$ row swap history
+  details: Entry $H_k$ is a zero-based absolute current-position partner, not the final permutation. The abstract
+    certificate uses exact decoded index words; the separate typed launch below uses unsigned storage.
+algorithm: |-
+  The input is an $N\times N$ real matrix in column-major storage, with entry $(i,j)$ at offset $jN+i$. The source is read only. The caller supplies separate blank $N^2$-cell lower and upper output buffers; all residual and temporary buffers are scoped scratch. The routine copies the source before zero-filling the factors. Buffer capacity, liveness, and separation are part of the stored-execution contract.
 
-## Algorithm
+  The row log $H_k$ records the selected **current-position** row at step $k$, with $k\le H_k<N$. It is a swap history, not the final permutation vector. Write $P=\texttt{luPivotPermutation}(H,N)$ for its composition. The permuted original matrix is $B=A.\texttt{submatrix}(P,\mathrm{id})$, meaning $B_{ij}=A_{P(i),j}$.
 
-The input is an $N\times N$ real matrix in column-major storage, with entry $(i,j)$ at offset $jN+i$. The source is read only. The caller supplies separate blank $N^2$-cell lower and upper output buffers; all residual and temporary buffers are scoped scratch. The routine copies the source before zero-filling the factors. Buffer capacity, liveness, and separation are part of the stored-execution contract.
+  Fix a rational $0<\tau\le1$ when constructing the routine. `select_pivot` first scans for the first maximum row $m$ in active column $k$, computes the scalar product $\tau |R_{mk}|$, and selects $r=k$ if $\tau |R_{mk}|\le|R_{kk}|$; otherwise $r=m$. Equality accepts the diagonal. The column choice is $c=k$. The rational literal and its multiplication are actual counted instructions.
 
-The row log $H_k$ records the selected **current-position** row at step $k$, with $k\le H_k<N$. It is a swap history, not the final permutation vector. Write $P=\texttt{luPivotPermutation}(H,N)$ for its composition. The permuted original matrix is $B=A.\texttt{submatrix}(P,\mathrm{id})$, meaning $B_{ij}=A_{P(i),j}$.
+  ```text
+  if N > 0:
+      R = copy(A); L = zeros(N,N); U = zeros(N,N)
+      for k = 0,...,N-1:
+          (r,c) = select_pivot(R,k)
+          swap rows k,r of R and L
+          swap columns k,k of R and U
+          H[k] = r       # internal column-history word is reused
+          scalar_step(k)
+  return L,U,H
+  ```
 
-Fix a rational $0<\tau\le1$ when constructing the routine. `select_pivot` first scans for the first maximum row $m$ in active column $k$, computes the scalar product $\tau |R_{mk}|$, and selects $r=k$ if $\tau |R_{mk}|\le|R_{kk}|$; otherwise $r=m$. Equality accepts the diagonal. The column choice is $c=k$. The rational literal and its multiplication are actual counted instructions.
+  Row-only policies fix `c=k`, report only `H`, and reuse one internal column-history word instead of allocating a hidden length-$N$ log. All four matching exchanges are scalar copies, including equal-index exchanges. `scalar_step(k)` first writes `L[k,k] = 1`, divides the residual column tail by `R[k,k]` into `L[k+1:N,k]`, and copies `R[k,k:N]` into the upper row. A zero pivot writes zero lower-tail literals and skips division. For a nonzero pivot it then saves the **whole** pivot column `c` and row `r`, forms `a = (-1)/R[k,k]`, and updates the **whole** residual, column by column:
 
-```text
-if N > 0:
-    R = copy(A); L = zeros(N,N); U = zeros(N,N)
-    for k = 0,...,N-1:
-        (r,c) = select_pivot(R,k)
-        swap rows k,r of R and L
-        swap columns k,k of R and U
-        H[k] = r       # internal column-history word is reused
-        scalar_step(k)
-return L,U,H
-```
+  ```text
+  for j = 0,...,N-1:
+      t = a * r[j]
+      for i = 0,...,N-1:
+          R[i,j] = R[i,j] + t * c[i]
+  ```
 
-Row-only policies fix `c=k`, report only `H`, and reuse one internal column-history word instead of allocating a hidden length-$N$ log. All four matching exchanges are scalar copies, including equal-index exchanges. `scalar_step(k)` first writes `L[k,k] = 1`, divides the residual column tail by `R[k,k]` into `L[k+1:N,k]`, and copies `R[k,k:N]` into the upper row. A zero pivot writes zero lower-tail literals and skips division. For a nonzero pivot it then saves the **whole** pivot column `c` and row `r`, forms `a = (-1)/R[k,k]`, and updates the **whole** residual, column by column:
+  At a zero pivot this residual update is skipped. The saved operands and the displayed multiplication order matter in the rounded model. This is the actual scalar tree, including retired rows and columns.
+algorithm_sources:
+- decl:NLAlib.LU.factorThreshold
+- decl:NLAlib.LU.thresholdChoice
+- decl:NLAlib.LU.thresholdCandidate
+- decl:NLAlib.LU.pivotedStep
+- decl:NLAlib.LU.step
+assumptions: Supply the original input, admissible dimensions, live buffers, blank output capacities and the separation
+  required by the declared routine interface. The selected arithmetic model supplies the additional hypotheses below. Let $P$ be the permutation obtained by replaying the actual row swap history $H$ in order. Write $B_{ij}=A_{P(i),j}$.
+cost: |-
+  The actual program's instruction polynomial evaluates to
+  $$W(N)=22N^3+323N^2+725N+112.$$
 
-```text
-for j = 0,...,N-1:
-    t = a * r[j]
-    for i = 0,...,N-1:
-        R[i,j] = R[i,j] + t * c[i]
-```
+  The polynomial bounds full unit-cost instructions and sequential span, including comparisons, addressing, calls, loop control and allocation. It is not a floating-point operation count, parallel span theorem or native elapsed-time estimate.
+operations:
+- name: All charged instructions
+  count: $\leq W(N)$
+  guarantee: The source-tree polynomial above bounds the complete instruction budget, not just the arithmetic calls.
+  operations:
+  - name: Scalar arithmetic and copies
+    guarantee: The displayed loops use separate arithmetic calls and saved operands, in their actual order. Correctness
+      and range conditions are those of the selected model.
+  - name: Comparisons and stored-index queries
+    guarantee: Branch tests use decoded comparison contracts. Pivoting programs also read and copy the exact recorded
+      partner indices; all these queries are included in the full budget.
+  - name: Structure and addressing
+    guarantee: Frames, loop control, calls, indexing, address formation and scoped allocations are charged by the
+      instruction model.
+storage:
+- name: Abstract unit-width cell
+  count: $\leq 4N^2+3N+7$ cells
+  details: This is the format used by the existing real-word certificate. The count includes blank output capacity
+    and is not a claim that an arbitrary real occupies one native byte.
+  parts:
+  - name: Supplied source and output capacities
+    count: $3N^2+N$ cells
+  - name: Additional scoped scratch
+    count: $\leq N^2+2N+7$ cells
+memory_notes: The source, buffer extents and tape position are preserved by the declared output frame; scoped scratch
+  is released. A concrete scalar byte width has not been chosen for this abstract certificate. Native integer-pivot
+  launch formats and their checked byte budgets are presented separately below.
+sources:
+- decl:NLAlib.LU.ThresholdCertification.eval_countPoly_program
+- decl:NLAlib.LU.ThresholdCertification.staticPeak_program_le
+models:
+  exact:
+    assumptions: |-
+      Scalar operations satisfy `ExactModel`; comparisons agree with decoded real values. Pivoted routines also require exact stored-index literals, bounded stored-index queries and any index copies used by the selected tree (`IsIndexLit`, `IsToNat`, `IsIndexCopy`). The boxed certificates instantiate the scalar/index profile over real words with exact arithmetic.
+      The threshold literal is the exact rational $\tau$, with $0<\tau\le1$.
 
-At a zero pivot this residual update is skipped. The saved operands and the displayed multiplication order matter in the rounded model. This is the actual scalar tree, including retired rows and columns.
+      For the finite-execution part of the boxed certificate, also require successful `Inputs.checkSize` admission, legal initial words, the backend's `FinitePrimitives` contracts, and payload/instruction caps covering the published specification. These are admission and primitive hypotheses; a successful run is a conclusion.
+    accuracy: |-
+      For every original real matrix, the actual logs determine $B$ as above. The returned factors are its canonical lower and upper factors, satisfy $B=LU$, and obey $|L_{ij}|\le\tau^{-1}$. The lower factor is unit triangular. Singular and empty matrices are included; a zero selected pivot has zero active column and skips unsafe division.
 
+      At those admitted finite sizes, `algorithm_checked` also supplies an actual successful bounded execution. Its output obeys the same numerical specification, all reached index/address accesses are safe, and its observed memory and instruction log obey both the specification and the selected machine caps.
+    sources:
+    - decl:NLAlib.LU.factorThreshold_meets
+    - decl:NLAlib.LU.ThresholdCertification.algorithm_checked
+    - decl:NLAlib.Ops.Algorithm.finiteOutcome
+    - decl:NLAlib.Ops.Specification.FiniteOutcome.machineBounds
+::: end-implementation-theorem
+
+## Lean implementation
 
 {{ generated:implementation-source }}
 
-## Model of arithmetic
+## Typed integer-pivot launch
 
-{{ generated:arithmetic-model-selector }}
+::: implementation-theorem
+id: plu-threshold-integer-launch
+label: Conditional theorem
+title: Typed scalar storage and unsigned pivot history
+input:
+- name: $\mathbf A$
+  type: Stored scalar $N\times N$ source
+- name: $P,w$
+  type: Scalar profile and unsigned index width
+- name: $L$
+  type: Finite index, payload-byte and instruction caps
+output:
+- name: $\mathbf L$
+  type: Scalar lower factor
+- name: $\mathbf U$
+  type: Scalar upper factor
+- name: $H$
+  type: Exact unsigned row-swap partners
+algorithm: |-
+  Run the same displayed factorization tree through `NLAlib.LU.IntegerPivots.factor` with the `threshold` policy.
 
-Scalar operations satisfy `ExactModel`; comparisons agree with decoded real values. Pivoted routines also require exact stored-index literals and bounded stored-index queries (`IsIndexLit`, `IsToNat`). The boxed certificates instantiate the scalar/index profile over real words with exact arithmetic.
-The threshold literal is the exact rational $\tau$, with $0<\tau\le1$.
+  `ScalarInteger.Profile.run` resolves scratch formats from their operand uses, validates buffer tags, and executes through `TypedMemory.run` and `Program.execBounded`. Index literals and index copies target unsigned cells; numerical arithmetic targets scalar cells.
+algorithm_sources:
+- decl:NLAlib.LU.IntegerPivots.factor
+- decl:NLAlib.Ops.ScalarInteger.Profile.run
+- decl:NLAlib.Ops.Stmt.resolveScratch
+cost: The returned execution state contains the observed instruction log, charged operation counts, work and sequential
+  span. The bounded executor enforces $\mathtt{out.log.length}\le L_{\mathrm{instructions}}$. This is the typed
+  launch's actual accounting; the earlier abstract-cell polynomial is not being relabeled as a machine throughput
+  or per-format byte theorem.
+operations:
+- name: Checked instruction log
+  count: $\leq L_{\mathrm{instructions}}$
+  guarantee: The cap includes source indexing, address formation, control and allocation, as well as scalar operations
+    and unsigned stores/loads/copies.
+- name: Unsigned pivot stores, loads and copies
+  guarantee: Admitted stored values are exact integers below $2^w$. These operations preserve their integer representation;
+    they are not rounded scalar arithmetic.
+storage:
+- name: Numerical scalar format
+  count: $3N^2$ supplied elements
+  details: Each scalar element has $s=\mathtt{P.scalar.bytes}$ payload bytes. This format is chosen by the backend;
+    it is not automatically binary64.
+  parts:
+  - name: Original matrix and factor buffers
+    count: $3N^2$ elements
+- name: Unsigned index format
+  count: $N$ supplied elements
+  details: '`IntegerMemory.indexFormat w` stores exact unsigned integers below $2^w$. Its width is $b_w=\max(1,\lceil
+    w/8\rceil)$ payload bytes per element; it is independent of the scalar significand.'
+  parts:
+  - name: Row swap history
+    count: $N$ elements
+peak_memory: $B_0+S_{\mathrm{bytes}}\leq L_{\mathrm{payload}}$
+memory_notes: |-
+  With exactly the displayed caller capacities, $B_0=3N^2s+Nb_w$ bytes. Larger resident buffers are charged at their full declared lengths. Here $S_{\mathrm{bytes}}=\mathtt{out.peak}$ is the observed peak additional payload, including scratch in its resolved formats and declared primitive workspace. The earlier abstract scratch-cell bound is not a proved per-format byte partition for this typed launcher. Payload accounting excludes host object headers and runtime/container overhead. These are declared-format payloads; the generic scalar profile does not supply a concrete scalar encoding.
+
+  A raw zero-order factorization can be a no-op, but the typed launcher still validates its layout and finite limits; the raw no-op theorem does not remove those checks.
+sources:
+- decl:NLAlib.Ops.TypedMemory.checked_of_run
+- decl:NLAlib.Ops.Program.execution_of_execBounded
+- decl:NLAlib.Ops.IntegerMemory.indexFormat
+- decl:NLAlib.Ops.IntegerMemory.load_store
+models:
+  exact:
+    assumptions: |-
+      Supply a `ScalarInteger.Profile` with scalar format `P.scalar` and a distinct unsigned format `IntegerMemory.indexFormat w`; the latter represents exactly `Fin (2^w)`. Require matching integer-register limits `L.indexValues = 2^w`, the readable original source, sufficient output capacities and the profile's typed layout. **Assume the particular `IntegerPivots.factor` call returned `.ok out`.** Its index/address, payload and instruction checks therefore passed.
+
+      Scalar operations must implement the exact reference machine (`ExactModel` and operation equality), and comparisons must agree with decoded values. The rational threshold satisfies $0<\theta\le1$.
+    accuracy: The decoded actual factors and history buffers satisfy this policy's exact factorization specification
+      stated above, including its actual row/column permutation and its policy-specific multiplier or weighted-pivot
+      guarantees. This is conditional numerical correctness of the accepted typed launch; it does not prove that
+      every input passes arbitrary finite limits.
+    sources:
+    - decl:NLAlib.LU.IntegerPivots.factor_post
+::: end-implementation-theorem
 
 ## Operations and Storage
 
@@ -90,3 +243,8 @@ For every original real matrix, the actual logs determine $B$ as above. The retu
 ## Not yet presented
 
 A rounded model is not offered for this threshold listing: rounding the threshold product requires a separate pivot-quality analysis.
+
+
+## Mathematical method
+
+{{ generated:mathematical-method }}

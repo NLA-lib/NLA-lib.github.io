@@ -7,6 +7,7 @@ title: Exact Hessenberg shifted QR (BGS I)
 order: 1
 summary: Computes eigenvalues of a separated, diagonalizable Hessenberg matrix in exact arithmetic. Ritz candidates and terminal eigenvalues come from two local spectral primitives.
 status: ready
+sections_collapsed: true
 library_algorithm: shifted-qr
 library_results: false
 arithmetic_models:
@@ -22,6 +23,46 @@ source_guides:
 Given an upper Hessenberg matrix with separated eigenvalues and bounded eigenvector conditioning, BGS I computes the eigenvalues of a nearby matrix, with multiplicity. The same run gives a directed forward-error bound for each computed eigenvalue.
 
 [Input assumptions](#section-input-assumptions) · [Error guarantees](#section-output-guarantees) · [Cost and storage](#section-cost-and-storage)
+
+::: implementation-theorem
+id: exact-deflation
+label: Main theorem
+title: Exact shifted QR through deflation
+input: |-
+  A complex upper Hessenberg matrix $H$ of order $N$, five parameter words and space for $N$ complex outputs.
+output: An initialized list of $N$ eigenvalues counted with multiplicity.
+algorithm: |-
+  Obtain Ritz candidates, test shifted steps, search exceptional shifts when necessary and split at a small subdiagonal entry. Use the local eigensolver on terminal blocks.
+algorithm_sources:
+- decl:NLAlib.ShiftedQR.deflationProgram
+- decl:NLAlib.ShiftedQR.scalarDecouple
+models:
+  exact:
+    assumptions: |-
+      Assume the [admitted input inequalities](#section-input-assumptions) on conditioning, separation, tolerance, shift degree $k=2^m$, loop cap $F$ and grid size $M$. The model provides exact scalar operations, Ritz and local eigenvalue contracts, with priced work and workspace.
+    accuracy: |-
+      The output is the spectrum of $H+E$ with $\|E\|_2\le(N-1)\delta\|H\|_{\rm F}$. Each output is within $B(N-1)\delta\|H\|_{\rm F}/2$ of some input eigenvalue (a directed forward bound).
+    cost: |-
+      Work and span are each at most $17205\,b^{14}(1+K(b^5))$, where $b=N+m+k+F+M+1$ and $K$ takes the maximum supplied cost over kernel shapes of arity at most two.
+    storage:
+    - name: Real words
+      count: $2N^2+5+2N$ supplied
+      details: |-
+        The full resident manifest adds program scratch and the supplied spectral primitive workspace.
+    sources:
+    - decl:NLAlib.ShiftedQR.countedDeflationAlgorithm
+    - decl:NLAlib.ShiftedQR.exactPolynomialWork_eq
+    - decl:NLAlib.ShiftedQR.forwardDeflationAlgorithm
+    finite_execution:
+      source: decl:NLAlib.ShiftedQR.countedDeflationAlgorithm_work_le_and_forwardOutput
+      statement: |-
+        For a bounded machine, the exact primitive contracts must also hold for finite execution. The input must pass index and word admission, and the certified payload and unit instruction budgets must fit. Under those launch conditions the finite executor returns the same backward and forward guarantees, with the resident payload, work and span bounded on that execution.
+operations:
+- name: Ritz selection and terminal eigensolves
+  count: Order at most $k$
+  guarantee: |-
+    Each primitive has supplied work and workspace. The Ritz operation views the active matrix and returns candidates for its trailing block.
+::: end-implementation-theorem
 
 ## Algorithm
 

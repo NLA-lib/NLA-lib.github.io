@@ -34,6 +34,95 @@ source_guides:
 - docs/algorithms/Block-Golub-Kahan.md
 ---
 
+::: implementation-theorem
+id: block-golub-kahan-output
+label: Main theorem
+title: Block Golub–Kahan stored factors
+input:
+- name: $\mathbf A$
+  type: Real $m\times n$ matrix supplied by forward and adjoint oracles
+- name: $\ell,q$
+  type: Block width and number of steps
+- name: $\boldsymbol\Omega$
+  type: $n\times\ell$ start block drawn from the tape
+output: 'Five stored arrays $\mathbf U,\mathbf V,\mathbf G,\mathbf R,\mathbf S$: two bases, initial extension coefficients,
+  and packed factors of subsequent extensions.'
+algorithm: |-
+  1. Draw $n\ell$ scalar words to fill the start block $\boldsymbol\Omega$.
+  2. Extend the empty right basis by $\boldsymbol\Omega$, storing its basis and initial coefficient block $\mathbf G$.
+  3. For $j=0,\ldots,q-1$:
+     1. Apply $\mathbf A$ to each of the $\ell$ columns of the current right block.
+     2. Extend the full stored left basis by the resulting block, saving its extension coefficients in $\mathbf R$.
+     3. Apply $\mathbf A^{\mathsf T}$ to each column of the new left block.
+     4. Extend the full stored right basis by that block, saving its coefficients in $\mathbf S$.
+  4. Return all five arrays and release the work block.
+algorithm_sources:
+- decl:NLAlib.Krylov.GolubKahan.Band.solve
+- decl:NLAlib.Krylov.GolubKahan.Band.step
+assumptions: Supply five live output buffers with distinct indices and sufficient capacity. Rank loss is represented
+  by zero basis columns. Product and basis-extension contracts are those of the selected model.
+cost: Counts are for the abstract driver. Extension is one primitive call with model-supplied work and workspace,
+  not a unit-cost arithmetic operation. Full work and span additionally charge structural instructions.
+operations:
+- name: Tape draw
+  count: $n\ell$
+  guarantee: Copies the next scalar word from the tape. A tape alone does not assert a Gaussian law.
+- name: Forward product
+  count: $q\ell$
+  guarantee: Returns one forward product satisfying the selected error contract.
+- name: Adjoint product
+  count: $q\ell$
+  guarantee: Returns one transpose product satisfying the selected error contract.
+- name: Basis extension
+  count: $2q+1$
+  guarantee: Extends against all stored columns, using the exact or rounded extension contract. Its work and workspace
+    depend on both row count and current basis width.
+storage:
+- name: Abstract cell
+  count: $q\ell m+(q+1)\ell n+\ell^2+\ell^2q(q+1)/2+\ell^2q(q+3)/2+S$
+  details: The supplied payload is the sum of the five packed output capacities. $w$ is the largest declared workspace
+    among all draws, products and extensions at their actual dimensions; $w_{\mathrm q}$ is the query reservation
+    (zero when there are no queries). The matrix is external oracle data. The dense packed coefficient allocation
+    does not shrink merely because the mathematical relations are banded.
+  parts:
+  - name: Supplied storage
+    count: $q\ell m+(q+1)\ell n+\ell^2+\ell^2q(q+1)/2+\ell^2q(q+3)/2$
+  - name: Scratch
+    count: $S=\max(m,n)\ell+w+w_{\mathrm q}$
+models:
+  exact:
+    assumptions: Assume exact forward and adjoint products, exact basis extension, and the tape-draw contract.
+    accuracy: 'The same run consumes exactly $n\ell$ tape words and writes an exact block Golub–Kahan stored history.
+      Its returned factor product equals the untruncated block Krylov approximation: $$\mathbf U\mathbf S^{\mathsf
+      T}\mathbf V^{\mathsf T}=\mathsf{rbki}(\mathbf A,\boldsymbol\Omega,q).$$ Gaussian approximation bounds apply
+      only under their separate distributional hypotheses on the start block.'
+    sources:
+    - decl:NLAlib.Krylov.GolubKahan.Band.Certification.certifies
+    - decl:NLAlib.Krylov.GolubKahan.Band.Certification.original_staticBudget
+    - decl:NLAlib.Krylov.GolubKahan.Band.Certification.staticPeak_solveProgram_le_solvePeak
+    - decl:NLAlib.Krylov.GolubKahan.Band.IsExactStoredRun.mul_conjTranspose_mul_conjTranspose_eq_rbki
+  rounded:
+    assumptions: Assume total rounded extension with parameters $(\eta_0,\mu,\varepsilon)$ at all required dimensions,
+      tape draws, and product errors at most $\delta\|\mathbf v\|_2$ and $\delta\prime\|\mathbf v\|_2$. For the
+      numerical bounds additionally require $\delta,\delta\prime\le\varepsilon_{\mathrm{mv}}\|\mathbf A\|_2$, $\mu,\varepsilon,\varepsilon_{\mathrm{mv}}\ge0$
+      and $\sqrt{3(q+1)\ell}\mu\le\eta_0$.
+    accuracy: |-
+      The run writes its actual rounded stored history and consumes $n\ell$ tape words. On the nonzero column support, the decoded bases obey
+
+      $$\|\mathbf D(\mathbf U)\|_{\mathrm F}\le\sqrt{3q\ell}\mu,\qquad\|\mathbf D(\mathbf V)\|_{\mathrm F}\le\sqrt{3(q+1)\ell}\mu.$$
+
+      Here $\mathbf D$ is the Gram matrix minus the diagonal support projector, so dropped columns are allowed. Put $h=(\varepsilon_{\mathrm{mv}}+\varepsilon(1+\varepsilon_{\mathrm{mv}}))\sqrt{q\ell(1+\eta_0)}$. With $\mathbf P_{\mathbf U}$ the orthogonal projector onto the computed left range, the returned factors obey
+
+      $$\|\mathbf A-\mathbf U\mathbf S^{\mathsf T}\mathbf V^{\mathsf T}\|_2\le\|(\mathbf I-\mathbf P_{\mathbf U})\mathbf A\|_2+(\sqrt{3q\ell}\mu+\sqrt{1+\eta_0}h)\|\mathbf A\|_2.$$
+
+      This compares with the computed range, not with the exact Krylov range or an exact Gaussian-start error bound.
+    sources:
+    - decl:NLAlib.Krylov.GolubKahan.Band.Rounded.solveRoutine_meets
+    - decl:NLAlib.Krylov.GolubKahan.Band.Rounded.storedBounds_of_storedOut
+    - decl:NLAlib.Krylov.GolubKahan.Band.Certification.original_staticBudget
+    - decl:NLAlib.Krylov.GolubKahan.Band.Certification.staticPeak_solveProgram_le_solvePeak
+::: end-implementation-theorem
+
 This page describes the library's program for the block Golub–Kahan process. The driver performs no arithmetic of its own: it draws the start block from a tape, applies $\mathbf{A}$ and its adjoint column by column, and calls an extension operation for every orthogonalization. Full reorthogonalization means that every extension is against all stored columns of its side. The matrix is real and is reached only through the two products. The block width is written $\ell$; the Lean statements name it `b`.
 
 The exact certificate identifies the stored output with an exact process. The rounded execution theorems connect the stored output to a rounded-run relation; separate theorems then bound the decoded bases and factors. Generic linking theorems establish both connections when the abstract extension is replaced by a program satisfying its corresponding contract. The scope section records what further specialization is still needed.

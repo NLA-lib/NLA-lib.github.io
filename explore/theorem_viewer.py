@@ -12,7 +12,40 @@ BLOCK = re.compile(r'^::: implementation-theorem[ \t]*\n(.*?)^::: end-implementa
 FIELDS = ('input', 'output', 'assumptions', 'accuracy', 'cost')
 
 
-def render(body, page, markdown, evidence):
+def finite_entries(section, declarations):
+    if 'finite_execution' not in section:
+        return
+    entries = section['finite_execution']
+    if not isinstance(entries, list):
+        entries = [entries]
+    if not entries:
+        raise ValueError('finite_execution needs at least one theorem')
+    for entry in entries:
+        if (not isinstance(entry, dict) or entry.keys() != {'source', 'statement'}
+                or not isinstance(entry['source'], str)
+                or not re.fullmatch(r'decl:[^\s:]+', entry['source'])
+                or not isinstance(entry['statement'], str) or not entry['statement'].strip()):
+            raise ValueError('finite_execution needs a Lean declaration and a statement')
+        name = entry['source'][5:]
+        if name in declarations:
+            if declarations[name]['kind'] != 'theorem':
+                raise ValueError('finite_execution must cite a theorem')
+            yield entry
+
+
+def source_refs(text, declarations=()):
+    """Formal sources visible in viewer evidence, including scoped model variants."""
+    for block in BLOCK.finditer(text):
+        data = yaml.safe_load(block[1])
+        for section in [data, *data.get('models', {}).values()]:
+            for field in ('algorithm_sources', 'sources'):
+                for ref in section.get(field, []):
+                    yield ref.split(':', 1)
+            for entry in finite_entries(section, declarations):
+                yield 'decl', entry['source'][5:]
+
+
+def render(body, page, markdown, evidence, declarations=()):
     def require(condition, message):
         if not condition:
             raise ValueError(f'{page.source}: implementation theorem {message}')
@@ -98,12 +131,16 @@ def render(body, page, markdown, evidence):
 
     sources = set()
 
-    def render_sources(refs):
+    def render_sources(refs, already_listed=None):
         require(isinstance(refs, list) and refs and all(string(ref) for ref in refs), 'needs a list of Lean sources')
         parts = []
         for ref in refs:
             declaration, contents = evidence(ref)
             sources.add(declaration['id'])
+            if already_listed is not None:
+                if declaration['id'] in already_listed:
+                    continue
+                already_listed.add(declaration['id'])
             parts.append(disclosure(contents, declaration['id'].removeprefix('NLAlib.')))
         return ''.join(parts)
 
@@ -131,8 +168,15 @@ def render(body, page, markdown, evidence):
             content['memory'] = content.get('memory', '') + buffers(data['memory'], peak)
         elif peak:
             content['peak_memory'] = '<p><strong>Peak memory</strong> ' + peak + '</p>'
+        listed = set()
         if 'sources' in data:
-            content['sources'] = render_sources(data['sources'])
+            content['sources'] = render_sources(data['sources'], listed)
+        finite = list(finite_entries(data, declarations))
+        if finite:
+            content['finite_execution'] = '<h5>Finite execution</h5>' + ''.join(
+                markdown(entry['statement']) for entry in finite)
+            content['sources'] = content.get('sources', '') + render_sources(
+                [entry['source'] for entry in finite], listed)
         if 'algorithm_sources' in data:
             content['algorithm'] = content.get('algorithm', '') + disclosure(
                 render_sources(data['algorithm_sources']), 'Lean implementation')
@@ -148,12 +192,14 @@ def render(body, page, markdown, evidence):
     statement_kind = data.get('label', 'Theorem')
     require(string(statement_kind), 'label must be text')
     statement_kind = statement_kind.strip()
-    fields = {*FIELDS, 'algorithm', 'algorithm_sources', 'operations', 'storage', 'memory', 'peak_memory', 'memory_notes', 'sources'}
+    fields = {*FIELDS, 'algorithm', 'algorithm_sources', 'operations', 'storage', 'memory', 'peak_memory', 'memory_notes', 'sources', 'finite_execution'}
     require(set(data) <= fields | {'id', 'title', 'label', 'models'}, 'contains an unknown field')
     common = sections(data)
     variants = data.get('models', {})
     models = {model['id']: model for model in page.meta.get('arithmetic_models', [])}
     require(isinstance(variants, dict) and variants.keys() <= models.keys(), 'uses an unknown arithmetic model')
+    if not variants and len(models) == 1:
+        variants = {next(iter(models)): {}}
     require(all(isinstance(variant, dict) and variant.keys() <= fields for variant in variants.values()),
             'contains an unknown model field')
     panels = {key: sections(variant) for key, variant in variants.items()}
@@ -203,7 +249,7 @@ def render(body, page, markdown, evidence):
     memory = field('memory', 'Memory', field_content('peak_memory', 'memory', 'memory_notes'), nested=True, opened=True)
     costs = field('cost', 'Costs', operations + memory, opened=True)
     hypotheses = '<div id="' + id_ + '-assumptions">' + field_content('assumptions') + '</div>'
-    guarantee = field('accuracy', 'Guarantee', hypotheses + field_content('accuracy'), opened=True)
+    guarantee = field('accuracy', 'Guarantee', hypotheses + field_content('accuracy', 'finite_execution'), opened=True)
     accessible_label = html.escape(statement_kind + ' (' + title + ')', quote=True)
     return ('<article class="explorer-card cg-result theorem-viewer" id="' + id_ + '" aria-labelledby="' + id_ + '-title ' + id_ + '-subtitle"'
             ' aria-label="' + accessible_label + '"><header><h3 id="' + id_ + '-title">' + html.escape(statement_kind) + '</h3>' +

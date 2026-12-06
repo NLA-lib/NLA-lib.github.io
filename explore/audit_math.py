@@ -7,14 +7,14 @@ one matching checkout; private/auxiliary constants are outside the extraction's 
 import argparse
 from collections import defaultdict
 import hashlib
-import html
+from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
 import tomllib
 
-from audit_organization import visible_results
-from content_pages import Explorer, STATEMENT
+from audit_organization import authored_refs, visible_results
+from content_pages import Explorer
 from rendering import record_component
 
 RESULT_TAG = re.compile(r'^[ \t]*Result:[ \t]*([^\n]*)', re.M)
@@ -24,6 +24,35 @@ ALGORITHM_TAG = re.compile(r'^\s*Algorithm:\s*([a-z0-9-]+)(?:\s*\([^)]*\))?\s*$'
 def tags(text):
     return {tag for match in RESULT_TAG.finditer(text or '')
             for tag in re.findall(r'[a-z0-9]+(?:-[a-z0-9]+)*', match[1].split('-/')[0])}
+
+
+class RenderedEvidence(HTMLParser):
+    """Read Lean code through markup and follow the statement links on a placement."""
+    def __init__(self, path):
+        super().__init__()
+        self.signatures = set()
+        self.statement_links = set()
+        self._pre = None
+        if path.is_file():
+            self.feed(path.read_text())
+            self.close()
+
+    def handle_starttag(self, tag, attrs):
+        if tag == 'pre':
+            self._pre = []
+        elif tag == 'a':
+            href = dict(attrs).get('href') or ''
+            if re.fullmatch(r'/explore/statements/[a-zA-Z0-9-]+/', href):
+                self.statement_links.add(href)
+
+    def handle_endtag(self, tag):
+        if tag == 'pre' and self._pre is not None:
+            self.signatures.add(''.join(self._pre))
+            self._pre = None
+
+    def handle_data(self, data):
+        if self._pre is not None:
+            self._pre.append(data)
 
 
 def audit_math(explorer, data, source, *, baseline=None, renames=None, published_baseline=None):
@@ -52,7 +81,8 @@ def audit_math(explorer, data, source, *, baseline=None, renames=None, published
             method_placements[page.meta['library_algorithm']].add(page.url)
         if page.kind == 'algorithm' and page.meta['id'] in tagged_methods:
             method_placements[page.meta['id']].add(page.url)
-        bound = {m[3] for m in STATEMENT.finditer(page.body) if m[2] == 'decl'}
+        bound = {key if kind == 'decl' else explorer.records['results'][key]['primary']
+                 for kind, key in authored_refs(explorer, page)}
         for method, members in tagged_methods.items():
             if bound.intersection(members):
                 method_placements[method].add(page.url)
@@ -79,18 +109,18 @@ def audit_math(explorer, data, source, *, baseline=None, renames=None, published
     missing_rendered_evidence = []
     if getattr(explorer, 'site', None):
         rendered = {}
+        def evidence(url):
+            if url not in rendered:
+                path = explorer.site / url.removeprefix('/explore/') / 'index.html'
+                rendered[url] = RenderedEvidence(path)
+            return rendered[url]
+
         for rid, urls in placements.items():
             primary = explorer.records['results'][rid]['primary']
             signature = explorer.records['declarations'][primary]['signature']
-            present = False
-            for url in urls:
-                if url not in rendered:
-                    path = explorer.site / url.removeprefix('/explore/') / 'index.html'
-                    rendered[url] = html.unescape(path.read_text()) if path.is_file() else ''
-                if signature and signature in rendered[url]:
-                    present = True
-                    break
-            if not present:
+            if not any(signature in evidence(url).signatures or
+                       any(signature in evidence(link).signatures for link in evidence(url).statement_links)
+                       for url in urls):
                 missing_rendered_evidence.append(rid)
     for label, values in [('unexported source modules', unexported), ('missing source files', missing_sources),
                           ('source hash mismatches', mismatches), ('unextracted Result tags', missing_tags),
@@ -131,11 +161,8 @@ def audit_math(explorer, data, source, *, baseline=None, renames=None, published
                          if tags(old[name].get('doc') or '') and old[name].get('signature') != declarations[name].get('signature')]
         bound_names = set()
         for page in explorer.pages.values():
-            for statement in STATEMENT.finditer(page.body):
-                if statement[2] == 'decl':
-                    bound_names.add(statement[3])
-                elif statement[2] == 'result':
-                    bound_names.add(explorer.records['results'][statement[3]]['primary'])
+            for kind, key in authored_refs(explorer, page):
+                bound_names.add(key if kind == 'decl' else explorer.records['results'][key]['primary'])
         changed_authored = [name for name in sorted(bound_names & old.keys() & declarations.keys())
                             if old[name].get('signature') != declarations[name].get('signature')]
         continuity = {'baseline_commit': baseline.get('commit') or baseline.get('base_commit'),

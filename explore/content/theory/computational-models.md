@@ -11,7 +11,7 @@ order: 16
 
 Keep access to data, arithmetic accuracy, storage representation, and resource charges distinct. Algorithm pages select coherent combinations of these choices.
 
-See [Arithmetic models](/explore/arithmetic-models/) for the four arithmetic choices in the CG pilot.
+The Explorer describes the arithmetic contracts alongside the conditions for checked execution, including index limits, resident payload, scratch and instruction budgets. [Arithmetic models and finite execution](/explore/arithmetic-models/)
 
 ## Subtopics
 

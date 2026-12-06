@@ -40,6 +40,34 @@ class MathCoverageTests(unittest.TestCase):
         self.page.body += '\n::: definition decl:N.method name="Component"\nA checked interface.\n:::'
         self.assertEqual(audit_math(self.explorer, self.data, self.source)['issues'], [])
 
+    def test_model_scoped_viewer_evidence_counts_as_placement_and_binding(self):
+        self.page.meta.pop('library_algorithm')
+        self.page.body = """::: implementation-theorem
+algorithm_sources: [decl:N.method]
+models:
+  exact:
+    sources: [result:bound]
+::: end-implementation-theorem"""
+        baseline = {'decls': [dict(d, signature='old') for d in self.data['decls']]}
+        result = audit_math(self.explorer, self.data, self.source, baseline=baseline)
+        self.assertEqual(result['issues'], [])
+        self.assertEqual(result['continuity']['authored_bindings_with_changed_signature'],
+                         ['N.bound', 'N.method'])
+
+    def test_linked_statement_must_render_the_extracted_signature(self):
+        self.explorer.site = self.source / 'site'
+        self.explorer.records['declarations']['N.bound']['signature'] = 'N.bound : a < b'
+        placement = self.explorer.site / 'algorithms/sample/index.html'
+        placement.parent.mkdir(parents=True)
+        detail = self.explorer.site / 'statements/bound/index.html'
+        detail.parent.mkdir(parents=True)
+        placement.write_text('<a href="/explore/statements/bound/">The bound</a>')
+        detail.write_text('<pre><code>N.bound : <a href="/definition">a</a> &lt; b</code></pre>')
+        self.assertEqual(audit_math(self.explorer, self.data, self.source)['issues'], [])
+        detail.write_text('<p>N.bound : a &lt; b</p><pre>N.bound : a ≤ b</pre>')
+        self.assertEqual(audit_math(self.explorer, self.data, self.source)['issues'],
+                         [{'check': 'missing rendered theorem evidence', 'items': ['bound']}])
+
     def test_disappearing_declaration_requires_a_resolved_rename(self):
         baseline = {'commit': 'b' * 40, 'decls': [{'name': 'N.old', 'doc': 'Result: bound', 'signature': 'N.old : True'}]}
         result = audit_math(self.explorer, self.data, self.source, baseline=baseline)

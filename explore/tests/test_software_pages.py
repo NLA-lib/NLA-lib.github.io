@@ -174,11 +174,13 @@ class SoftwarePageTests(unittest.TestCase):
             self.assertIn(target, detail)
             self.assertIn(path, family)
             self.assertNotIn('id="computation-model"', family)
-            self.assertIn('id="computation-model"', detail)
-            for section in ['Algorithm', 'Operations and storage', 'Model of arithmetic', 'Accuracy', 'Used by']:
-                self.assertIn(f'<h2>{section}</h2>', detail)
-            self.assertIn('data-cg-model="exact"', detail)
-            self.assertIn('data-cg-model="standard"', detail)
+            self.assertNotIn('id="computation-model"', detail)
+            self.assertIn('data-theorem-picker', detail)
+            for section in ['Algorithm', 'Guarantee', 'Costs', 'Lean statements and details']:
+                self.assertIn(f'<h4>{section}</h4>', detail)
+            self.assertIn('<h2>Used by</h2>', detail)
+            self.assertIn('data-theorem-model="exact"', detail)
+            self.assertIn('data-theorem-model="standard"', detail)
             if gid != 'trsm':
                 self.assertIn(software.theorem_url('NLAlib.Ops.Blas.seq_certifies_exact'), detail)
         dtrsm = software.routine('blas_top', 'dtrsm')
@@ -187,7 +189,7 @@ class SoftwarePageTests(unittest.TestCase):
         for name in ['NLAlib.Blas.Trsm.solveColumns_standard', 'NLAlib.Blas.Trsm.solveColumns_exact']:
             self.assertIn(software.theorem_url(name), tri)
             self.assertIn('theorem ' + name.split('.')[-1], software.pins[name]['signature'])
-        self.assertIn('α = 1', tri)
+        self.assertIn(r'\alpha=1', tri)
         self.assertNotIn('TrsmFactorSolve.lean', software.routine('blas_top', 'ctrsm'))
         self.assertEqual(software.group_members['blas_top'] & software.checked_ids, set())
 
@@ -203,15 +205,49 @@ class SoftwarePageTests(unittest.TestCase):
             self.assertIn('no proof record for this source variant', source)
             self.assertEqual(path in source, symbol == 'dgemm')
         detail = software.blas_implementation('gemm')
-        self.assertIn('α = −1 and β = 1', detail)
+        self.assertIn(r'\alpha=-1', detail)
+        self.assertIn(r'\beta=1', detail)
         self.assertIn('/SRC/dgetrf2.f#L239-L245', detail)
         for model, name in [('exact', 'NLAlib.Blas.Gemm.run_exact'),
                             ('standard', 'NLAlib.Blas.Gemm.run_roundoff')]:
-            panel = re.search(f'<section data-cg-model="{model}".*?</section>', detail, re.S)[0]
-            self.assertIn(software.theorem_url(name), panel)
+            self.assertRegex(detail, re.compile(f'data-theorem-model="{model}"(?:(?!data-theorem-model).)*?'
+                                                + re.escape(software.theorem_url(name)), re.S))
             self.assertIn('GemmBound.lean', software.pins[name]['source']['path'])
         caller = 'NLAlib.Fortran.Dgetrf2Panel.run_standard'
         self.assertIn(software.theorem_url(caller), detail.split('<h2>Used by</h2>')[1])
+        self.assertNotIn(software.theorem_url(caller), detail.split('<h2>Supporting statements</h2>')[0])
+
+    def test_model_and_program_evidence_stay_scoped(self):
+        software = copy.copy(self.software)
+        software.headlines = copy.deepcopy(self.software.headlines)
+        record = software.implementations['families']['gemm']
+        lane = software.headlines['gemm']['models']['exact']
+        for name in ['NLAlib.Blas.Gemm.run_roundoff', 'NLAlib.Fortran.Dgetrf2Panel.run_standard',
+                     'NLAlib.Ops.Blas.seq_certifies_exact']:
+            lane['sources'] = ['decl:' + name]
+            with self.assertRaisesRegex(ValueError, 'gemm/exact: unsupported source'):
+                software.blas_implementation('gemm')
+        software.headlines['dot']['models']['exact']['sources'] = ['decl:NLAlib.Ops.Blas.level1_accounts']
+        with self.assertRaisesRegex(ValueError, 'dot/exact: missing a primary theorem'):
+            software.blas_implementation('dot')
+        del software.headlines['gemm']
+        self.assertNotIn('theorem-viewer', software.headline('gemm', record))
+        self.assertNotIn('theorem-viewer', software.group('blas_top', 'gemmtr'))
+
+    def test_resource_sources_have_checked_pins_and_searchable_bookmarks(self):
+        software = self.software
+        for gid, suffixes in [('dot', ['seq_cost_dot', 'level1_accounts', 'sumSeq_accounts']),
+                              ('axpy', ['seq_cost_axpy', 'level1_accounts'])]:
+            detail = software.blas_implementation(gid)
+            for suffix in suffixes:
+                name = 'NLAlib.Ops.Blas.' + suffix
+                pin = software.resource_pins[name]
+                self.assertNotIn(name, software.statement_items)
+                self.assertIn(pin['source']['url'], detail)
+                self.assertIn('theorem ' + suffix, pin['signature'])
+                self.assertIn('id="lean-' + suffix + '"', detail)
+        self.assertEqual(len(software.statement_items), 24)
+        self.assertEqual(len(software.resource_pins), 4)
 
     def test_each_implementation_has_its_own_page_and_search_target(self):
         software = self.software
@@ -234,8 +270,9 @@ class SoftwarePageTests(unittest.TestCase):
             self.assertIn(path, software.group('lapack_top', gid))
             self.assertTrue(any(e['url'] == path and record['declaration'] in e['aliases'] for e in entries))
             detail = software.imported_implementation('lapack_top', gid, rid)
-            self.assertIn('class="cg-pseudocode"', detail)
-            self.assertEqual('id="computation-model"' in detail, symbol in {'DGETF2', 'DGETRS'})
+            self.assertIn('class="theorem-pseudocode"', detail)
+            self.assertEqual('data-theorem-picker' in detail, symbol in {'DGETF2', 'DGETRS'})
+            self.assertIn('Lean implementation', detail)
 
 if __name__ == '__main__':
     unittest.main()

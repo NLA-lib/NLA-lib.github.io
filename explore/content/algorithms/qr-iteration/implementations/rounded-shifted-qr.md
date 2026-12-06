@@ -7,6 +7,7 @@ title: Finite-precision Hessenberg shifted QR (BGS II)
 order: 2
 summary: Computes a Schur pair for a Hessenberg matrix with separated eigenvalues and bounded eigenvector conditioning. The randomized small-block solver can be supplied by BGS III.
 status: ready
+sections_collapsed: true
 library_algorithm: shifted-qr-rounded
 library_results: false
 arithmetic_models:
@@ -28,11 +29,71 @@ search_aliases:
 
 For an upper Hessenberg matrix with separated eigenvalues and bounded eigenvector conditioning, this implementation of BGS II computes a Schur pair in rounded arithmetic. Under the stated assumptions, with probability at least $1-\varphi$ it stores an exactly upper triangular factor whose diagonal gives the eigenvalues of a nearby matrix. The accumulated rotations supply the Schur vectors. The analysis follows Theorem 6.3 of *Global convergence of Hessenberg shifted QR II*.
 
-The choice below applies throughout the page. Supply a routine satisfying the small-block Schur contract, or use the [BGS III solver](/explore/algorithms/inverse-iteration/implementations/small-eig/). For a general dense input, start with [dense Schur](/explore/algorithms/qr-iteration/implementations/dense-schur/).
-
-{{ generated:arithmetic-model-selector }}
+Supply a routine satisfying the small-block Schur contract, or use the [BGS III solver](/explore/algorithms/inverse-iteration/implementations/small-eig/). For a general dense input, start with [dense Schur](/explore/algorithms/qr-iteration/implementations/dense-schur/).
 
 [Algorithm](#section-algorithm) · [Schur error bounds](#section-shape-of-the-guarantee) · [Precision](#section-model-of-arithmetic) · [Cost](#section-operations-and-storage)
+
+::: implementation-theorem
+id: rounded-deflation
+label: Main theorem
+title: Finite-precision Hessenberg shifted QR
+input: |-
+  Upper Hessenberg $H$ of order $N=n+1$, bounded eigenvector conditioning $B$, spectral separation $\Gamma$, norm bound $\Sigma$, parameters and accumulator $U_0$.
+output: |-
+  Matrix buffer, accumulator and failure flag. On success the matrix contains an exactly upper triangular factor.
+algorithm: |-
+  Scan the deflation worklist, solve terminal blocks, and apply regularized Ritz and exceptional shifts to larger blocks. Replay committed rotations on the couplings and accumulator.
+assumptions: |-
+  Supply the exact index and literal contracts, standard scalar rounding, the prescribed disk samples, admissible sizes, $0<\delta\le\Sigma$ and $0<\varphi\le1$. Precompute the parameter words.
+models:
+  any-small-block:
+    assumptions: |-
+      The supplied leaf meets the [small-block contract](?model=any-small-block#section-model-of-arithmetic), including backward, accumulator and failure tolerances. Require the QR and replay roundoff thresholds.
+    accuracy: |-
+      With probability at least $1-\varphi$ the flag is zero and $\widehat T=W^{\mathsf H}(H+E)W$ for unitary $W$ and $\|E\|_2\le\delta$. The [rotation bound](#section-shape-of-the-guarantee) controls $\|\widehat U-U_0 W\|_2$.
+    cost: |-
+      The worklist and iteration counts are capped. A generic leaf has its own costs; the concrete BGS III polynomial is specific to that program.
+    algorithm_sources:
+    - decl:NLAlib.ShiftedQR.roundedShQRSchurWith
+    sources:
+    - result:shifted-qr-rounded-schur-any-leaf
+    - decl:NLAlib.ShiftedQR.roundedShQRWith_measureReal_not_spectrum_le
+    storage:
+    - name: Five supplied buffers
+      count: $4N^2+n_p+2$ real words
+      details: |-
+        Matrix, accumulator, parameter words, threshold and flag. Nested workspace depends on the supplied leaf.
+  bgs-iii-program:
+    assumptions: |-
+      Use the fixed BGS III program, its independent Gaussian and uniform streams, and the full $u_{\rm ShQRSchur}$ threshold including replay. The counted certificate initializes the accumulator at the identity.
+    accuracy: |-
+      The Schur theorem gives the backward and accumulator bounds. On the counted run, the diagonal lists the spectrum of some $H+E$ with $\|E\|_2\le\delta$ with probability at least $1-\varphi$.
+    cost: |-
+      Work and span are bounded on every tape by $969381\,N^3(k+1)^4(n_p+1)(F+1)(T+1)^2$. This includes the concrete small-block solver and counts scalar and structural instructions.
+    algorithm_sources:
+    - decl:NLAlib.ShiftedQR.roundedShQRSchur
+    storage:
+    - name: Real words
+      count: $4N^2+n_p+2$ supplied
+      details: |-
+        Matrix, threshold, parameter words, accumulator and flag. Peak resident and scratch bounds are program manifests.
+    sources:
+    - decl:NLAlib.ShiftedQR.roundedShQRSchur_measureReal_not_schur_le
+    - decl:NLAlib.ShiftedQR.shqrSmallEigWork
+    - result:shifted-qr-rounded-small-eig-certificate-accuracy
+    finite_execution:
+      source: decl:NLAlib.Ops.RandomizedClaim.holds_finite
+      statement: |-
+        Fix the input and machine limits before sampling. The backend must pass index and word admission, have room for the certified resident payload and unit-cost instruction budget, and satisfy the claim's arithmetic and interpretation hypotheses. Its finite primitive contracts must hold on every tape of the specified law. With the counted BGS III leaf, the bounded run meets its resource and write limits and returns the spectrum of a matrix within $\delta$ of $H$ with probability at least $1-\varphi$. [Randomized claim](/explore/library/declarations/NLAlib.ShiftedQR.shqrSmallEigGinibreClaim/)
+operations:
+- name: Terminal blocks
+  count: One leaf call per terminal visit
+  guarantee: An active block within the cutoff is passed to the selected small-block routine.
+- name: Replay
+  count: Committed rotations
+  guarantee: |-
+    Replay updates the couplings and accumulator and is charged separately from shift trials.
+::: end-implementation-theorem
 
 ## Algorithm
 
@@ -96,6 +157,8 @@ $$R_{\mathrm{rot}}=2(n+1)\bigl(F(k+1+n_p)\,k(n+1)+2k(k+2)\bigr)+(n+1)R_L,$$
 where $R_L$ is the corresponding count of one call of the small-block solver. The guarantee is a backward error; a forward error for the eigenvalues needs a separate perturbation bound.
 
 ## Model of arithmetic
+
+{{ generated:arithmetic-model-selector }}
 
 Both models have the same machine: the standard model with unit roundoff $u$ and no overflow or underflow, exact natural literals up to $n+1$, exact index operations and comparisons. The disk sampler is exact: it reads a radius $R$ and two entries $(t_0,t_1)$ of a uniform stream and writes $R\sqrt{t_0}\,e^{2\pi i t_1}$. The interpretation is measurable and reads the tape only in the windows of its calls.
 

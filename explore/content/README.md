@@ -245,9 +245,11 @@ the build. Metadata associations never establish an execution or accuracy guaran
 
 ## Structured implementation theorems
 
-Use an `implementation-theorem` block for a result that gives readers the input,
-output, assumptions, accuracy and cost of a program together. An implementation
-page can contain several such blocks alongside the algorithm listing and other results.
+Lead each ready Ops implementation page with an `implementation-theorem` block before the first section heading. Set its label to `Main theorem`. Put the input, output, assumptions, accuracy, costs and Lean evidence for each offered model in that block, or in a separate block when the conclusion changes. Keep editable statements and supporting results under the headline.
+
+When a newer extraction adds a bounded-execution theorem, put its exact declaration in `finite_execution.source` and its hypotheses and conclusion in `finite_execution.statement` on the applicable model. Use a list of these entries when the same program has several finite guarantees. The Explorer displays each paragraph and its Lean evidence together when the selected extraction includes the theorem. Keep the ordinary `sources` list for the guarantees present in every supported extraction.
+
+Use the certificate for the actual program and model. An `ExecutionResult` can support both a reference guarantee and a finite-machine guarantee under its admission, primitive, index, instruction and payload hypotheses. If the source assumes a successful run or an accepted output check, state that premise. For storage, distinguish caller-owned input and output capacity from peak scratch. Quote typed byte counts only where the model specifies the formats.
 
 ```markdown
 ::: implementation-theorem

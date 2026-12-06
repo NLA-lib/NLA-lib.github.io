@@ -6,6 +6,7 @@ algorithm: spectral-subdivision
 title: Colbrook’s randomized complex Schur solver
 summary: A dense Ops program for general complex matrices, with cubic work at the requested tolerance and certified errors for accepted Schur factors.
 status: ready
+sections_collapsed: true
 library_algorithm: spectral-subdivision
 library_results: false
 result_ids:
@@ -24,13 +25,53 @@ search_aliases:
 - logarithmic precision Schur decomposition
 ---
 
-Given a complex matrix $A$ of order $n$, a tolerance $\delta$, and a requested failure budget $p$, the native solver attempts a Schur factorization $A\approx QTQ^*$. Whenever its checker accepts, $T$ is exactly upper triangular and both $\|A-QTQ^*\|_2$ and $\|Q^*Q-I\|_2$ are at most $\delta$.
+::: implementation-theorem
+id: checked-subdivision
+label: Main theorem
+title: Accepted native Schur factors and scheduled subdivision work
+input: |-
+  An $n\times n$ complex matrix $A$, rational tolerance $\delta$, requested failure budget $p$, scales and random tape.
+output: On acceptance, the stored basis $Q$ and upper triangular factor $T$.
+algorithm: |-
+  Perturb and split on a random grid, compress using sign projectors and full QR, and accumulate transformations. Decode the output and check both squared Frobenius errors against the original input.
+algorithm_sources:
+- decl:NLAlib.SpectralSubdivision.schurProgram
+models:
+  dense-ops:
+    assumptions: |-
+      The accuracy assertion requires that the exact rational decoder and checker accept the run. The scheduling bound uses $n\ge1$, $0<\delta,p<1/2$ and dense primitive work at most $\kappa(1+k^3)$ for $\kappa\ge1$.
+    accuracy: |-
+      Acceptance implies an exactly upper triangular $T$, $\|A-QTQ^*\|_2\le\delta$, and $\|Q^*Q-I\|_2\le\delta$. The requested failure budget enters the schedule. A lower bound on the probability that the native checker accepts remains open.
+    cost: |-
+      For $B=1+\lceil\log_2 n\rceil+\lceil\log_2(1/\delta)\rceil+\lceil\log_2(1/p)\rceil$, a returned subdivision run (including fallback) costs at most $6906603958\,\kappa n^3B^2$. This bounds the subdivision stage; the final check is separate.
+    storage:
+    - name: Scalar cells
+      count: $6n^2+3$ supplied
+      details: |-
+        Five input, output, scale and status buffers. Temporaries and kernel workspace are additional.
+    sources:
+    - result:spectral-subdivision-checked-output
+    - result:spectral-subdivision-scheduled-work
+    - result:spectral-subdivision-cubic-work
+    finite_execution:
+      source: decl:NLAlib.SpectralSubdivision.checkedRunBounded_sound
+      statement: |-
+        If the bounded program returns and the rational checker accepts its output, $T$ is upper triangular and both spectral-norm errors are at most $\delta$. On that same execution the initial payload plus peak scratch fits the byte limit, and the execution log fits the instruction limit. The unit-cost source work on that run is at most the program's operation count. The independent rational checker runs outside these limits.
+operations:
+- name: Block scheduling
+  count: $O(n^2)$ per level
+  guarantee: Select the active blocks in decreasing size.
+- name: Cubic kernel sizes
+  count: $\sum_j\lfloor n/j\rfloor^3\le2n^3$ per level
+  guarantee: |-
+    Inner sign iterations also contribute their scheduled cap. The final posterior check has a separate cost.
+::: end-implementation-theorem
+
+## Worked example and scaling
 
 **Work.** NLAlib proves $O\!\left(n^3\log^2(n/(\delta p))\right)$ work for the native subdivision program with classical multiplication and QR. The bound includes runs that return the failure flag. The exact output check runs afterward. [Native work theorem](#theorem-spectral-subdivision-scheduled-work) · [Native accuracy theorem](#theorem-spectral-subdivision-checked-output)
 
 **Example.** For $n=1000$, $\delta=2^{-15}$ and $p=0.01$, the selector gives 276 levels and 174 Newton steps per cut. At those caps the proved ceiling is **$1.451\times10^{16}\,\kappa$** work units, where $\kappa(1+k^3)$ bounds one dense kernel at order $k$. Both errors of an accepted output are at most $2^{-15}\approx3.052\times10^{-5}$. Proving that a stated precision gives the native solver 99% success remains open.
-
-[Algorithm](#section-algorithm) · [Accuracy](#section-accuracy) · [Work and storage](#section-operations-and-storage)
 
 ## Algorithm
 

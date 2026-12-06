@@ -153,6 +153,7 @@
 .theorem-accuracy li + li { margin-top: .3rem; }
 .theorem-field-body > :first-child, [data-theorem-model] > :first-child { margin-top: 0; }
 .theorem-field-body > :last-child, [data-theorem-model] > :last-child { margin-bottom: 0; }
+.theorem-field-body .math { overflow-wrap: anywhere; }
 .theorem-field-body .math.display { display: block; overflow-x: auto; }
 .theorem-table { overflow-x: auto; }
 .theorem-table table { width: 100%; border-collapse: collapse; font-size: .95rem; }

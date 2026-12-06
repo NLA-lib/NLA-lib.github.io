@@ -1,0 +1,233 @@
+# Sections are shared only when they describe the same program in both models.
+dot:
+  id: dot-products-and-sum
+  label: Main guarantees
+  title: Real dot product by products followed by summation
+  input:
+    - {name: '$\mathbf{x},\mathbf{y}$', type: Two initialized contiguous vectors of length $n$}
+  output: One scalar word with decoded real value $d$.
+  cost: These scalar-operation counts are the budget of the linked sequential summation profile. A caller supplying a different sum supplies its own cost model.
+  operations:
+    - {name: Multiply, count: '$n$', guarantee: Forms one machine product for each pair of input words.}
+    - {name: Add, count: '$\max(n-1,0)$', guarantee: Accumulates the remaining products in sequential order.}
+    - {name: Zero literal, count: '1', guarantee: 'The profile charges one literal at every length, including zero.'}
+    - {name: Copy, count: '$1$ if $n>0$, otherwise $0$', guarantee: Seeds a nonempty sum from its first product.}
+  memory:
+    - {buffer: Inputs, access: Read, type: Vector views, capacity: '$n$ words each'}
+    - {buffer: Result, access: Write, type: Scalar cell, capacity: '1 word'}
+    - {buffer: Products, access: Scratch, type: Temporary vector, capacity: '$n$ words'}
+  memory_notes: The sequential profile charges $n$ scratch cells using the routine’s abstract unit-size allocation. At return only the scalar output is overwritten. The callable contract puts that output in a buffer distinct from both inputs.
+  models:
+    exact:
+      assumptions: The sequential BLAS profile is linked over exact decoded real arithmetic. The length is admitted, both input blocks are readable, and the separate output cell is writable.
+      accuracy: |
+        The returned word decodes to the exact inner product, including zero for an empty input.
+
+        $$d=\sum_{i=1}^{n}x_i y_i.$$
+      sources:
+        - decl:NLAlib.Ops.Blas.seq_certifies_exact
+        - decl:NLAlib.Ops.dotSum_wp_seq
+        - decl:NLAlib.Ops.Blas.seq_cost_dot
+        - decl:NLAlib.Ops.Blas.level1_accounts
+        - decl:NLAlib.Ops.Blas.sumSeq_accounts
+    standard:
+      assumptions: The scalar instructions realize a standard-model machine with $u\ge0$. The sum operation at each admitted length has nonnegative error coefficient $e_n$. The inputs are readable and the callable output is separate and writable.
+      accuracy: |
+        For the decoded input entries and output, let $H=\sum_{i=1}^{n}|x_i y_i|$. Then
+
+        $$\left|d-\sum_{i=1}^{n}x_i y_i\right|\le[(1+u)(1+e_n)-1]H.$$
+
+        Sequential summation gives coefficient $(1+u)^n-1$ for $n\ge1$. The empty input returns decoded zero.
+      sources:
+        - decl:NLAlib.Ops.dotSumRoutine_meets
+        - decl:NLAlib.Ops.dotSum_satisfies
+        - decl:NLAlib.Ops.Blas.seq_certifies
+        - decl:NLAlib.Ops.Blas.seq_cost_dot
+        - decl:NLAlib.Ops.Blas.level1_accounts
+        - decl:NLAlib.Ops.Blas.sumSeq_accounts
+
+axpy:
+  id: axpy-scalar-update
+  label: Main guarantees
+  title: In-place scaled vector addition
+  input: An initialized scalar $\alpha$ and initialized contiguous vectors $\mathbf{x},\mathbf{y}$ of an admitted length $n$. The output is the last input, with the scalar and first vector in other buffers.
+  output: The overwritten vector with decoded entries $z_i$.
+  cost: The sequential BLAS profile counts the two scalar instructions performed at each updated entry.
+  operations:
+    - {name: Multiply, count: '$n$', guarantee: Forms the product of the scalar and the original input word.}
+    - {name: Add, count: '$n$', guarantee: Adds the product to the original destination word.}
+  memory:
+    - {buffer: '$\alpha,\mathbf{x}$', access: Read, type: Scalar and contiguous vector, capacity: '1 and $n$ words'}
+    - {buffer: '$\mathbf{y}$', access: Update in place, type: Contiguous vector, capacity: '$n$ words'}
+    - {buffer: Product, access: Scratch, type: Temporary scalar, capacity: '1 word'}
+  memory_notes: The profile charges one scratch cell using the routine’s abstract unit-size allocation. The loop restores its temporary storage and frames the caller’s cells outside the output vector.
+  models:
+    exact:
+      assumptions: The linked sequential BLAS profile realizes exact decoded scalar operations on these live input and output blocks.
+      accuracy: |
+        Every updated word equals the mathematical update after decoding.
+
+        $$z_i=y_i+\alpha x_i,\qquad 1\le i\le n.$$
+      sources:
+        - decl:NLAlib.Ops.Blas.seq_certifies_exact
+        - decl:NLAlib.Ops.axpyLoopRoutine_meets_exact
+        - decl:NLAlib.Ops.Blas.seq_cost_axpy
+        - decl:NLAlib.Ops.Blas.level1_accounts
+    standard:
+      assumptions: The scalar instructions implement a standard-model machine with $u\ge0$. The updated block has room for every output word.
+      accuracy: |
+        For each entry of the physical output, with $y_i$ its original decoded value,
+
+        $$|z_i-(y_i+\alpha x_i)|\le[(1+u)^2-1](|y_i|+|\alpha x_i|).$$
+      sources:
+        - decl:NLAlib.Ops.axpyLoopRoutine_meets
+        - decl:NLAlib.Ops.axpyLoop_satisfies
+        - decl:NLAlib.Ops.Blas.seq_certifies
+        - decl:NLAlib.Ops.Blas.seq_cost_axpy
+        - decl:NLAlib.Ops.Blas.level1_accounts
+
+gemm:
+  id: gemm-subtract-product
+  label: Main guarantees
+  title: Untransposed Schur update with $\alpha=-1$ and $\beta=1$
+  input: Decoded matrices $\mathbf{A}\in\mathbb{R}^{m\times k}$, $\mathbf{B}\in\mathbb{R}^{k\times n}$ and $\mathbf{C}\in\mathbb{R}^{m\times n}$ at their supplied column-major offsets and strides. The destination must be readable. For a nonempty call all three buffers are live, the factors are readable and the destination leading dimension is at least $m$.
+  output: The destination words, decoded as $\widehat{\mathbf{C}}$. Any zero dimension returns the original memory before reading the factors.
+  cost: The nonempty path packs its inputs, computes their scalar product matrix and subtracts it from the destination. The execution theorems give the stored result and its error.
+  memory_notes: The factors and destination may share storage or overlap. The computation uses their values at entry. Only the active destination cells may change. Padding and tape position are preserved.
+  models:
+    exact:
+      assumptions: The evaluator realizes its scalar machine. On a nonempty call the initial zero decodes to zero and the multiplications, additions and final subtractions used by the kernel are exact after decoding.
+      accuracy: |
+        The physical call terminates and the returned destination satisfies
+
+        $$\widehat{\mathbf{C}}=\mathbf{C}-\mathbf{A}\mathbf{B}.$$
+      sources: [decl:NLAlib.Blas.Gemm.run_exact]
+    standard:
+      assumptions: The evaluator realizes its scalar machine. Take $u\ge0$. For a nonempty call require a correctly decoded initial zero and the relative error bound on each multiplication, addition and final subtraction actually executed.
+      accuracy: |
+        Let $\mathbf{E}=\widehat{\mathbf{C}}-(\mathbf{C}-\mathbf{A}\mathbf{B})$ and $\eta_k=(1+u)^{2k+1}-1$. Then, entrywise,
+
+        $$|\mathbf{E}|\le u|\mathbf{C}|+\eta_k|\mathbf{A}|\,|\mathbf{B}|.$$
+      sources: [decl:NLAlib.Blas.Gemm.run_roundoff]
+
+trsm:
+  id: trsm-scalar-substitution
+  label: Main guarantees
+  title: Left triangular substitution with $\alpha=1$
+  input: A rational triangular factor of order $n$ and $r$ right-hand sides in column-major views, each with leading dimension at least $n$. The effective matrix $\mathbf{T}$ is unit lower or non-unit upper, directly or transposed.
+  output: The right-hand side overwritten by the computed columns of $\mathbf{X}$.
+  cost: Each substitution row subtracts products for preceding solved entries and divides only for a non-unit diagonal. The execution theorem specifies the returned memory for this traversal.
+  memory_notes: Every RHS word is represented. When $r>0$, the stored coefficient triangle is readable and every non-unit pivot is nonzero. The implicit unit diagonal needs no stored word. Coefficient reads and active RHS writes are disjoint. Only the active RHS entries change.
+  models:
+    exact:
+      assumptions: Stored words decode back to their rational values. The scalar machine computes exact multiplication, subtraction and division.
+      accuracy: |
+        For every column of the returned matrix,
+
+        $$\mathbf{T}\mathbf{X}=\mathbf{B}.$$
+      sources: [decl:NLAlib.Blas.Trsm.solveColumns_exact, decl:NLAlib.Blas.Trsm.solveColumns_run]
+    standard:
+      assumptions: Stored words decode back to their rational values. With $0\le u<1$, each executed product, subtraction and optional division satisfies its relative error bound on the actual operands.
+      accuracy: |
+        Set $\eta_n=(1-u)^{-n}-1$. Each RHS $\mathbf{b}_j$ and its computed solution $\mathbf{x}_j$ satisfy the componentwise residual bound
+
+        $$|\mathbf{b}_j-\mathbf{T}\mathbf{x}_j|\le\eta_n|\mathbf{T}|\,|\mathbf{x}_j|.$$
+      sources: [decl:NLAlib.Blas.Trsm.solveColumns_standard, decl:NLAlib.Blas.Trsm.solveColumns_run]
+
+DGETF2:
+  id: getf2-pivoted-factorization
+  label: Main guarantees
+  title: Unblocked LU with partial pivoting
+  input: A physically valid column-major rational matrix and pivot-log storage at their caller-supplied offsets. Updating BLAS calls satisfy their individual contracts and the pivot query chooses the first absolute maximum in the active column.
+  cost: LU uses a pivot search, row exchange, multiplier formation and a rank-one update at each applicable stage. The execution proofs follow the source branches for a zero pivot and the safe-minimum test.
+  models:
+    exact:
+      output: The packed matrix after the first iteration, its one-based pivot and the resulting status.
+      assumptions: Start after argument validation and the safe-minimum query on a nonempty rectangular matrix with initial `INFO = 0`. The updating BLAS calls use their exact rational contracts.
+      accuracy: |
+        **First iteration in exact arithmetic.** Let $\mathbf{C}$ be the input with the first row exchanged with the first maximizing pivot row. If $c_{11}\ne0$, the top row is preserved, the multipliers are $\ell_{i1}=c_{i1}/c_{11}$, and the trailing entries are
+
+        $$a'_{ij}=c_{ij}-\ell_{i1}c_{1j}\qquad(i,j>1).$$
+
+        The returned status is zero. If the first pivot is zero, the matrix is unchanged and `INFO = 1`.
+      memory_notes: The first iteration updates the active matrix, the first pivot entry and `INFO`. Physical padding is preserved.
+      sources: [decl:NLAlib.Fortran.Lu.first_iteration_of_blas]
+    standard:
+      output: The entire returned packed factorization, chronological pivot log and `INFO`. The status identifies the first zero computed pivot, or is zero if there is none.
+      assumptions: Let $s=\min(m,n)$ and $u\ge0$. The layout and loop indices fit the signed integer model, the safe-minimum query returns its specified positive value, and the executed LU operations satisfy their relative rounding bounds. Empty, rectangular and singular inputs are included.
+      accuracy: |
+        **Entire returned factorization in the standard model.** Let $\mathbf{Q}$ apply the recorded row swaps and decode $\mathbf{L},\mathbf{U}$ from the returned array. The checked componentwise bound is
+
+        $$|\mathbf{Q}\mathbf{A}-\mathbf{L}\mathbf{U}|\le\mathbf{E}_s.$$
+
+        Starting from $\mathbf{E}_0=0$, each stage permutes the previous allowance by that stage’s actual row exchange and adds its local scaling and update allowances. The full theorem also gives the explicit bound in terms of maximum active-entry growth.
+      memory_notes: The result specifies every active packed-matrix and pivot-log address, the final status and the caller frame, including padding and tape position.
+      sources: [decl:NLAlib.Fortran.Lu.RoundedRun.dgetf2_backward_error]
+
+DGETRS:
+  id: getrs-factor-and-solve
+  label: Main guarantees
+  title: Solve with the returned LU factors and pivots
+  input: A successful square DGETF2 factorization of $\mathbf{A}$, its physical pivot log, and $r$ right-hand sides $\mathbf{B}$. The transpose flag selects $\mathbf{A}$ or, for either real transpose flag, $\mathbf{A}^{\mathsf{T}}$.
+  output: The matrix $\mathbf{X}$ decoded from the overwritten right-hand sides.
+  cost: For nonempty dimensions the generated solve runs the row-swap helper and two triangular solve calls. The normal and transposed modes use these calls in different orders.
+  memory_notes: The successful composition passes the returned factor and pivot buffers through to DGETRS. Only the active RHS is overwritten in its array, and its padding is preserved. Both return statuses are zero.
+  models:
+    exact:
+      assumptions: A successful composed output certificate holds with factorization roundoff zero and both triangular error allowances zero.
+      accuracy: |
+        **Consequence for a zero-error output.** Each column of the stored result solves the original system. With $\mathbf{A}_{\rm op}$ determined by the flag,
+
+        $$\mathbf{A}_{\rm op}\mathbf{X}=\mathbf{B}.$$
+      sources: [decl:NLAlib.Fortran.Lu.Solve.SolveOutput.exact_solution]
+    standard:
+      assumptions: The physical call has initialized RHS data, a valid flag, integer range on nonempty calls, and a valid LU factorization with `INFO = 0`. DTRSM must meet its call and residual contracts in the two triangular solves on the inputs they actually receive.
+      accuracy: |
+        **Residual of the generated factor-and-solve driver.** Let $\mathbf{E}$ bound $|\mathbf{Q}\mathbf{A}-\mathbf{L}\mathbf{U}|$. Let $\mathbf{Y},\mathbf{Z}$ be the first and second computed triangular solutions. For effective factors $\mathbf{F},\mathbf{G}$ and their respective allowances $\eta_1,\eta_2$, set
+
+        $$\begin{aligned} \mathbf{D}&=\mathbf{H}|\mathbf{Z}|+\eta_1|\mathbf{F}|\,|\mathbf{Y}|\\ &\quad+|\mathbf{F}|(\eta_2|\mathbf{G}|\,|\mathbf{Z}|).\end{aligned}$$
+
+        For the normal solve, use the LU allowance $\mathbf{H}=\mathbf{E}$, followed by factors $\mathbf{F}=\mathbf{L}$ and $\mathbf{G}=\mathbf{U}$. The stored solution is $\mathbf{X}=\mathbf{Z}$. Its entrywise residual satisfies
+
+        $$|\mathbf{B}-\mathbf{A}\mathbf{X}|\le\mathbf{Q}^{\mathsf{T}}\mathbf{D}.$$
+
+        For a transpose solve, transpose the LU allowance. Use the transposed upper factor first and the transposed lower factor second. Undo the row permutation on the final triangular result to obtain the stored solution. Then
+
+        $$\begin{aligned}
+        \mathbf{X}&=\mathbf{Q}^{\mathsf{T}}\mathbf{Z},\\
+        |\mathbf{B}-\mathbf{A}^{\mathsf{T}}\mathbf{X}|&\le\mathbf{D}.
+        \end{aligned}$$
+      sources: [decl:NLAlib.Fortran.Lu.Solve.linked_solve_residual]
+
+DLASWP:
+  id: laswp-row-exchanges
+  label: Main guarantees
+  title: Row exchanges in pivot-log order
+  models:
+    storage:
+      input: A column-major $m$-by-$n$ matrix, a valid nonempty pivot-row interval and a signed pivot increment. For nonzero increment the one-based pivot words at the required strided addresses must be valid.
+      output: The updated matrix in its original caller buffer.
+      assumptions: The active matrix is initialized, the view and leading dimension are valid, and the strided addresses and loop counters fit the integer model. The separate zero-increment theorem permits any contents in the pivot vector.
+      accuracy: |
+        If $\pi(i)$ is the original row that ends at position $i$, every active column satisfies
+
+        $$a'_{ij}=a_{\pi(i),j}.$$
+
+        Positive increments apply the row pairs in ascending order and negative increments reverse their order. A zero increment returns the entire input memory unchanged.
+      cost: The nonzero branches traverse the selected row pairs over the active columns. The zero-increment branch returns immediately.
+      memory_notes: The matrix is updated in place. The pivot words, padding, scalar arguments and tape position are preserved.
+      sources: [decl:NLAlib.Fortran.RowSwaps.dlaswp_run, decl:NLAlib.Fortran.RowSwaps.dlaswp_zero_image]
+
+DTRTRS:
+  id: trtrs-first-zero
+  label: Main guarantee
+  title: Singular exit at the first zero diagonal
+  models:
+    storage:
+      input: A triangular array of order $n$, a non-unit diagonal flag, and a represented diagonal prefix through one-based index $k$. The number of right-hand sides may be zero.
+      output: The caller’s original memory with `INFO` set to $k$.
+      assumptions: The triangle and real transpose flags are valid, $n$ fits the signed integer model, and the leading dimensions are at least $n$. Require $1\le k\le n$, all preceding diagonal entries nonzero, and $a_{kk}=0$.
+      accuracy: The entire generated routine returns on the singular branch with the first zero diagonal index in `INFO`. The RHS needs no initialization on this branch.
+      cost: The routine examines the diagonal prefix through $k$ and returns before the triangular BLAS solve.
+      memory_notes: Only the status word is updated. The triangular array, the RHS and all other caller words retain their original values.
+      sources: [decl:NLAlib.Fortran.dtrtrs_singular]

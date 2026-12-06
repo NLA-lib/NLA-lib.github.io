@@ -268,17 +268,46 @@ models:
     storage:
     - name: Abstract cell
       count: $O(n^2+nk+S(n,k))$
-      details: $S(n,k)$ is the static scratch bound of the stored scalar program, covering live temporary allocations and primitive and query workspace.
+      details: $S(n,k)=\operatorname{staticPeak}(R,P_{\mathrm{scalar}})(n,k)$, where $R$ is the scalar resource model and $P_{\mathrm{scalar}}$ is the actual stored scalar program. The initial modeled words comprise $n^2$ matrix entries, $n$ starting-vector entries, $(k+1)n$ basis entries and $2k+2$ packed coefficient entries. Scratch covers live temporary allocations and primitive and query workspace.
       parts:
-      - {name: Peak memory, count: '$\leq n^2+(k+2)n+2k+2+S(n,k)$'}
-      - {name: Supplied storage, count: '$n^2+(k+2)n+2k+2$'}
+      - {name: Peak modeled words, count: '$\leq n^2+(k+2)n+2k+2+S(n,k)$'}
+      - {name: Initial modeled words, count: '$n^2+(k+2)n+2k+2$'}
       - {name: Scratch, count: '$\leq S(n,k)$'}
     sources:
     - decl:NLAlib.Krylov.Lanczos.Rounded.Stored.Certification.scalarSpecification
     - decl:NLAlib.Krylov.Lanczos.Rounded.Stored.Certification.scalarCountedAlgorithm
+    - decl:NLAlib.Krylov.Lanczos.Rounded.Stored.Certification.scalarAlgorithm
+    - decl:NLAlib.Krylov.Lanczos.Rounded.Stored.Certification.algorithm_checked
     - decl:NLAlib.Ops.StoredDense.apply
     - decl:NLAlib.Ops.ScalarProducts.sum
     - result:lanczos-scalar-rounded-operation-count-ritz-residual
+    finite_execution:
+    - source: decl:NLAlib.Krylov.Lanczos.Rounded.Stored.Certification.scalarProgram_work_le_and_ritzResidual
+      statement: |
+        For a finite backend satisfying the scalar primitive contracts, suppose its index and address admission check succeeds and its payload and source-instruction budgets cover the certified bounds. Then the checked executor succeeds, and the same Ritz residual guarantee above holds on the state it actually returns, under the same numerical hypotheses.
+
+        Peak modeled payload is at most $n^2+(k+2)n+2k+2+S$, where $S$ is the scalar program's static peak scratch. Work satisfies the displayed instruction polynomial; admission separately checks that the full source-instruction manifest fits the machine's instruction budget. Admission includes word legality and the selected finite index width; no successful-run premise is assumed.
+    - source: decl:NLAlib.Krylov.Lanczos.Rounded.Stored.Certification.scalarProgram_ritzValues
+      statement: |
+        **Ritz values and matrix-function approximation.** Under the stored scalar model's assumptions above, additionally require $k>0$, $\mathbf b\ne\mathbf0$ and $k\varepsilon\le1/100$. The returned words contain a positive active prefix of length $1\le q\le k$; if $q<k$, its last computed coupling $\beta_q$ is zero. Let $\mathbf Q_q$, $\mathbf T_q$ and $s$ be its stored basis, tridiagonal matrix and computed input norm, and put $r_q=400q^3\varepsilon\|\mathbf A\|_2$.
+
+        For each unit eigenvector $\mathbf y$ of $\mathbf T_q$ with eigenvalue $\theta$, some eigenvalue $\lambda_j(\mathbf A)$ satisfies
+
+        $$|\theta-\lambda_j(\mathbf A)|\le\beta_q|y_q|+r_q.$$
+
+        Every Ritz value lies in $[\lambda_{\min}(\mathbf A)-r_q,\lambda_{\max}(\mathbf A)+r_q]$, and Paige's bound holds for the same stored vectors:
+
+        $$\bigl|\langle\mathbf Q_q\mathbf y,\beta_q\mathbf q_{q+1}\rangle\bigr|\,|y_q|\le30q^2\varepsilon\|\mathbf A\|_2.$$
+
+        No orthogonality of the stored basis is assumed. There is also a matrix-function conclusion with explicit approximation hypotheses. Suppose $a<a'$, $\sigma(\mathbf A)\subseteq[a,a']$, $\rho\ge r_q$, and a polynomial $p$ of degree below $q$ approximates $f$ uniformly within $\delta$ on $[a-\rho,a'+\rho]$. Suppose $B\ge0$ bounds $|f|$ on that interval, and choose $\eta\le1$ satisfying
+
+        $$\frac{4q^2\sqrt{q+1}}{a'-a+2\rho}\,r_q+\sqrt q\,\varepsilon\le\eta.$$
+
+        Then the mathematical expression formed from those stored factors satisfies
+
+        $$\|f(\mathbf A)\mathbf b-s\mathbf Q_q f(\mathbf T_q)\mathbf e_1\|_2\le\bigl(3\varepsilon B+2(4q\delta+\eta B)\bigr)\|\mathbf b\|_2.$$
+
+        The small matrix function and final products in this expression are evaluated exactly; this theorem does not certify a program that computes them in rounded arithmetic. The same instruction and modeled-payload bounds apply. For a finite backend, additionally require the primitive contracts, legal words, successful index/address admission and sufficient payload and source-instruction budgets; these conclusions then concern the factors in the state returned by the checked executor.
 ::: end-implementation-theorem
 
 ## Operations and Storage

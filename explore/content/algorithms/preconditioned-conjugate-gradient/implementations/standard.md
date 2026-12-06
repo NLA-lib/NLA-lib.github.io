@@ -18,6 +18,85 @@ search_aliases:
 - preconditioned CG
 ---
 
+::: implementation-theorem
+id: pcg-output
+label: Main theorem
+title: Exact preconditioned CG
+input:
+- name: $\mathbf A,\mathbf C$
+  type: Real symmetric positive-definite system and inverse-preconditioner oracles
+- name: $\mathbf b,\mathbf x_0$
+  type: Right-hand side and starting guess in $\mathbb R^n$
+- name: $k$
+  type: Nonnegative iteration horizon
+output: The iterate $\widehat{\mathbf x}$, residual $\widehat{\mathbf r}$, preconditioned residual $\widehat{\mathbf
+  z}$ and direction $\widehat{\mathbf p}$.
+algorithm: |-
+  1. $\mathbf r\gets\operatorname{copy}(\mathbf b)$.
+  2. $\mathbf q\gets\operatorname{matvec}(\mathbf A,\mathbf x_0)$.
+  3. $\mathbf r\gets\operatorname{axpy}(-1,\mathbf q,\mathbf r)$.
+  4. $\mathbf z\gets\operatorname{matvec}(\mathbf C,\mathbf r)$.
+  5. $\mathbf p\gets\operatorname{copy}(\mathbf z)$.
+  6. For $j=1,\ldots,k$:
+     1. $\rho\gets\operatorname{dot}(\mathbf r,\mathbf z)$.
+     2. $\mathbf q\gets\operatorname{matvec}(\mathbf A,\mathbf p)$.
+     3. $s\gets\operatorname{dot}(\mathbf p,\mathbf q)$.
+     4. $\alpha\gets\rho/s$.
+     5. $\mathbf x\gets\operatorname{axpy}(\alpha,\mathbf p,\mathbf x)$.
+     6. $t\gets-\alpha$.
+     7. $\mathbf r\gets\operatorname{axpy}(t,\mathbf q,\mathbf r)$.
+     8. $\mathbf z\gets\operatorname{matvec}(\mathbf C,\mathbf r)$.
+     9. $s\gets\operatorname{dot}(\mathbf r,\mathbf z)$.
+     10. $\beta\gets s/\rho$.
+     11. $\mathbf v\gets\operatorname{copy}(\mathbf z)$.
+     12. $\mathbf v\gets\operatorname{axpy}(\beta,\mathbf p,\mathbf v)$.
+     13. $\mathbf p\gets\operatorname{copy}(\mathbf v)$.
+algorithm_sources:
+- decl:NLAlib.Krylov.CG.HSPCG.solve
+- decl:NLAlib.Krylov.CG.HSPCG.step
+assumptions: Assume exact arithmetic, exact vector operations and both exact operator actions. Supply separated
+  live buffers with room for all outputs. Require $k\le\dim\mathcal K(\mathbf C\mathbf A,\mathbf C(\mathbf b-\mathbf
+  A\mathbf x_0))$. This is a fixed-horizon routine, so the grade condition prevents a later division after convergence.
+accuracy: The run succeeds and stores the exact PCG state at horizon $k$, in particular $$\widehat{\mathbf x}=\mathsf{pcg}(\mathbf
+  A,\mathbf C,\mathbf b,\mathbf x_0,k).$$ The inverse preconditioner is supplied, not constructed by the routine.
+cost: Counts include initialization. The full instruction manifest additionally charges structural instructions
+  at the declared weights.
+operations:
+- name: System matrix–vector product
+  count: $\leq k+1$
+  guarantee: Returns $\mathbf A\mathbf v$ exactly.
+- name: Inverse-preconditioner product
+  count: $\leq k+1$
+  guarantee: Returns $\mathbf C\mathbf v$ exactly, with its own work and workspace charge.
+- name: Dot product
+  count: $\leq 3k$
+  guarantee: Returns an exact length-$n$ inner product.
+- name: Scaled vector addition
+  count: $\leq 3k+1$
+  guarantee: Updates the destination by the exact scaled source.
+- name: Vector copy
+  count: $\leq 2k+2$
+  guarantee: Copies words exactly.
+- name: Scalar arithmetic
+  count: $O(k+1)$
+  guarantee: Exact scalar division, negation and the minus-one literal.
+storage:
+- name: Abstract cell
+  count: $5n+S$
+  details: The five supplied vectors are the right-hand side and four state vectors. $P$ is this closed solver.
+    The bound includes scoped allocation and declared primitive/query workspace. Both operators account for backing
+    storage separately.
+  parts:
+  - name: Supplied storage
+    count: $5n$
+  - name: Scratch
+    count: $S=\operatorname{staticPeak}(R,P)$
+sources:
+- decl:NLAlib.Krylov.CG.HSPCG.runs_solve
+- decl:NLAlib.Krylov.CG.HSPCG.staticCost_solve
+- decl:NLAlib.Krylov.CG.HSPCG.staticPeak_solve_le
+::: end-implementation-theorem
+
 ## Mathematical method
 
 {{ generated:mathematical-method }}

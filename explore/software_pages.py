@@ -9,10 +9,14 @@ import shlex
 import shutil
 from urllib.parse import quote
 
-from cg_presentation import arithmetic_model_picker, pseudocode_html
+import yaml
+
+from cg_presentation import pseudocode_html
+from content_pages import Page, markdown
 from library import write_redirect
 from models import model_title
 from statement_sources import STATEMENT
+import theorem_viewer
 
 BASE = '/explore/'
 DATA = Path(__file__).with_name('software_data')
@@ -106,6 +110,7 @@ class SoftwareCatalog:
     def bind_statements(self, shared, render):
         """Join checked declarations to the same editable statements used by algorithm pages."""
         self.pins = {}
+        self.resource_pins = {}
         self.statement_items = {}
         self.statement_titles = {}
         self.statement_contexts = defaultdict(dict)
@@ -114,7 +119,7 @@ class SoftwareCatalog:
         audited = {(revision, name) for revision, entries in axioms.items() for name in entries}
         registered = set()
 
-        def register(name, source, revision, path, page_title):
+        def register(name, source, revision, path, page_title, *, resource=False):
             dependencies = axioms.get(revision, {}).get(name)
             if dependencies is None or set(dependencies) - {'propext', 'Classical.choice', 'Quot.sound'}:
                 raise ValueError(f'Missing or untrusted Lean axiom audit for {name} at {revision}')
@@ -123,9 +128,11 @@ class SoftwareCatalog:
                                signature=source['signature'], results=[], axioms=dependencies,
                                source=dict(path=source['file'], line=source['line'], sha256=source['file_sha256'],
                                            revision=revision, url=self.source_url(source, revision)))
-            if self.pins.setdefault(name, declaration) != declaration:
+            registry, other = (self.resource_pins, self.pins) if resource else (self.pins, self.resource_pins)
+            if other.get(name, declaration) != declaration or registry.setdefault(name, declaration) != declaration:
                 raise ValueError(f'Conflicting pinned declarations for {name}')
-            self.statement_contexts[name][url(path)] = page_title
+            if not resource:
+                self.statement_contexts[name][url(path)] = page_title
         for symbol, record in self.evidence.items():
             rid = self.symbol_ids[symbol.casefold()]
             gid = self.homes['lapack_top', rid][0]
@@ -137,7 +144,8 @@ class SoftwareCatalog:
             revision = record.get('commit', self.implementations['commit'])
             for source in record['sources']:
                 if 'signature' in source:
-                    register(source['name'], source, revision, path, record['program']['title'])
+                    register(source['name'], source, revision, path, record['program']['title'],
+                             resource=source['role'] in {'cost', 'memory'})
         if registered != audited:
             raise ValueError(f'Stale Software axiom records: {sorted(audited - registered)}')
         for item in shared.values():
@@ -250,20 +258,85 @@ class SoftwareCatalog:
                          self.implementation_card('blas_top', gid, impl, summary) + '</section>')
         return '<h2 id="nlalib-implementations">NLAlib implementations</h2>' + ''.join(cards) if cards else ''
 
-    def implementation_intro(self, root, gid, record, program_link):
-        return ('<p class="eyebrow">Implementation of ' +
-                link(url(self.group_path(root, gid)), self.title(gid)) + '</p>'
-                '<h2>Algorithm</h2>' + pseudocode_html([('', record['program']['algorithm'])]) +
-                '<p>' + program_link + '</p>')
+    @cached_property
+    def headlines(self):
+        path = DATA / 'implementation_theorems.yaml'
+        data = yaml.safe_load(path.read_text())
+        unknown = data.keys() - (self.evidence.keys() | self.implementations['families'].keys())
+        if unknown:
+            raise ValueError(f'{path}: unknown Software implementations {sorted(unknown)}')
+        return data
 
-    def models_section(self, models):
-        return '<h2>Model of arithmetic</h2>' + arithmetic_model_picker(
-            [{'id': key, 'title': label} for key, label in models.items()],
-            link(BASE + 'arithmetic-models/', 'Definitions of the arithmetic models'))
+    def headline(self, key, record):
+        configuration = self.headlines.get(key)
+        if configuration is None:
+            return '<h2>Algorithm</h2>' + pseudocode_html([('', record['program']['algorithm'])])
+        data = dict(configuration)
+        data['models'] = {lane: dict(fields) for lane, fields in configuration.get('models', {}).items()}
+        models = self.program_models(record)
+        if 'claims' in record:
+            program_name, source = record['declaration'], record['lean_source']
+            revision = self.snapshot['commit']
+            roles = {claim['theorem']: 'accuracy' if claim['kind'] == 'Rounded guarantee' else 'exact'
+                     for claim in record['claims']}
+            primary = set(roles)
+        else:
+            source = next(s for s in record['sources'] if s['role'] == 'program')
+            program_name = source['name']
+            revision = record.get('commit', self.implementations['commit'])
+            roles = {s['name']: s['role'] for s in record['sources'] if 'signature' in s}
+            primary = {name for name, role in roles.items() if role in {'accuracy', 'exact'}}
 
-    def model_result(self, key, title, body):
-        return ('<section data-cg-model="' + key + '" aria-label="' + escape(title, quote=True) +
-                '"><h3>' + escape(title) + '</h3>' + body + '</section>')
+        # The headline refers only to guarantees of this program in each lane.
+        # The conditional caller certificates have their own context under Used by.
+        variants = data['models']
+        if not variants or not variants.keys() <= models.keys():
+            raise ValueError(f'{key}: unknown or empty headline model selection {sorted(variants)}')
+        for model, variant in variants.items():
+            allowed = {'cost', 'memory', 'storage', 'accuracy' if model == 'standard' else 'exact'}
+            names = []
+            for ref in [*data.get('sources', []), *variant.get('sources', [])]:
+                kind, _, name = ref.partition(':')
+                if kind != 'decl' or roles.get(name) not in allowed:
+                    raise ValueError(f'{key}/{model}: unsupported source for this program and model: {ref}')
+                if name in primary and name not in names:
+                    names.append(name)
+            if not names:
+                raise ValueError(f'{key}/{model}: missing a primary theorem of this program in this model')
+            links = [f'[{self.statement_titles[name]}]({self.theorem_url(name)})' for name in names]
+            variant['accuracy'] = variant.get('accuracy', '') + '\n\n' + ' · '.join(links)
+
+        if 'algorithm' not in data:
+            data['algorithm'] = '\n'.join(f'{i}. {step}' for i, step in enumerate(record['program']['algorithm'], 1))
+        for fields in [data, *variants.values()]:
+            if not set(fields.get('algorithm_sources', [])) <= {'decl:' + program_name}:
+                raise ValueError(f'{key}: implementation source must identify the pinned program')
+        data.setdefault('algorithm_sources', ['decl:' + program_name])
+        page = Page(source=DATA / 'implementation_theorems.yaml',
+                    meta={'kind': 'implementation', 'arithmetic_models': [
+                        {'id': lane, 'title': title} for lane, title in models.items()]}, body='')
+
+        def evidence(ref):
+            if ref == 'decl:' + program_name:
+                return {'id': program_name}, self.lean_link(source, program_name, revision)
+            kind, _, name = ref.partition(':')
+            pin = self.pins.get(name) or self.resource_pins.get(name)
+            if kind != 'decl' or pin is None:
+                raise ValueError(f'{key}: unknown pinned Lean source {ref}')
+            body = '<pre><code>' + escape(pin['signature']) + '</code></pre><p>' + link(pin['source']['url'], 'Full source on GitHub')
+            if name in self.statement_items:
+                body += ' · ' + self.theorem_link(name)
+            return pin, body + '</p>'
+
+        body = yaml.safe_dump(data, allow_unicode=True, sort_keys=False)
+        rendered, _, _ = theorem_viewer.render(body, page, markdown, evidence)
+        # Old links to the page-wide selector still land on the theorem. A named
+        # anchor avoids registering a second JavaScript picker with that ID.
+        return ('<a name="computation-model"></a>' if len(models) > 1 else '') + rendered
+
+    def implementation_intro(self, root, gid, key, record, program_link):
+        return ('<p class="eyebrow">Implementation of ' + link(url(self.group_path(root, gid)), self.title(gid)) +
+                '</p><p>' + program_link + '</p>' + self.headline(key, record))
 
     def blas_implementation(self, gid):
         impl = self.implementations['families'][gid]
@@ -276,14 +349,15 @@ class SoftwareCatalog:
             else:
                 content = '<p id="' + bookmark + '">' + self.lean_link(source, source['label'], revision) + '</p>'
             refs[source['role']].append(content)
-        models = self.program_models(impl)
         program = next(s for s in impl['sources'] if s['role'] == 'program')
-        body = self.implementation_intro('blas_top', gid, impl, self.lean_link(program, program['label'], revision))
-        body += self.models_section(models)
-        body += '<h2>Operations and storage</h2><p>' + escape(impl['scope']) + '</p>' + ''.join(refs['storage'])
-        body += '<h2>Accuracy</h2>'
-        for key, role in [('exact', 'exact'), ('standard', 'accuracy')]:
-            body += self.model_result(key, models[key], ''.join(refs[role]))
+        body = self.implementation_intro('blas_top', gid, gid, impl, self.lean_link(program, program['label'], revision))
+        # Leave historic statement fragments and the editable cards outside the
+        # viewer’s hidden model panels so a bare bookmark always reaches its proof.
+        body += '<h2>Supporting statements</h2>'
+        for role, title in [('storage', 'Operations and storage'), ('cost', 'Operation counts'), ('memory', 'Memory'),
+                            ('exact', model_title('exact')), ('accuracy', model_title('standard'))]:
+            if refs[role]:
+                body += '<h3>' + escape(title) + '</h3>' + ''.join(refs[role])
         caller = impl['caller']
         body += '<h2>Used by</h2><p>' + link(caller['url'], caller['title']) + '</p>'
         body += '<h3>Standard floating-point model</h3>' + ''.join(refs['caller'])
@@ -292,17 +366,16 @@ class SoftwareCatalog:
     def imported_implementation(self, root, gid, rid):
         symbol = self.routines[rid]['name']
         record = self.evidence[symbol]
-        body = self.implementation_intro(root, gid, record, self.lean_link(record['lean_source'], 'Generated Lean routine'))
+        body = self.implementation_intro(root, gid, symbol, record, self.lean_link(record['lean_source'], 'Generated Lean routine'))
         models = self.program_models(record)
         structural = 'storage' in models
-        body += self.models_section(models)
-        body += ('<h2>Operations and storage</h2><pre><code>' + escape(self.routines[rid]['signature']) +
+        body += ('<h2>Source and import record</h2><pre><code>' + escape(self.routines[rid]['signature']) +
                  '</code></pre><p>' + link(url(self.routine_path(root, rid)), symbol + ' source and import record') +
                  ' · ' + self.source_link(rid) + '</p>')
-        body += '<h2>' + ('Execution results' if structural else 'Accuracy') + '</h2>'
+        body += '<h2>Supporting statements</h2>'
         for key, title in models.items():
             claims = [c for c in record['claims'] if structural or (key == 'standard') == (c['kind'] == 'Rounded guarantee')]
-            body += self.model_result(key, title, ''.join(self.theorem_box(c['theorem'], claim_anchor(c)) for c in claims))
+            body += '<h3>' + escape(title) + '</h3>' + ''.join(self.theorem_box(c['theorem'], claim_anchor(c)) for c in claims)
         if record['links']:
             body += '<h2>Related source routines</h2><ul>' + ''.join('<li>' + self.symbol_link(item['variant'], root) +
                     ' · ' + escape(item['role']) + '</li>' for item in record['links']) + '</ul>'

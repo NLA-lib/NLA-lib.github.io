@@ -5,6 +5,7 @@ algorithm: hessenberg-reduction
 title: Bottom-up scalar reduction with rotation log
 summary: In-place complex Hessenberg reduction by rounded adjacent-plane similarities, with a backward-error theorem for the recorded unitary.
 status: ready
+sections_collapsed: true
 implementation_declarations:
 - NLAlib.hessenbergReduceLast
 - NLAlib.reduceLastStep
@@ -16,6 +17,40 @@ arithmetic_models:
   arithmetic: standard
   program: stored-scalar
 ---
+
+::: implementation-theorem
+id: logged-reduction
+label: Main theorem
+title: Backward stability of the logged Hessenberg reduction
+input: |-
+  A stored complex $N\times N$ matrix $A$ and a disjoint live rotation log with enough slots and entry capacity.
+output: An upper Hessenberg matrix $\widehat H$ and a log of the coefficient-input pairs.
+algorithm: |-
+  Eliminate from the bottom up by adjacent right and left rotations, recording the generating pairs before applying each rotation. Finish by zeroing the strict lower subdiagonals.
+algorithm_sources:
+- decl:NLAlib.hessenbergReduceLast
+models:
+  standard:
+    assumptions: |-
+      Use the scalar, comparison, index and bounded-literal contracts with the initial log invariant. For stability take $N>0$, standard rounding with exact zero and $100N^2u\le1$.
+    accuracy: |-
+      The exact unitary $V$ represented by the log fixes the last coordinate, and $\widehat H=V^{\mathsf H}(A+E)V$ with $\|E\|_2\le50N^2u\|A\|_2$. Word execution and termination also hold without the stability inequality.
+    cost: |-
+      The log gains $N-2$ slots (truncated subtraction); each accepted rotation sweeps one complete row and column pair.
+    operations:
+    - name: Coefficient generation and rotation pair
+      count: $(N-2)(N-1)/2$ for $N\ge2$
+      guarantee: Loop count of the logged eliminations, excluding the final zero writes.
+    storage:
+    - name: Real words
+      count: Matrix, log and scoped temporaries
+      details: |-
+        The matrix uses $2N^2$ words and each log slot uses $1+5w$ words at width $w$. The tree scopes eight words outside its nested kernels.
+    sources:
+    - decl:NLAlib.hessenbergReduceLast_writes_word
+    - decl:NLAlib.hessenbergReduceLast_isPerturbedUnitarySimilarBy
+    - decl:NLAlib.length_hessenbergReduceLastSlots
+::: end-implementation-theorem
 
 ## Mathematical method
 

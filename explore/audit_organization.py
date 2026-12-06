@@ -8,16 +8,24 @@ from collections import Counter
 from pathlib import Path
 
 from content_pages import Explorer, STATEMENT
+import theorem_viewer
+
+
+def authored_refs(explorer, page):
+    for statement in STATEMENT.finditer(page.body):
+        if statement[2] in {'result', 'decl'}:
+            yield statement[2], statement[3]
+    yield from theorem_viewer.source_refs(page.body, explorer.records['declarations'])
 
 
 def visible_results(explorer, page):
     """Count displayed evidence, never a selector that has no rendering slot."""
     results = set(explorer.selection(page)[0]) if '{{ generated:results }}' in page.body else set()
-    for statement in STATEMENT.finditer(page.body):
-        if statement[2] == 'result':
-            results.add(statement[3])
-        elif statement[2] == 'decl':
-            results.update(explorer.records['declarations'][statement[3]].get('results', []))
+    for kind, key in authored_refs(explorer, page):
+        if kind == 'result':
+            results.add(key)
+        elif kind == 'decl':
+            results.update(explorer.records['declarations'][key].get('results', []))
     return results
 
 
@@ -75,6 +83,7 @@ def report(explorer, reviews):
     for page in explorer.pages.values():
         covered.update(visible_results(explorer, page))
         readable += sum(m[1] == 'theorem' for m in STATEMENT.finditer(page.body))
+        readable += sum(1 for _ in theorem_viewer.BLOCK.finditer(page.body))
         if page.kind == 'implementation' and explorer.status(page) != 'ready':
             implementation_gaps.append(page)
     unplaced = sorted(explorer.records['results'].keys() - covered)
@@ -100,7 +109,7 @@ def report(explorer, reviews):
               'The generic missing-definition text has been replaced on 27 mathematical method pages. Fifteen theory topics now introduce their central objects with definitions and context; further results expand in place with documented statements and Lean evidence. Block CG still needs a precise choice of recurrence and rank-loss convention. Remaining exposition work includes worked examples and explanations connecting related results.', '',
               f'{len(implementation_gaps)} implementation pages remain outlines or placeholders. This is a presentation gap where matching code and proofs exist; elsewhere it is a genuine formalization gap. Status alone does not establish whether Lean code exists.', '']
     lines.extend('- ' + p.meta['algorithm'] + '/' + p.meta['id'] for p in implementation_gaps)
-    lines += ['', 'Rounded and stored scalar Lanczos, full reorthogonalization, and rounded orthogonalization need their own pseudocode, resource accounting, and precise numerical hypotheses. These should not inherit the exact matrix-free or exact MGS guarantees automatically.', '',
+    lines += ['', 'Implementation headlines describe the program, model, resource evidence and numerical hypotheses for each offered variant.', '',
               'No user decision is needed to continue presenting existing proofs. A new concrete backend, a numerical contract not yet proved, or a new convergence theorem requires implementation/proof work; it should be identified explicitly rather than treated as a website placeholder.', '',
               '### Results still reached only through Library', '', ', '.join('`' + rid + '`' for rid in unplaced) + '.', '']
     return '\n'.join(lines)
