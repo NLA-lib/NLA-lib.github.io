@@ -134,9 +134,10 @@ class SoftwareCatalog:
                 register(claim['theorem'], claim, self.snapshot['commit'], path, record['program']['title'])
         for gid, record in self.implementations['families'].items():
             path = self.implementation_path('blas_top', gid, record)
+            revision = record.get('commit', self.implementations['commit'])
             for source in record['sources']:
                 if 'signature' in source:
-                    register(source['name'], source, self.implementations['commit'], path, record['program']['title'])
+                    register(source['name'], source, revision, path, record['program']['title'])
         if registered != audited:
             raise ValueError(f'Stale Software axiom records: {sorted(audited - registered)}')
         for item in shared.values():
@@ -266,17 +267,18 @@ class SoftwareCatalog:
 
     def blas_implementation(self, gid):
         impl = self.implementations['families'][gid]
+        revision = impl.get('commit', self.implementations['commit'])
         refs = defaultdict(list)
         for source in impl['sources']:
             bookmark = 'lean-' + source['name'].split('.')[-1]
             if source['name'] in self.statement_items:
                 content = self.theorem_box(source['name'], bookmark)
             else:
-                content = '<p id="' + bookmark + '">' + self.lean_link(source, source['label'], self.implementations['commit']) + '</p>'
+                content = '<p id="' + bookmark + '">' + self.lean_link(source, source['label'], revision) + '</p>'
             refs[source['role']].append(content)
         models = self.program_models(impl)
         program = next(s for s in impl['sources'] if s['role'] == 'program')
-        body = self.implementation_intro('blas_top', gid, impl, self.lean_link(program, program['label'], self.implementations['commit']))
+        body = self.implementation_intro('blas_top', gid, impl, self.lean_link(program, program['label'], revision))
         body += self.models_section(models)
         body += '<h2>Operations and storage</h2><p>' + escape(impl['scope']) + '</p>' + ''.join(refs['storage'])
         body += '<h2>Accuracy</h2>'

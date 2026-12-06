@@ -69,20 +69,28 @@ def audit(repo, revision, records):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('lapack_checkout', type=Path)
-    parser.add_argument('implementation_checkout', type=Path)
+    parser.add_argument('implementation_checkouts', type=Path, nargs='+',
+                        help='clean library checkouts covering all authored BLAS provider revisions')
     parser.add_argument('--evidence', type=Path, default=HERE / 'evidence.json')
     parser.add_argument('--output', type=Path, default=HERE / 'software_axioms.json')
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args()
     evidence = json.loads(args.evidence.read_text())
     lapack = [(c['theorem'], c) for record in evidence['variants'].values() for c in record['claims']]
-    implementations = [(s['name'], s) for record in evidence['implementations']['families'].values()
-                       for s in record['sources'] if 'signature' in s]
+    records_by_revision = {evidence['snapshot']['commit']: lapack}
+    providers = evidence['implementations']
+    for family in providers['families'].values():
+        revision = family.get('commit', providers['commit'])
+        records_by_revision.setdefault(revision, []).extend(
+            (s['name'], s) for s in family['sources'] if 'signature' in s)
     try:
-        report = {}
-        for repo, rev, records in ((args.lapack_checkout, evidence['snapshot']['commit'], lapack),
-                                   (args.implementation_checkout, evidence['implementations']['commit'], implementations)):
-            report.setdefault(rev, {}).update(audit(repo, rev, records))
+        checkouts = {run(repo, 'git', 'rev-parse', 'HEAD'): repo
+                     for repo in (args.lapack_checkout, *args.implementation_checkouts)}
+        missing = records_by_revision.keys() - checkouts.keys()
+        if missing:
+            raise ValueError(f'Missing source checkout for revision(s): {sorted(missing)}')
+        report = {revision: audit(checkouts[revision], revision, records)
+                  for revision, records in records_by_revision.items()}
     except (ValueError, OSError, subprocess.CalledProcessError) as error:
         parser.exit(1, f'{error}\n')
     encoded = json.dumps(report, indent=2, sort_keys=True) + '\n'

@@ -107,5 +107,22 @@
       "Quot.sound",
       "propext"
     ]
+  },
+  "e8a57165101185b4a927699589ba39e5f0e88ae5": {
+    "NLAlib.Blas.Gemm.run_exact": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "NLAlib.Blas.Gemm.run_roundoff": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "NLAlib.Fortran.Dgetrf2Panel.run_standard": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
   }
 }

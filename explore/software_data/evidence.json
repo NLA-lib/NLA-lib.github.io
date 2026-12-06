@@ -280,6 +280,79 @@
   "implementations": {
     "commit": "ca3aabc60ec56701be4d3faf50592a6e24c4ce3a",
     "families": {
+      "gemm": {
+        "title": "Matrix-product update",
+        "program": {
+          "slug": "schur-update",
+          "title": "Shared-storage Schur update",
+          "algorithm": [
+            "Return immediately if the output has no rows or columns, or the inner dimension is zero.",
+            "Copy both input views to scratch storage. For each column and row of the product, start at zero and accumulate the products in order, with a separate scalar multiplication and addition for each term.",
+            "Subtract the completed product from the original destination, entry by entry, and write the result into the same strided view."
+          ]
+        },
+        "variants": [
+          "DGEMM"
+        ],
+        "caller": {
+          "title": "DGETRF2 · triangular solve and trailing update in the Fortran source",
+          "url": "https://github.com/Reference-LAPACK/lapack/blob/6ec7f2bc4ecf4c4a93496aa2fa519575bc0e39ca/SRC/dgetrf2.f#L239-L245"
+        },
+        "scope": "This real xGEMM specialization computes C ← C − AB with untransposed factors (N,N), α = −1 and β = 1. Each column-major view has its own base address and leading dimension. The views may share a buffer or overlap. Packing the inputs preserves their original values for the product. Only active destination cells may change.",
+        "guarantees": "For inner dimension k the componentwise error is bounded by u |C| + ((1 + u)^(2k + 1) − 1) |A| |B|. Each multiplication, addition and final subtraction actually executed must satisfy the relative error bound.",
+        "exact": "With exact scalar operations on the visited words, the returned view decodes to C − AB.",
+        "sources": [
+          {
+            "label": "Executable Lean implementation",
+            "name": "NLAlib.Blas.Gemm.run",
+            "role": "program",
+            "file": "NLAlibTools/Blas/GemmExecution.lean",
+            "line": 61
+          },
+          {
+            "label": "Scalar update routine",
+            "name": "NLAlib.Ops.ScalarMatrix.update",
+            "role": "storage",
+            "file": "NLAlib/Ops/Blas/MatrixUpdate.lean",
+            "line": 170
+          },
+          {
+            "label": "Input and layout contract",
+            "name": "NLAlib.Blas.Gemm.Inputs",
+            "role": "storage",
+            "file": "NLAlibTools/Blas/GemmBound.lean",
+            "line": 35
+          },
+          {
+            "label": "Exact computed Schur update",
+            "name": "NLAlib.Blas.Gemm.run_exact",
+            "role": "exact",
+            "file": "NLAlibTools/Blas/GemmBound.lean",
+            "line": 85,
+            "signature": "theorem run_exact (v : View) {M : Machine K} {I : Interp Op Tst K} (hI : IsScalar M I)\n    {τ : Tape K} {m : Mem K} {dec : K → ℝ} {as bs cs : List K}\n    (hc : m.store.readView v.c.1 v.c.2 ⟨v.rows, some (v.cols, v.ldc)⟩ = some cs)\n    (hin : ¬ v.empty → Inputs v m as bs)\n    (hr : ¬ v.empty → UpdateRange M dec 0 v.rows v.inner v.cols as bs cs) :\n    Returns v I τ m (fun ts => decodeMatrix dec v.rows v.cols ts =\n      decodeMatrix dec v.rows v.cols cs -\n        decodeMatrix dec v.rows v.inner as * decodeMatrix dec v.inner v.cols bs)",
+            "file_sha256": "4681e155ab8d22a3012c9079defc65312c1c367d43691b1850134bc08959fae7"
+          },
+          {
+            "label": "Componentwise Schur-update bound",
+            "name": "NLAlib.Blas.Gemm.run_roundoff",
+            "role": "accuracy",
+            "file": "NLAlibTools/Blas/GemmBound.lean",
+            "line": 67,
+            "signature": "theorem run_roundoff (v : View) {M : Machine K} {I : Interp Op Tst K} (hI : IsScalar M I)\n    {τ : Tape K} {m : Mem K} {dec : K → ℝ} {u : ℝ} (hu : 0 ≤ u)\n    {as bs cs : List K}\n    (hc : m.store.readView v.c.1 v.c.2 ⟨v.rows, some (v.cols, v.ldc)⟩ = some cs)\n    (hin : ¬ v.empty → Inputs v m as bs)\n    (hr : ¬ v.empty → UpdateRange M dec u v.rows v.inner v.cols as bs cs) :\n    Returns v I τ m (UpdateError dec u v.rows v.inner v.cols as bs cs)",
+            "file_sha256": "4681e155ab8d22a3012c9079defc65312c1c367d43691b1850134bc08959fae7"
+          },
+          {
+            "label": "DGETRF2 triangular solve and Schur update",
+            "name": "NLAlib.Fortran.Dgetrf2Panel.run_standard",
+            "role": "caller",
+            "file": "NLAlibTools/Fortran/Dgetrf2Panel.lean",
+            "line": 121,
+            "signature": "theorem run_standard (M : Machine ℚ) {I : Interp Op Tst ℚ} (hI : IsScalar M I)\n    (τ : Tape ℚ) {μ : Mem ℚ} {B : Blocks L} (h : PanelInputs L μ B)\n    {u : ℚ} (hu : 0 ≤ u) (hu₁ : u < 1) (hr : InRange M u B) :\n    let X := B.horizontal M\n    ∃ out Z, run M I τ L.buf L.off L.rows L.cols L.ld μ = some out ∧ Output L μ out X Z ∧\n      TriangularError (substitutionAllowance (width L) u) (lower B.factor) B.rhs X ∧\n        SchurError u B X Z",
+            "file_sha256": "9e8d042e86e94f98ab304b97497ff2136a5009ae556e87c84588e0c919e8be60"
+          }
+        ],
+        "commit": "e8a57165101185b4a927699589ba39e5f0e88ae5"
+      },
       "trsm": {
         "title": "Triangular solve",
         "program": {

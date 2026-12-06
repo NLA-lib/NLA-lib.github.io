@@ -7,7 +7,7 @@ This command verifies the fixture fingerprints and extracts declarations; it doe
 
 import argparse
 import hashlib
-from functools import cache
+from functools import cache, partial
 import json
 import re
 import subprocess
@@ -91,6 +91,10 @@ EXPLORER_LINKS = {
 
 # Ordered summaries of the pinned program bodies shown alongside their Lean declarations.
 PROGRAMS = {
+    'gemm': ('schur-update', 'Shared-storage Schur update', [
+        'Return immediately if the output has no rows or columns, or the inner dimension is zero.',
+        'Copy both input views to scratch storage. For each column and row of the product, start at zero and accumulate the products in order, with a separate scalar multiplication and addition for each term.',
+        'Subtract the completed product from the original destination, entry by entry, and write the result into the same strided view.']),
     'trsm': ('scalar', 'Scalar triangular substitution', [
         'Visit each right-hand side in turn. After accounting for transposition, traverse a lower triangle from top to bottom and an upper triangle from bottom to top.',
         'Start with the stored right-hand-side entry. For each already solved row, subtract its value times the corresponding triangular coefficient.',
@@ -126,6 +130,16 @@ def program(key):
 # These are separately authored implementations of a BLAS operation. The variant
 # list records specific source pages where a proved caller actually uses the provider.
 IMPLEMENTATIONS = {
+    'gemm': ('Matrix-product update', ['DGEMM'],
+             'This real xGEMM specialization computes C ← C − AB with untransposed factors (N,N), α = −1 and β = 1. Each column-major view has its own base address and leading dimension. The views may share a buffer or overlap. Packing the inputs preserves their original values for the product. Only active destination cells may change.',
+             'For inner dimension k the componentwise error is bounded by u |C| + ((1 + u)^(2k + 1) − 1) |A| |B|. Each multiplication, addition and final subtraction actually executed must satisfy the relative error bound.',
+             'With exact scalar operations on the visited words, the returned view decodes to C − AB.',
+             [('Executable Lean implementation', 'NLAlibTools/Blas/GemmExecution', 'NLAlib.Blas.Gemm.run', 'program'),
+              ('Scalar update routine', 'NLAlib/Ops/Blas/MatrixUpdate', 'NLAlib.Ops.ScalarMatrix.update', 'storage'),
+              ('Input and layout contract', 'NLAlibTools/Blas/GemmBound', 'NLAlib.Blas.Gemm.Inputs', 'storage'),
+              ('Exact computed Schur update', 'NLAlibTools/Blas/GemmBound', 'NLAlib.Blas.Gemm.run_exact', 'exact'),
+              ('Componentwise Schur-update bound', 'NLAlibTools/Blas/GemmBound', 'NLAlib.Blas.Gemm.run_roundoff', 'accuracy'),
+              ('DGETRF2 triangular solve and Schur update', 'NLAlibTools/Fortran/Dgetrf2Panel', 'NLAlib.Fortran.Dgetrf2Panel.run_standard', 'caller')]),
     'trsm': ('Triangular solve', ['DTRSM'],
              'This left-sided solve with α = 1 uses a unit lower or non-unit upper triangle, with or without transpose. Let T be the resulting triangular matrix of order n. The column-major views may have independent offsets and leading dimensions of at least n. Active RHS words and the required coefficients must be initialized and correctly decoded. Coefficient reads must be disjoint from RHS writes. The kernel overwrites only the active RHS cells. With any RHS present, every non-unit pivot must be nonzero.',
              'For each right-hand side b and its returned column x, the componentwise bound is |b − Tx| ≤ ((1 − u)⁻ⁿ − 1) |T| |x|. It requires 0 ≤ u < 1 and the standard-model relative error bound for each multiplication, subtraction and division actually executed.',
@@ -169,12 +183,16 @@ def location(read, path, *starts):
     return dict(file=str(path), line=lines[0])
 
 
-def implementations(read):
+def implementations(read_at, default_revision, family_revisions):
     result = {}
     ordinary_cg = dict(title='Ordinary CG', url='/explore/algorithms/conjugate-gradient/implementations/ordinary/?model=standard')
     callers = {'trsm': dict(title='xGETRS · Solve with packed LU factors', url='/explore/software/lapack/getrs/implementations/xgetrs/'),
-               'dot': ordinary_cg, 'axpy': ordinary_cg}
+               'dot': ordinary_cg, 'axpy': ordinary_cg,
+               'gemm': dict(title='DGETRF2 · triangular solve and trailing update in the Fortran source',
+                            url=f'https://github.com/Reference-LAPACK/lapack/blob/{COMMIT}/SRC/dgetrf2.f#L239-L245')}
     for family, (title, variants, scope, guarantees, exact, sources) in IMPLEMENTATIONS.items():
+        revision = family_revisions.get(family, default_revision)
+        read = partial(read_at, revision)
         references = []
         for label, module, name, role in sources:
             starts = [f"{kind} {name.split('.')[-1]} " for kind in ('def', 'theorem', 'structure')]
@@ -194,6 +212,8 @@ def implementations(read):
         result[family] = dict(title=title, program=program(family), variants=variants, caller=callers[family],
                               scope=scope, guarantees=guarantees, exact=exact,
                               sources=references)
+        if revision != default_revision:
+            result[family]['commit'] = revision
     return result
 
 
@@ -257,12 +277,21 @@ def main():
     parser.add_argument('library', type=Path, help='local NLAlib trial checkout')
     parser.add_argument('--revision', help='full published NLAlib commit, defaults to the current evidence pin')
     parser.add_argument('--implementation-revision', help='full published commit for the authored BLAS implementations')
+    parser.add_argument('--family-revision', metavar='FAMILY=COMMIT', action='append', default=[],
+                        help='pin an independently released BLAS provider (repeatable)')
     parser.add_argument('--check', action='store_true', help='compare without changing the stored evidence')
     args = parser.parse_args()
     current = json.loads(OUTPUT.read_text())
     revision = args.revision or current['snapshot']['commit']
     impl_revision = args.implementation_revision or current['implementations']['commit']
-    for commit in (revision, impl_revision):
+    family_revisions = {family: record['commit'] for family, record in current['implementations']['families'].items()
+                        if 'commit' in record}
+    for override in args.family_revision:
+        family, equals, commit = override.partition('=')
+        if not equals or family not in IMPLEMENTATIONS:
+            parser.error(f'Unknown BLAS family in revision override: {override}')
+        family_revisions[family] = commit
+    for commit in (revision, impl_revision, *family_revisions.values()):
         if not re.fullmatch(r'[0-9a-f]{40}', commit):
             parser.error('Supply a full 40-character published NLAlib commit.')
 
@@ -272,7 +301,7 @@ def main():
 
     data = dict(snapshot={'repository': 'https://github.com/NLA-lib/NLAlib', 'commit': revision, **SNAPSHOT},
                 variants={name: variant(lambda path: read(revision, path), name) for name in CLAIMS},
-                implementations=dict(commit=impl_revision, families=implementations(lambda path: read(impl_revision, path))))
+                implementations=dict(commit=impl_revision, families=implementations(read, impl_revision, family_revisions)))
     result = json.dumps(data, ensure_ascii=False, indent=2) + '\n'
     if args.check:
         if OUTPUT.read_text(encoding='utf-8') != result:
