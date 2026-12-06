@@ -5,6 +5,34 @@
   // A retired model id selects the model that replaced it; an unknown one selects the first.
   const retired = new Map(picker ? Array.from(picker.options).flatMap(option =>
     (option.dataset.aliases || '').split(' ').filter(Boolean).map(alias => [alias, option.value])) : []);
+  const theoremModels = Array.from(document.querySelectorAll('[data-theorem-picker]'), (fieldset, index) => {
+    const viewer = fieldset.closest('.theorem-viewer');
+    const name = 'model.' + viewer.id;
+    const choices = Array.from(fieldset.querySelectorAll('input[type="radio"]'));
+    const panels = viewer.querySelectorAll('[data-theorem-model]');
+    const permalink = viewer.querySelector('.statement-permalink');
+    fieldset.hidden = false;
+    viewer.querySelector('[data-theorem-fallback]').hidden = true;
+    for (const label of viewer.querySelectorAll('.theorem-model-name')) label.hidden = true;
+
+    fieldset.addEventListener('change', ({ target }) => {
+      const url = new URL(location.href);
+      if (url.searchParams.get(name) === target.value) return;
+      url.searchParams.set(name, target.value);
+      history.pushState(null, '', url);
+      applyModel();
+    });
+
+    return (url) => {
+      const asked = url.searchParams.get(name) ?? (!picker && index === 0 ? url.searchParams.get('model') : null);
+      const selected = choices.find(choice => choice.value === asked ||
+        (choice.dataset.aliases || '').split(' ').includes(asked)) || choices[0];
+      selected.checked = true;
+      for (const panel of panels) panel.hidden = panel.dataset.theoremModel !== selected.value;
+      const query = new URLSearchParams([[name, selected.value]]);
+      permalink.href = '?' + query + '#' + viewer.id;
+    };
+  });
   document.addEventListener('click', async (event) => {
     const link = event.target.closest('[data-copy-link]');
     if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -56,6 +84,7 @@
   }
   function applyModel() {
     const url = new URL(location.href);
+    for (const update of theoremModels) update(url);
     const targetModel = fragmentTarget()?.closest('[data-cg-model]')?.dataset.cgModel;
     const asked = retired.get(url.searchParams.get('model')) || url.searchParams.get('model');
     const value = models.includes(asked) ? asked : (targetModel || models[0]);

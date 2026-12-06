@@ -4,54 +4,286 @@ kind: implementation
 id: ordinary
 algorithm: lanczos
 title: Ordinary Lanczos
-summary: The guarded three-term recurrence with a matrix-free operator and exact vector operations.
+summary: The guarded three-term recurrence with BLAS calls, sequential scalar loops, or a stored dense matrix.
 status: ready
 order: 3
 library_algorithm: lanczos
 library_results: false
+sections_collapsed: true
 arithmetic_models:
-- id: exact
-  arithmetic: exact
-  program: blas-matvec
-- id: standard
-  arithmetic: standard
-  program: blas-matvec
+- id: oracle-blas
+  title: BLAS with oracle
+  aliases: [exact, standard]
+- id: oracle-arithmetic
+  title: Scalar with oracle
 - id: stored-scalar
-  arithmetic: standard
-  program: stored-scalar
+  title: Stored scalar
 source_guides:
 - docs/algorithms/Lanczos.md
 ---
 
-This page describes the real, matrix-free three-term program. It stores a basis and tridiagonal coefficients; extracting eigenvalues or evaluating a matrix function is a subsequent algorithm.
+Ordinary Lanczos stores the vectors and coefficients of the guarded three-term recurrence. The matrix can be supplied through an oracle or stored entry by entry.
 
 {{ generated:source-guides }}
 
-## Algorithm
+::: implementation-theorem
+id: lanczos-recurrence
+label: Main theorem
+title: Lanczos recurrence accuracy
+output:
+- name: $\mathbf Q$
+  type: $n\times(k+1)$ array of Lanczos vectors
+- name: $\mathbf T$
+  type: $k\times k$ tridiagonal, stored by its coefficients
+- name: $\nu$
+  type: Computed norm of $\mathbf b$
+algorithm: |
+  The scalars $\nu$, $\alpha_j$, and $\beta_j$ name slots in the packed coefficient output. For $j\ge1$, $\mathbf q_j$ is column $j$ of $\mathbf Q$.
 
-{{ statement:nlalib-krylov-lanczos-solve-8a730a7c }}
+  1. Zero the outputs and the previous-direction buffer, so $\beta_0=0$ and $\mathbf q_0=\mathbf 0$. Compute $\sigma_0\gets\operatorname{dot}(\mathbf b,\mathbf b)$.
+  2. If $\sigma_0>0$, set $\nu\gets\sqrt{\sigma_0}$. Copy $\mathbf b$ to the first column of $\mathbf Q$ and divide it in place by $\nu$ to obtain $\mathbf q_1$.
+  3. For $j=1,\dots,k$, continue only while $\sigma_{j-1}>0$:
+     1. $\mathbf p_j\gets\operatorname{matvec}(\mathbf A,\mathbf q_j)$.
+     2. $\mathbf w_j\gets\operatorname{axpy}(-\beta_{j-1},\mathbf q_{j-1},\mathbf p_j)$.
+     3. $\alpha_j\gets\operatorname{dot}(\mathbf q_j,\mathbf w_j)$.
+     4. $\mathbf z_j\gets\operatorname{axpy}(-\alpha_j,\mathbf q_j,\mathbf w_j)$.
+     5. $\sigma_j\gets\operatorname{dot}(\mathbf z_j,\mathbf z_j)$. Copy $\mathbf q_j$ into the previous-direction buffer.
+     6. If $\sigma_j>0$, set $\beta_j\gets\sqrt{\sigma_j}$. Copy $\mathbf z_j$ to column $j+1$ of $\mathbf Q$ and divide it in place by $\beta_j$ to obtain $\mathbf q_{j+1}$. Otherwise $\beta_j$ and $\mathbf q_{j+1}$ retain their initialized zeros.
+  4. Return the initialized and computed arrays, releasing scoped scratch.
 
-## Model of arithmetic
+  $\operatorname{axpy}(a,\mathbf x,\mathbf y)$ updates $\mathbf y$ in place to the computed $\mathbf y+a\mathbf x$. The names $\mathbf p_j,\mathbf w_j,\mathbf z_j$ denote successive contents of one work buffer.
+assumptions: |
+  Fix $0\le\varepsilon<1/100$. Let $\mathbf A$ be real symmetric and supply admissible sizes and live, separated buffers with the declared capacities.
+accuracy: |
+  Then the routine returns the packed outputs of a [rounded Lanczos recurrence](#rounded-recurrence) for some $0\le m\le k$ steps, with local error allowance $\varepsilon$.
 
-{{ generated:arithmetic-model-selector }}
+  - **Initialization.** $\nu\ge0$, $\nu=0\iff\mathbf b=\mathbf 0$, and $\|\mathbf b-\nu\mathbf q_1\|_2\le\varepsilon\|\mathbf b\|_2$.
+  - **Local errors.** For each completed step $1\le j\le m$, the pseudocode's intermediate vectors satisfy
 
-The first two models are for the program of the listing, in which the matrix–vector product is an abstract operator call with its own work and workspace costs and the matrix is not a resident buffer. They differ in what the operations may return. The third model is for a program lowered from it: the matrix is stored entry by entry, and every matrix–vector product and vector operation is written out as scalar loops, so its only primitives are scalar operations and comparisons.
+    $$\begin{aligned}
+    \|\mathbf p_j-\mathbf A\mathbf q_j\|_2 &\le \varepsilon\|\mathbf A\|_2\|\mathbf q_j\|_2,\\
+    \|\mathbf w_j-\mathbf p_j+\beta_{j-1}\mathbf q_{j-1}\|_2 &\le \varepsilon(\|\mathbf p_j\|_2+|\beta_{j-1}|\|\mathbf q_{j-1}\|_2),\\
+    |\alpha_j-\mathbf q_j^\top\mathbf w_j| &\le \varepsilon\|\mathbf q_j\|_2\|\mathbf w_j\|_2,\\
+    \|\mathbf z_j-\mathbf w_j+\alpha_j\mathbf q_j\|_2 &\le \varepsilon(\|\mathbf w_j\|_2+|\alpha_j|\|\mathbf q_j\|_2),\\
+    \|\beta_j\mathbf q_{j+1}-\mathbf z_j\|_2 &\le \varepsilon\|\mathbf z_j\|_2.
+    \end{aligned}$$
 
-::: model exact
-The result below uses exact real scalar arithmetic, exact dot products, vector updates, copies and normalization, and an exact application of $\mathbf{A}$. Matvec is an abstract operator call with its own work and workspace costs. The matrix itself is not supplied as a resident dense buffer in this program.
-::: end-model
+  - **Normalization.** $|\|\mathbf q_j\|_2^2-1|\le\varepsilon$ for $1\le j\le m$, and also for $j=m+1$ if $\beta_m>0$. If $m>0$ and $\beta_m=0$, then $\mathbf q_{m+1}=\mathbf 0$.
+  - **Stopping.** $\beta_j>0$ for $1\le j<m$ and $\beta_m\ge0$. If $m<k$, then $\nu=0$ when $m=0$ and $\beta_m=0$ when $m>0$. Unused entries are zero.
+memory_notes: Measured in abstract cells.
+models:
+  oracle-blas:
+    input: &oracle-input
+    - name: $\mathbf A$
+      type: Matrix–vector oracle
+      details: |
+        Given $\mathbf v\in\mathbb R^n$, returns an approximation to $\mathbf A\mathbf v$ with error at most $e_m\|\mathbf A\|_2\|\mathbf v\|_2$.
+    - &start {name: '$\mathbf b$', type: '$\mathbb R^n$ starting vector'}
+    - &cap {name: '$k$', type: Nonnegative iteration cap}
+    algorithm: |
+      Operation bindings. The routine invokes `axpy`, `dot`, `copy`, and `scal` (componentwise division) as BLAS primitives. Lean's `Standard.Model.access` supplies their implementations through the selected BLAS profile's table. The matrix–vector product is supplied by the oracle.
+    algorithm_sources:
+    - decl:NLAlib.Krylov.Lanczos.solve
+    - decl:NLAlib.Ops.Standard.Model.access
+    assumptions: |
+      Suppose the selected [standard profile](/explore/arithmetic-models/#sequential) admits dimension $n$, the primitives meet its contracts, and decoded comparisons are exact. Let $u$ be the scalar unit roundoff. With error coefficients $e_m$, $d_n$, $e_a$, and $e_{\mathrm{scal}}$ for the oracle, dot products, scaled vector addition, and componentwise division, require
 
-::: model standard
-The operations form a standard operation model (`Ops.Standard.Model`): a scalar machine in the standard model with unit roundoff $u$, level-one vector operations whose dot products are [summed sequentially](/explore/arithmetic-models/#sequential), and a matrix–vector product with a normwise error allowance. The program is the same as in exact arithmetic. The Lean certificate is stated for any scheme of the standard profiles.
-::: end-model
+      $$\max\{e_m,e_a,16u,16d_n,16e_{\mathrm{scal}}\}\le\varepsilon.$$
+    cost: |
+      Counts include initialization. Full work and sequential span also charge structural instructions using the model's weights.
+    operations:
+    - &oracle
+      name: Matrix–vector oracle
+      count: $\leq k$
+      guarantee: |
+        Given $\mathbf v$, returns $\widehat{\mathbf w}$ with $\|\widehat{\mathbf w}-\mathbf A\mathbf v\|_2\le e_m\|\mathbf A\|_2\|\mathbf v\|_2$. The model supplies the work and workspace charges.
+    - name: BLAS level 1
+      count: $\leq 3+7k$
+      guarantee: |
+        Each call on length-$n$ vectors meets its contract in the selected [standard profile](/explore/arithmetic-models/#sequential).
+      operations:
+      - name: Dot product
+        count: $\leq 1+2k$
+        guarantee: |
+          Given length-$n$ vectors $\mathbf x$ and $\mathbf y$, returns a scalar $\widehat s$ with $|\widehat s-\sum_i x_i y_i|\le d_n\sum_i |x_i y_i|$.
+      - name: Scaled vector addition
+        count: $\leq 2k$
+        guarantee: |
+          Given $\alpha$, $\mathbf x$, and $\mathbf y$, overwrites $\mathbf y$ by $\widehat{\mathbf y}$ with $|\widehat y_i-(y_i+\alpha x_i)|\le e_a(|y_i|+|\alpha x_i|)$ for each $i$.
+      - name: Copy
+        count: $\leq 1+2k$
+        guarantee: Copies each of the $n$ source words into the corresponding destination position exactly.
+      - name: Componentwise division
+        count: $\leq 1+k$
+        guarantee: Given the vector $\mathbf x$ and computed norm $a>0$, overwrites $\mathbf x$ by $\widehat{\mathbf x}$ with $|\widehat x_i-x_i/a|\le e_{\mathrm{scal}}|x_i/a|$ for each $i$.
+    - name: Scalar arithmetic
+      count: $O(k)$
+      guarantee: The routine invokes $\leq 1+3k$ scalar operations directly. BLAS and the oracle charge for their internal arithmetic.
+      operations:
+      - &sqrt
+        name: Square root
+        count: $\leq 1+k$
+        guarantee: Given $x\ge 0$, returns $\widehat r$ with $|\widehat r-\sqrt{x}|\le u\sqrt{x}$.
+      - &neg
+        name: Negation
+        count: $\leq 2k$
+        guarantee: Given $x$, returns $-x$ exactly.
+    - name: Initialization and tests
+      count: $O(nk)$
+      guarantee: Initialization and tests use $\leq (k+2)n+4k+3$ zero literals and positivity queries combined.
+      operations:
+      - name: Zero literal
+        count: $\leq (k+2)n+2k+2$
+        guarantee: &zero-literal Takes no operands and writes a word that decodes to exactly $0$.
+      - &positivity
+        name: Positivity query
+        count: $\leq 1+2k$
+        guarantee: Reads a stored word with decoded value $x$ and returns true exactly when $x>0$.
+    storage:
+    - name: Abstract cell
+      count: $O(nk+W(n))$
+      details: $W(n)$ is the largest workspace charge declared for any primitive used, including matvec. The oracle accounts for its backing storage separately.
+      parts:
+      - {name: Peak memory, count: '$\leq (k+4)n+2k+4+W(n)$'}
+      - &supplied {name: Supplied storage, count: '$(k+2)n+2k+2$'}
+      - {name: Scoped scratch, count: '$2n+2$'}
+      - {name: Primitive workspace, count: '$\leq W(n)$'}
+    sources:
+    - decl:NLAlib.Krylov.Lanczos.Certification.algorithm
+    - decl:NLAlib.Krylov.Lanczos.stmtCost_solve
+    - decl:NLAlib.Krylov.Lanczos.stmtPeak_solve_le
+  oracle-arithmetic:
+    input: *oracle-input
+    algorithm: |
+      Operation bindings. `Linked.Certification.sequentialTable` composes `Blas.level1Table` with `Blas.sumSeqTable`. The first links `axpy` to an in-place scalar loop and `dot` to a product loop followed by `sum`. The second implements that sum with sequential scalar addition. The `copy` and `scal` operations also use scalar loops. The table keeps `matvec` as an oracle operation.
+    algorithm_sources:
+    - decl:NLAlib.Krylov.Lanczos.Linked.Certification.program_eq_link
+    - decl:NLAlib.Krylov.Lanczos.Linked.Certification.sequentialTable
+    - decl:NLAlib.Ops.Blas.level1Table
+    - decl:NLAlib.Ops.Blas.sumSeqTable
+    assumptions: |
+      Suppose scalar operations satisfy [standard rounding](/explore/arithmetic-models/#standard) with unit roundoff $u$, and decoded comparisons are exact. For the sequential vector loops, set $d_n=(1+u)^{\max(1,n)}-1$ and $e_a=(1+u)^2-1$. With the oracle's matrix–vector error coefficient $e_m$, require
 
-::: model stored-scalar
-Scalar arithmetic is any machine in the standard model with unit roundoff $u$, and comparisons of stored numbers are exact. The certified program is `Krylov.Lanczos.Stored.Rounded.scalarProgram`: the listing with each vector operation and each matrix–vector product replaced by scalar loops over the stored entries. Its work is a count of instructions.
-::: end-model
+      $$\max\{e_m,e_a,16u,16d_n\}\le\varepsilon.$$
+    cost: |
+      The budget counts scalar primitives and positivity queries. The oracle's work is charged separately.
+    operations:
+    - *oracle
+    - name: Scalar arithmetic
+      count: $O(nk)$
+      guarantee: |
+        These counts cover the scalar expansion of the vector operations.
+      operations:
+      - name: Addition
+        count: $\leq 2kn+(1+2k)\max(n-1,0)$
+        guarantee: &addition Given $x$ and $y$, returns $\widehat z$ with $|\widehat z-(x+y)|\le u|x+y|$.
+      - &subtraction
+        name: Subtraction
+        count: '$0$'
+        guarantee: The primitive for $x-y$ obeys $|\widehat z-(x-y)|\le u|x-y|$. The routine forms its vector differences using negation and addition, so this primitive has count $0$.
+      - name: Multiplication
+        count: $\leq n(1+4k)$
+        guarantee: &multiplication Given $x$ and $y$, returns $\widehat z$ with $|\widehat z-xy|\le u|xy|$.
+      - &division
+        name: Division
+        count: $\leq n(1+k)$
+        guarantee: Given $x$ and $y\ne 0$, returns $\widehat z$ with $|\widehat z-x/y|\le u|x/y|$. Lanczos uses a positive computed norm as the divisor.
+      - *sqrt
+      - *neg
+    - name: Copies, literals and tests
+      count: $O(nk)$
+      guarantee: |
+        Copies preserve words, literals write zero and comparisons branch on the decoded values.
+      operations:
+      - &scalar-copy
+        name: Scalar copy
+        count: $\leq (n+1)(1+2k)$
+        guarantee: Reads one source word and writes exactly the same word to the destination.
+      - name: Zero literal
+        count: $\leq (k+2)n+4k+3$
+        guarantee: *zero-literal
+      - *positivity
+    storage:
+    - name: Abstract cell
+      count: $O(nk+S_{\mathrm{seq}}(n,k))$
+      details: $S_{\mathrm{seq}}(n,k)$ bounds the scratch of the sequentially lowered program, including temporary allocations and primitive and query workspace. The oracle accounts for its backing storage separately.
+      parts:
+      - {name: Peak memory, count: '$\leq (k+2)n+2k+2+S_{\mathrm{seq}}(n,k)$'}
+      - *supplied
+      - {name: Scratch, count: '$\leq S_{\mathrm{seq}}(n,k)$'}
+    sources:
+    - decl:NLAlib.Krylov.Lanczos.Linked.Certification.specification
+    - decl:NLAlib.Krylov.Lanczos.Rounded.runs_solve_seq
+    - decl:NLAlib.Krylov.Lanczos.seqSolveCount
+  stored-scalar:
+    input:
+    - name: $\mathbf A$
+      type: $n\times n$ stored real matrix
+      details: The program reads the stored entries and forms each row's dot product with the current vector using scalar loops.
+    - *start
+    - *cap
+    algorithm: |
+      Operation bindings. `ContextLinear.table` binds `matvec` to a scalar row-product routine that reads the stored matrix. `RoundedScalarBlas.table` then binds `axpy`, `dot`, `copy`, and `scal` to sequential scalar loops.
+    algorithm_sources:
+    - decl:NLAlib.Krylov.Lanczos.Rounded.Stored.Certification.scalarProgram
+    - decl:NLAlib.Ops.ContextLinear.table
+    - decl:NLAlib.Ops.RoundedScalarBlas.table
+    assumptions: |
+      Suppose scalar operations satisfy [standard rounding](/explore/arithmetic-models/#standard) with unit roundoff $u$, and decoded comparisons are exact. Set $d_n=(1+u)^{\max(1,n)}-1$ and $e_a=(1+u)^2-1$ for the sequential vector loops, and $e_m=\sqrt n\bigl((1+u)^{2n}-1\bigr)$ for the stored matrix–vector product. Require $g=d_n+u(1+d_n)<1$ and, with $t=(u+g)/(1-g)$,
+
+      $$\max\{e_m,d_n,e_a,u,t(2+t)\}\le\varepsilon.$$
+
+      The term $t(2+t)$ bounds the squared-norm error from normalizing a direction.
+    accuracy: |
+      Under the additional conditions $k>0$, $\mathbf b\ne\mathbf 0$ and $k\varepsilon\le1/100$, the same run also [bounds Ritz residuals](#stored-scalar-rounded).
+    operations:
+    - name: Total instructions
+      count: $O(n^2k)$
+      guarantee: |
+        The certified bound is $\leq k(33n^2+153n+302)+58n+179$ unit-cost instructions, including arithmetic, comparisons, indexing, addressing, loop control and allocation.
+    - name: Scalar arithmetic
+      count: $O(n^2k)$
+      guarantee: |
+        Each stored matrix–vector product accumulates the $n$ products $A_{ij}v_j$ into each row's sum, starting from zero. It executes $n^2$ additions and $n^2$ multiplications and returns $\widehat{\mathbf w}$ with $\|\widehat{\mathbf w}-\mathbf A\mathbf v\|_2\le e_m\|\mathbf A\|_2\|\mathbf v\|_2$, using the $e_m$ defined in Guarantee.
+      operations:
+      - name: Addition
+        count: $\leq kn^2+2kn+(1+2k)\max(n-1,0)$
+        guarantee: *addition
+      - *subtraction
+      - name: Multiplication
+        count: $\leq kn^2+n(1+4k)$
+        guarantee: *multiplication
+      - *division
+      - *sqrt
+      - *neg
+    - name: Copies, literals and tests
+      count: $O(nk)$
+      guarantee: Copies preserve words, literals write zero and comparisons branch on the decoded values.
+      operations:
+      - *scalar-copy
+      - name: Zero literal
+        count: $\leq 2(k+1)n+4k+3$
+        guarantee: Takes no operands and writes a word that decodes to exactly $0$. The stored matrix–vector product uses it once per row to initialize the accumulator.
+      - *positivity
+    storage:
+    - name: Abstract cell
+      count: $O(n^2+nk+S(n,k))$
+      details: $S(n,k)$ is the static scratch bound of the stored scalar program, covering live temporary allocations and primitive and query workspace.
+      parts:
+      - {name: Peak memory, count: '$\leq n^2+(k+2)n+2k+2+S(n,k)$'}
+      - {name: Supplied storage, count: '$n^2+(k+2)n+2k+2$'}
+      - {name: Scratch, count: '$\leq S(n,k)$'}
+    sources:
+    - decl:NLAlib.Krylov.Lanczos.Rounded.Stored.Certification.scalarSpecification
+    - decl:NLAlib.Krylov.Lanczos.Rounded.Stored.Certification.scalarCountedAlgorithm
+    - decl:NLAlib.Ops.StoredDense.apply
+    - decl:NLAlib.Ops.ScalarProducts.sum
+    - result:lanczos-scalar-rounded-operation-count-ritz-residual
+::: end-implementation-theorem
 
 ## Operations and Storage
 
-These budgets are at the level of vector operations and hold for the two models built from BLAS and matvec calls. The stored scalar program has its own instruction count, stated with its theorem.
+These statements give the primitive-call and scratch bounds for BLAS with oracle.
 
 {{ statement:nlalib-krylov-lanczos-stmtcost-solve }}
 
@@ -59,24 +291,31 @@ These budgets are at the level of vector operations and hold for the two models 
 
 ## Accuracy
 
-::: model exact
-{{ statement:nlalib-krylov-lanczos-runs-solve }}
-::: end-model
+### Exact arithmetic
 
-::: model standard
+{{ statement:nlalib-krylov-lanczos-runs-solve }}
+
+### Standard rounding
+
+::: definition decl:NLAlib.LanczosRun name="Rounded Lanczos recurrence" id=rounded-recurrence
+For a real symmetric matrix, a positive-length rounded run is the three-term recurrence in Paige's ordering with a separate bounded error at each matrix–vector product, vector update, dot product and normalization. The definition specifies the local bounds, near-unit directions and sign conditions on the coupling coefficients for an allowance $0\le\varepsilon\le 1/100$.
+
+The implementation's `Lanczos.Rounded.Output` predicate ties the decoded buffers to this run and its zero padding, and also covers the zero-step case.
+:::
+
 {{ statement:nlalib-krylov-lanczos-certification-algorithm-bdfac892 }}
 
 {{ statement:nlalib-krylov-lanczos-certification-ritzalgorithm-78fee89f }}
-::: end-model
+### Stored scalar program
 
-::: model stored-scalar
+The stored program replaces vector operations and matrix–vector products with scalar loops over the stored entries. Its work counts scalar and structural instructions.
+
 {{ statement:lanczos-scalar-rounded-operation-count-ritz-residual }}
-::: end-model
 
 ## Not yet presented
 
 - The explicit Ritz residual bound of the rounded certificate; it is stated here only for the stored scalar program.
-- The exact and the BLAS-level rounded certificates of the stored program, in which the matrix is stored and the vector operations remain primitives, and the certificate of the program linked with sequential BLAS.
+- The exact and the BLAS-level rounded certificates of the stored program, in which the matrix is stored and the vector operations remain primitives.
 - The finite-precision results about the Lanczos run model are on the theory page [finite-precision Krylov methods](/explore/theory/finite-precision-krylov/), not on this page.
 
 ## Mathematical method

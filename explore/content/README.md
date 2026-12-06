@@ -243,6 +243,70 @@ An unsourced theorem is rejected. Unknown result/declaration names, wrong statem
 kinds, missing relationships, duplicate routes, and unknown generated markers reject
 the build. Metadata associations never establish an execution or accuracy guarantee.
 
+## Structured implementation theorems
+
+Use an `implementation-theorem` block for a result that gives readers the input,
+output, assumptions, accuracy and cost of a program together. An implementation
+page can contain several such blocks alongside the algorithm listing and other results.
+
+```markdown
+::: implementation-theorem
+id: recurrence
+label: Main theorem
+title: Stored recurrence
+input:
+- name: $x$
+  type: Vector of length $n$
+output: A stored result vector $y$.
+algorithm: Copy the input vector to the output.
+algorithm_sources: [decl:Example.program]
+assumptions: Supply separated input and output buffers.
+cost: The work counts calls in the selected operation model.
+operations:
+- name: Vector operations
+  guarantee: All vectors have length $n$.
+  operations:
+  - name: Copy
+    count: $\leq 1$
+    guarantee: Preserves the stored values.
+storage:
+- name: Abstract cell
+  count: $\leq 2n$ cells
+  parts:
+  - name: Supplied storage
+    count: $n$ cells
+  - name: Scratch
+    count: $n$ cells
+models:
+  exact:
+    accuracy: The output equals the mathematical recurrence.
+    sources: [decl:Example.exact]
+  standard:
+    assumptions: The unit roundoff is $u$.
+    accuracy: The componentwise relative error is at most $u$.
+    sources: [result:example-rounded]
+::: end-implementation-theorem
+```
+
+The optional `label` defaults to `Theorem`. Fields accept Markdown and math.
+Use lists with a name, type, and optional
+expandable details to render input and output as tables alongside the pseudocode
+in Algorithm. Guarantee shows `assumptions` before `accuracy`. Guarantee and Costs start
+expanded. The `models` keys select from the page's
+`arithmetic_models` vocabulary. Each variant adds content to the common fields.
+Without variants, put the accuracy and Lean sources at the top level. Each operation
+has a guarantee and can have a count and nested operations. The operation table
+shows each group bound and lets readers expand the group for its individual
+counts. Use $\leq$ for upper bounds. Under `storage`, give each declared format
+its own row and use `parts` to detail its supplied storage and scratch. For
+multiple formats, `peak_memory` can record the model's overall bound on
+simultaneously live payload in bytes. Use `memory_notes` to describe the scope
+and units of the bound.
+
+The selector affects its theorem and the Copy link action captures its selection.
+All variants remain readable without JavaScript. See
+[Ordinary Lanczos](algorithms/lanczos/implementations/ordinary.md) for a worked example.
+
 ## Programs and models of an implementation page
 
 An algorithm page is a named algorithm, with its attribution where the library cites one
@@ -265,8 +329,10 @@ differ, as for the two shifted QR programs. Present the general start in the lis
 certificate of a model starts from zero only, say so inside that model's block and list the
 general-start certificate under "Not yet presented".
 
-**Every non-placeholder page declares its models** in the header and places the generated
-selector first in a `## Model of arithmetic` section, directly after `## Algorithm`:
+**Every non-placeholder page declares its models** in the header. Pages using
+structured implementation theorems place the selector in the theorem. Pages using
+page-wide model blocks place the generated selector first in a `## Model of arithmetic`
+section, directly after `## Algorithm`:
 
 ```yaml
 arithmetic_models:
@@ -301,7 +367,7 @@ entry when a second page needs it.
 **Offer a model only when the library has a reviewed statement** for that program in that
 model. Everything else goes once under `## Not yet presented`.
 
-**Order of sections**: Algorithm (the listing, independent of the model), Model of arithmetic,
+**Order for page-wide selectors**: Algorithm (the listing, independent of the model), Model of arithmetic,
 Operations and Storage, Accuracy, Not yet presented. Put what holds for every model outside
 model blocks. Put what differs inside:
 

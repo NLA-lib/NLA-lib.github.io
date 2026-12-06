@@ -24,6 +24,7 @@ import yaml
 from bibliography import editorial_references, references_panel, frontend_references
 from statement_sources import STATEMENT, load_statements, expand_imports
 
+import theorem_viewer
 from cg_presentation import arithmetic_model_picker, card, disclosure, mathematics, prose
 from notation import math_spans
 from models import FACETS as MODEL_FACETS, FACTS as MODEL_FACTS, PROGRAMS, model_title, tags as model_tags
@@ -72,7 +73,8 @@ class StatementLinks(HTMLParser):
                 self.used.add(identifier)
                 raw = raw[:-1] + ' id="' + identifier + '">'
             href = ('?model=' + model if model else '') + '#' + identifier
-            context = {'href': href, 'label': attrs.get('aria-label', 'statement'), 'inserted': False}
+            context = {'href': href, 'label': attrs.get('aria-label', 'statement'), 'inserted': False,
+                       'viewer': 'theorem-viewer' in attrs.get('class', '').split()}
         self.output.append(raw)
         if tag not in {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr'}:
             self.stack.append((tag, model, context, 'explorer-disclosure-body' in attrs.get('class', '').split()))
@@ -81,7 +83,7 @@ class StatementLinks(HTMLParser):
         for index in range(len(self.stack) - 1, -1, -1):
             if self.stack[index][0] == tag:
                 _, _, context, disclosure_body = self.stack[index]
-                if context and not context['inserted'] and (disclosure_body or tag == 'article'):
+                if context and not context['inserted'] and (tag == 'article' or disclosure_body and not context['viewer']):
                     self.output.append('<p class="source-label statement-actions"><a class="statement-permalink" data-copy-link '
                         'href="' + context['href'] + '" aria-label="' + html.escape('Copy link to ' + context['label'], quote=True) +
                         '">Copy link</a><span class="copy-link-status" role="status"></span></p>')
@@ -705,7 +707,18 @@ class Explorer:
         bibliography='<p>The Explorer maintains this shared bibliography. <a href="/explore/references.bib" download="nla-lib-references.bib">Download the complete bibliography (BibTeX)</a>.</p>'+bibliography
         self.write('references', 'Shared bibliography', bibliography, 'references')
 
-    def generated(self, slot, page):
+    def viewer_evidence(self, ref):
+        kind, _, key = ref.partition(':')
+        if kind == 'result' and key in self.records['results']:
+            key = self.records['results'][key]['primary']
+        elif kind != 'decl':
+            raise ValueError('Unknown implementation theorem source: ' + ref)
+        declaration = self.records['declarations'].get(key)
+        if not declaration or declaration.get('admission_reported'):
+            raise ValueError('Missing or admitted implementation theorem source: ' + ref)
+        return declaration, self.badges(declaration, headline=False) + self.evidence(declaration)
+
+    def generated(self, slot, page, viewer_sources=()):
         if slot == 'software':
             return self.software.home()
         if slot == 'implementation-source':
@@ -826,7 +839,7 @@ class Explorer:
             return self.cards(self.associated(parent, 'tasks'))
         if slot == 'results':
             result_ids, _ = self.selection(page)
-            authored = set()
+            authored = set(viewer_sources)
             for statement in STATEMENT.finditer(page.body):
                 if statement[2] == 'result':
                     authored.add(self.records['results'][statement[3]]['primary'])
@@ -891,8 +904,19 @@ class Explorer:
                 return ''
             slots.append(value)
             return '\n\nEXPLORERGENERATEDBLOCK' + str(len(slots) - 1) + 'END\n\n'
-        text = STATEMENT.sub(lambda m: keep(self.statement_overview(m)), page.body)
-        text = MARKER.sub(lambda m: keep(self.generated(m[1], page)), text)
+        viewers, viewer_sources = set(), set()
+        def viewer_block(match):
+            if page.kind != 'implementation':
+                raise ValueError(f'{page.source}: implementation theorem requires an implementation page')
+            rendered, identifier, sources = theorem_viewer.render(match[1], page, markdown, self.viewer_evidence)
+            if identifier in viewers:
+                raise ValueError(f'{page.source}: duplicate implementation theorem id {identifier}')
+            viewers.add(identifier)
+            viewer_sources.update(sources)
+            return keep(rendered)
+        text = theorem_viewer.BLOCK.sub(viewer_block, page.body)
+        text = STATEMENT.sub(lambda m: keep(self.statement_overview(m)), text)
+        text = MARKER.sub(lambda m: keep(self.generated(m[1], page, viewer_sources)), text)
         models = {model['id']: model for model in page.meta.get('arithmetic_models', [])}
         seen = set()
         def model_block(match):
@@ -908,12 +932,13 @@ class Explorer:
                         html.escape(label, quote=True) + '"><noscript><h3>' +
                         html.escape(label) + '</h3></noscript>' + body + '</section>')
         text = MODEL_BLOCK.sub(model_block, text)
-        # With one model the whole page is in it; blocks distinguish several.
-        if len(models) > 1 and seen != models.keys():
+        # Legacy pages can still use the page-wide selector and model blocks.
+        selectors = sum(m[1] == 'arithmetic-model-selector' for m in MARKER.finditer(page.body))
+        if (selectors or seen or models and not viewers) and len(models) > 1 and seen != models.keys():
             raise ValueError(f'{page.source}: every arithmetic model needs a model block')
-        if models and sum(m[1] == 'arithmetic-model-selector' for m in MARKER.finditer(page.body)) != 1:
+        if (selectors or seen or models and not viewers) and selectors != 1:
             raise ValueError(f'{page.source}: arithmetic models need exactly one selector')
-        if re.search(r'^::: (?:model|end-model)\b', text, re.M):
+        if re.search(r'^::: (?:model|end-model|implementation-theorem|end-implementation-theorem)\b', text, re.M):
             raise ValueError(f'{page.source}: malformed arithmetic model block')
         if re.search(r'\{\{\s*generated:|^::: (theorem|definition)', text, re.M):
             raise ValueError(f'{page.source}: malformed generated marker or statement block')
