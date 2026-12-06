@@ -5,6 +5,7 @@ algorithm: hessenberg-reduction
 title: Bottom-up reduction with stored accumulator
 summary: Reduce a complex matrix and replay the rotation log on a separate stored accumulator, with a tracked unitary-similarity contract.
 status: ready
+sections_collapsed: true
 implementation_declarations:
 - NLAlib.hessenbergReduceQ
 - NLAlib.hessenbergReduceLast
@@ -14,6 +15,42 @@ arithmetic_models:
   arithmetic: standard
   program: stored-scalar
 ---
+
+::: implementation-theorem
+id: accumulated-reduction
+label: Main theorem
+title: Hessenberg reduction with a stored change of basis
+input: |-
+  Two disjoint $N\times N$ complex buffers containing $A$ and an arbitrary initial accumulator $U$.
+output: The overwritten Hessenberg matrix $\widehat H$ and accumulator $\widehat U$.
+algorithm: |-
+  Open a rotation log, reduce the matrix bottom up, replay its rotations on the accumulator and release the log.
+algorithm_sources:
+- decl:NLAlib.hessenbergReduceQ
+- decl:NLAlib.givensReplayColumns
+models:
+  standard:
+    assumptions: |-
+      Use standard rounding, exact comparisons and index conversion, bounded literals and valid separated blocks. Let $N\le n_{\max}$ with $200n_{\max}^2u\le1$.
+    accuracy: |-
+      For an exact unitary $V$, $\widehat H=V^{\mathsf H}(A+E)V$, $\|E\|_2\le50n_{\max}^2u\|A\|_2$, and $\|\widehat U-UV\|_2\le27n_{\max}^2u\|U\|_2$. Termination holds on every tape.
+    cost: |-
+      At positive order and zero offsets the instrumented reducer has a unit-instruction upper bound of $2998N^3$.
+    storage:
+    - name: Real words
+      count: $4N^2$ supplied
+      details: The scoped log adds $N(1+5(N-1))$ words plus nested reduction and replay scratch.
+    sources:
+    - decl:NLAlib.hessenbergReduceQ_hessenbergReducerContract
+    - decl:NLAlib.Schur.size_stmtCost_hessenbergReduceQ_le
+operations:
+- name: Rotation log and reduction
+  count: 1 reduction
+  guarantee: Open the log, apply adjacent rotations and record their generating pairs.
+- name: Accumulator replay
+  count: 1 replay
+  guarantee: The log has $N(N-1)$ positions, including unused identity entries.
+::: end-implementation-theorem
 
 ## Mathematical method
 
@@ -44,7 +81,7 @@ Assume scalar operations satisfy `StdModel u id M`, with exact comparisons and c
 
 ## Operations and Storage
 
-The caller supplies two $2N^2$-word matrix blocks. The wrapper allocates $N(1+5(N-1))$ scoped log words in addition to the reduction and replay's nested scratch. It runs one log opening, one bottom-up reduction, and one replay. The replay contract bounds error using the fixed log capacity of $N(N-1)$ entry positions, including zero-filled identities; this is distinct from the number of active rotations. No closed total instruction or checked peak-space bound is stated here.
+The caller supplies two $2N^2$-word matrix blocks. The wrapper allocates $N(1+5(N-1))$ scoped log words in addition to the reduction and replay's nested scratch. It runs one log opening, one bottom-up reduction, and one replay. The replay contract bounds error using the fixed log capacity of $N(N-1)$ entry positions, including zero-filled identities; this is distinct from the number of active rotations. At positive order with zero offsets, the unit-cost instruction count is at most $2998N^3$ (see the main theorem). The log allocation alone does not bound total peak memory.
 
 ## Accuracy
 
@@ -59,4 +96,4 @@ The guarantee holds for the supplied initial accumulator $U$; it does not assume
 
 ## Not yet presented
 
-This program is a reduction stage, not a complete Schur eigensolver. The [dense Schur pipeline](/explore/algorithms/qr-iteration/implementations/dense-schur/) composes it with later stages. A closed instruction count, total scratch certificate and finite-range machine guarantee are not presented here.
+This program is a reduction stage, not a complete Schur eigensolver. The [dense Schur pipeline](/explore/algorithms/qr-iteration/implementations/dense-schur/) composes it with later stages. The stated numerical bound assumes standard relative rounding. The workspace breakdown gives the explicit log allocation.

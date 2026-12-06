@@ -286,6 +286,106 @@ Rounded-model explanation.
             with self.subTest(models=models), self.assertRaisesRegex(ValueError, 'arithmetic model'):
                 Explorer(self.site, self.content)
 
+    def test_implementation_theorems_group_cost_and_keep_model_choices_local(self):
+        block = r'''
+::: implementation-theorem
+id: recurrence
+label: Main theorem
+title: The recurrence
+input:
+- name: $b$
+  type: Starting vector
+  details: Use the supplied buffer.
+output:
+- name: $x$
+  type: Result vector
+algorithm: Copy the vector.
+algorithm_sources: [decl:N.bound]
+assumptions: Separated buffers.
+cost: Cost in recorded calls.
+operations:
+- name: Arithmetic
+  count: $\leq 2n$
+  guarantee: Returns decoded results.
+  operations:
+  - name: Addition
+    count: $\leq n$
+    guarantee: Computes the sum.
+storage:
+- name: Binary32
+  count: $\leq 4n$ bytes
+  parts:
+  - name: Supplied storage
+    count: $4n$ bytes
+- name: Binary64
+  count: $\leq 8$ bytes
+  parts:
+  - name: Scratch
+    count: $8$ bytes
+peak_memory: $\leq 4n+8$ bytes
+models:
+  exact:
+    accuracy: Exact result.
+    sources: [result:bound]
+  standard:
+    accuracy: Rounded result.
+    sources: [decl:N.bound]
+::: end-implementation-theorem
+'''
+        secondary = block.replace('id: recurrence', 'id: residual').replace('label: Main theorem\n', '')
+        self.page('ordinary.md', block + secondary + '\n{{ generated:results }}',
+                  kind='implementation', id='ordinary', algorithm='lanczos', title='Ordinary Lanczos',
+                  library_algorithm='lanczos', arithmetic_models=[{'id': 'exact', 'arithmetic': 'exact'},
+                                                                  {'id': 'standard', 'arithmetic': 'standard'}])
+        explorer = Explorer(self.site, self.content)
+        page = explorer.pages['implementation:lanczos/ordinary']
+        body = statement_links(explorer.render_body(page))
+        self.assertIn('<article class="explorer-card cg-result theorem-viewer" id="recurrence"', body)
+        self.assertIn('<h3 id="recurrence-title">Main theorem</h3>'
+                      '<p class="theorem-subtitle explorer-statement-label" id="recurrence-subtitle">The recurrence</p>', body)
+        self.assertIn('<h3 id="residual-title">Theorem</h3>'
+                      '<p class="theorem-subtitle explorer-statement-label" id="residual-subtitle">The recurrence</p>', body)
+        self.assertIn('id="model-recurrence" data-theorem-picker', body)
+        self.assertIn('id="model-residual" data-theorem-picker', body)
+        self.assertIn('</p></header><div class="theorem-model-control"><fieldset hidden id="model-recurrence"', body)
+        self.assertIn('<input class="visually-hidden" type="radio" name="model-recurrence" value="exact" checked><span>Exact arithmetic</span>', body)
+        self.assertIn('<input class="visually-hidden" type="radio" name="model-recurrence" value="standard"><span>Standard rounding</span>', body)
+        self.assertIn('<details class="theorem-field theorem-algorithm" id="recurrence-algorithm">', body)
+        algorithm = body[body.index('id="recurrence-algorithm"'):body.index('id="recurrence-accuracy"')]
+        self.assertRegex(algorithm, r'(?s)<h4>Algorithm</h4>.*<h5>Input</h5>.*<h5>Output</h5>.*<h5>Pseudocode</h5>')
+        guarantee = body[body.index('id="recurrence-accuracy"'):body.index('id="recurrence-cost"')]
+        self.assertIn('id="recurrence-accuracy" open><summary><h4>Guarantee</h4>', guarantee)
+        self.assertRegex(guarantee, r'(?s)id="recurrence-assumptions"><p>Separated buffers\.</p>.*Exact result\.')
+        self.assertNotIn('<h4>Assumptions</h4>', body)
+        self.assertIn('<summary>Lean implementation</summary>', body)
+        self.assertIn('<table aria-label="Input"><thead><tr><th scope="col">Name</th><th scope="col">Description</th>', body)
+        self.assertIn('<table aria-label="Output">', body)
+        self.assertIn('<td><details><summary><span>Starting vector</span></summary>', body)
+        self.assertIn('data-theorem-model="exact"><p class="theorem-model-name">Exact arithmetic', body)
+        self.assertIn('id="recurrence-cost" open><summary><h4>Costs</h4>', body)
+        self.assertIn('id="recurrence-operation-counts" open><summary><h5>Operation counts</h5>', body)
+        self.assertIn('<table aria-label="Operation costs"><thead><tr><th scope="col">Operation</th><th scope="col">Count</th>', body)
+        self.assertIn('<details class="theorem-cost-disclosure"><summary><em class="theorem-cost-name">Arithmetic</em>', body)
+        self.assertIn('style="--cost-depth:1"><summary><span class="theorem-cost-name">Addition</span>', body)
+        self.assertIn('id="recurrence-memory" open><summary><h5>Memory</h5>', body)
+        self.assertIn('<th scope="col">Storage format</th><th scope="col">Storage bound</th>', body)
+        self.assertIn('<details class="theorem-cost-disclosure"><summary><em class="theorem-cost-name">Binary32</em>', body)
+        self.assertIn('<details class="theorem-cost-disclosure"><summary><em class="theorem-cost-name">Binary64</em>', body)
+        self.assertIn('style="--cost-depth:1">Scratch</div>', body)
+        self.assertIn(r'<tfoot><tr><th scope="row">Peak memory</th><td><span class="math">\leq 4n+8</span> bytes', body)
+        self.assertIn('href="#recurrence"', body)
+        self.assertNotIn('data-cg-model', body)
+        self.assertNotIn('explorer-result-reference', body)
+        self.assertNotIn('EXPLORERGENERATEDBLOCK', body)
+
+        for invalid, error in [(block.replace('    accuracy: Rounded result.\n', ''), 'requires input'),
+                               (block.replace('    guarantee: Computes the sum.\n', ''), 'each operation'),
+                               (block.replace('decl:N.bound', 'decl:N.missing'), 'Missing or admitted'),
+                               (block * 2, 'duplicate implementation theorem id')]:
+            page.body = invalid
+            with self.subTest(error=error), self.assertRaisesRegex(ValueError, error):
+                explorer.render_body(page)
+
     def test_arithmetic_model_choices_reject_missing_or_unknown_statements(self):
         models = [{'id': 'exact', 'title': 'Exact arithmetic'}, {'id': 'rounded', 'title': 'Rounded arithmetic'}]
         for body, message in [

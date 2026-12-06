@@ -30,12 +30,32 @@
       "Quot.sound",
       "propext"
     ],
+    "NLAlib.Ops.Blas.level1_accounts": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
     "NLAlib.Ops.Blas.seq_certifies": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
     "NLAlib.Ops.Blas.seq_certifies_exact": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "NLAlib.Ops.Blas.seq_cost_axpy": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "NLAlib.Ops.Blas.seq_cost_dot": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "NLAlib.Ops.Blas.sumSeq_accounts": [
       "Classical.choice",
       "Quot.sound",
       "propext"

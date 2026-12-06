@@ -7,6 +7,7 @@ title: BGS + Dense Schur (end-to-end)
 summary: Accepts any dense complex matrix. Regularization and Hessenberg reduction prepare the input for BGS II, which computes the triangular factor and Schur vectors.
 order: 3
 status: ready
+sections_collapsed: true
 library_algorithm: dense-schur
 library_results: false
 arithmetic_models:
@@ -27,11 +28,81 @@ search_aliases:
 
 For any dense complex matrix $\mathbf{A}$, the program combines [BGS II shifted QR](/explore/algorithms/qr-iteration/implementations/rounded-shifted-qr/) with the [BGS III small-block solver](/explore/algorithms/inverse-iteration/implementations/small-eig/) to compute a Schur pair. Choose a relative tolerance $0<\delta\le1$ and failure probability $0<\varphi\le1$. At sufficient precision, the run terminates on every tape and the computed Schur vectors satisfy the orthogonality bound. With probability at least $1-\varphi$ the triangular factor is exactly upper triangular and the reconstruction error is at most $\delta\|\mathbf{A}\|_2$.
 
-The BGS III implementation has explicit bit and work bounds. Selecting a different small-block routine shows the assumptions and guarantees for that case.
-
-{{ generated:arithmetic-model-selector }}
-
 [Algorithm](#section-algorithm) · [Precision](#section-model-of-arithmetic) · [Work](#section-operations-and-storage) · [Accuracy](#section-accuracy) · [Verified solver](#section-the-verified-solver)
+
+::: implementation-theorem
+id: dense-schur-run
+label: Main theorem
+title: Dense Schur factorization
+input: |-
+  Any dense complex matrix $A$ of order $N=n+1$, tolerance $0<\delta\le1$, failure budget $0<\varphi\le1$ and the specified parameter words.
+output: |-
+  The matrix holds $\widehat T$, the accumulator holds $\widehat U$, and one word holds the status.
+algorithm: |-
+  Scale and normalize, add a Ginibre perturbation, reduce to Hessenberg form with an accumulator, run rounded shifted QR, and restore the scale.
+assumptions: |-
+  Use standard scalar rounding with exact bounded index operations, measurable tape-local primitives and independent uniform/Gaussian streams. The precision threshold and leaf depend on the selected model.
+models:
+  bgs-iii-program:
+    assumptions: |-
+      Use the BGS III small-block solver at the scheduled parameters and $u\le u_0(n,\delta,\varphi)$.
+    accuracy: |-
+      On every tape the solver terminates and the orthogonality defect is at most $58Ru\le\delta$, where $R$ bounds the number of rotations. With probability at least $1-\varphi$ it records flag zero, an upper triangular $\widehat T$ and $\|A-\widehat U\widehat T\widehat U^{\mathsf H}\|_2\le\delta\|A\|_2$.
+    cost: |-
+      At unit costs the static count is at most $385382\,N^3(k+1)^4(n_r+n_q+1)(F+1)(T+1)^2$. The certificate also gives the sum of its four stage bounds and glue. Parameter construction is outside the run.
+    algorithm_sources:
+    - decl:NLAlib.Schur.denseSchur
+    storage:
+    - name: Real words
+      count: $4N^2+n_r+n_q+1$ supplied
+      details: |-
+        Two complex matrices plus parameter and flag words. The static program accounts for nested workspace.
+    sources:
+    - decl:NLAlib.Schur.denseSchurAlgorithm
+    - decl:NLAlib.Schur.denseSchurWork
+    - decl:NLAlib.Schur.denseSchur_work_le
+    - result:dense-schur-certificate-accuracy
+    - decl:NLAlib.Schur.denseSchur_terminates
+    operations:
+    - name: Normalize and regularize
+      count: $120N^2+201N^2$
+      guarantee: One call to each stage.
+    - name: Reduce to Hessenberg form
+      count: $2998N^3$
+      guarantee: Reduce the matrix and track the accumulator.
+    - name: Solve the Hessenberg problem
+      count: $381583N^3(k+1)^4(n_r+n_q+1)(F+1)(T+1)^2$
+      guarantee: Includes the BGS III leaf at its scheduled sizes.
+    - name: Compose the stages
+      count: $128(N+1)^2$
+      guarantee: Additional unit-cost bound for the pipeline.
+    finite_execution:
+      source: decl:NLAlib.Ops.RandomizedClaim.holds_finite
+      statement: |-
+        Fix the input and machine limits before sampling. The backend must pass index and word admission, have room for the certified resident payload and unit-cost instruction budget, and satisfy the claim's arithmetic and interpretation hypotheses. Its finite primitive contracts must hold on every tape of the specified law. With probability at least $1-\varphi$ the bounded run meets its resource and write limits, records a zero flag, and returns the stated Schur factors. [Randomized claim](/explore/library/declarations/NLAlib.Schur.denseSchurClaim/)
+  any-small-block:
+    assumptions: |-
+      Supply a leaf meeting the [Schur contract at the required tolerance](?model=any-small-block#section-model-of-arithmetic), including its failure and rotation bounds; require $u\le u_{\rm DenseSchurWith}$.
+    accuracy: |-
+      With probability at least $1-\varphi$ the run records flag zero, an upper triangular factor, reconstruction error at most $\delta\|A\|_2$ and orthogonality defect at most $58Ru$, with $R$ evaluated for this leaf.
+    cost: |-
+      A pipeline certificate needs costs and contracts for the supplied components. Its work combines the stage terms and glue. The fixed BGS III work and bit counts do not price an arbitrary leaf.
+    algorithm_sources:
+    - decl:NLAlib.Schur.denseSchurWith
+    sources:
+    - result:dense-schur-small-block-oracle
+    - decl:NLAlib.Schur.schurPipelineAlgorithm
+    operations:
+    - name: Pipeline stages
+      count: Four stage bounds
+      guarantee: |-
+        Add the supplied normalization, regularization, Hessenberg reduction and shifted QR bounds to the pipeline overhead.
+    storage:
+    - name: Four supplied buffers
+      count: $4N^2+n_r+n_q+1$ real words
+      details: |-
+        Matrix, parameters, accumulator and flag. Scratch depends on the chosen stage implementations.
+::: end-implementation-theorem
 
 ## Algorithm
 
@@ -75,6 +146,8 @@ The certificate from component data, `schurPipelineAlgorithm`, has work and span
 
 ## Model of arithmetic
 
+{{ generated:arithmetic-model-selector }}
+
 Both models have the same machine: the standard model with unit roundoff $u$ and no overflow or underflow, exact natural literals up to $n+1$, exact index operations and comparisons, and draws that store the tape entry. The tape has a stream $s_U$ uniform on $[0,1]$, read by an exact polar disk sampler, and a stream $s_G$ with the standard real Gaussian law. The interpretation is measurable and reads the tape only in the windows of its calls.
 
 ::: model bgs-iii-program
@@ -100,7 +173,7 @@ Work counts instructions: every scalar operation, comparison, index operation, d
 ::: model bgs-iii-program
 {{ statement:nlalib-schur-denseschuralgorithm-90192996 }}
 
-The instrumented static count of the program is at most $384547(n+1)^3(k+1)^4(n_r+n_q+1)(F+1)(T+1)^2$ (`denseSchur_work_le`). At the parameters of the solver it is at most $C(n+1)^3L^9(\log_2L+1)^6$ (`denseSchur_work_le_polylog`), with $L$ as above and an absolute constant $C$ that is not stated in closed form.
+The instrumented static count of the program is at most $385382(n+1)^3(k+1)^4(n_r+n_q+1)(F+1)(T+1)^2$ (`denseSchur_work_le`). At the parameters of the solver it is at most $C(n+1)^3L^9(\log_2L+1)^6$ (`denseSchur_work_le_polylog`), with $L$ as above and an absolute constant $C$ that is not stated in closed form.
 ::: end-model
 
 ::: model any-small-block
@@ -126,6 +199,62 @@ The library states no closed work bound for a general `L`. The certificate from 
 ::: end-model
 
 ## The verified solver
+
+::: implementation-theorem
+id: verified-schur-run
+label: Verified solver
+title: One-shot verified Schur factorization
+input: |-
+  Any dense complex matrix $A$ of order $N=n+1$, tolerance $0<\delta\le1$, failure budget $0<\varphi\le1$ and the specified parameter words.
+output: |-
+  The matrix holds $\widehat T$, the accumulator holds $\widehat U$, and one word holds the status.
+algorithm: |-
+  Keep a copy of $A$, run the dense solver once, zero the strict lower triangle and check the residual with a guard for rounding error.
+models:
+  bgs-iii-program:
+    assumptions: |-
+      Use the concrete dense Schur solver at $\delta_{\rm int}=\delta/(16N)$, its uniform and Gaussian streams, and $u\le u_{\rm ver}$ including the guard threshold.
+    accuracy: |-
+      On every tape a zero flag certifies an upper triangular factor and residual at most $\delta\|A\|_2$. The orthogonality bound holds on every tape and $\Pr[\mathrm{flag}\ne0]\le\varphi$.
+    cost: |-
+      Work and span are bounded by the dense solver monomial plus $1619N^3+32N^2+128$ instructions for the check, copy and frames.
+    algorithm_sources:
+    - decl:NLAlib.Schur.verifiedSchur
+    sources:
+    - result:verified-schur-every-tape
+    - result:verified-schur-failure
+    - decl:NLAlib.Schur.verifiedSchurAlgorithm
+    - decl:NLAlib.Schur.verifiedSchurWork
+    finite_execution:
+      source: decl:NLAlib.Ops.RandomizedClaim.holds_finite
+      statement: |-
+        Fix the input and machine limits before sampling. The backend must pass index and word admission, have room for the certified resident payload and unit-cost instruction budget, and satisfy the claim's arithmetic and interpretation hypotheses. Its finite primitive contracts must hold on every tape of the specified law. With probability at least $1-\varphi$ the bounded run meets its resource and write limits and returns an accepted Schur pair with the stated reconstruction and orthogonality bounds. [Randomized claim](/explore/library/declarations/NLAlib.Schur.verifiedSchurClaim/)
+  any-small-block:
+    assumptions: |-
+      Require a terminating underlying solver satisfying the generic write, accumulator, and probabilistic accuracy hypotheses of the checker. A supplied leaf alone does not establish those hypotheses for the full solver.
+    accuracy: |-
+      The residual check gives flag-conditional accuracy; a probabilistically accurate underlying solver passes subject to the checker’s bounds.
+    cost: |-
+      Charge the supplied solver, copy and residual check. The library’s concrete verified certificate instantiates BGS III.
+    sources:
+    - decl:NLAlib.Schur.verifiedSchurWith_writes
+    - decl:NLAlib.Schur.verifiedSchurWith_measureReal_not_flag_le
+    algorithm_sources:
+    - decl:NLAlib.Schur.verifiedSchurWith
+operations:
+- name: Candidate solve
+  count: 1 solver call
+  guarantee: The checker retains the original input throughout the underlying solve.
+- name: Residual check
+  count: 1 per returned candidate
+  guarantee: |-
+    Zero the strict lower triangle and evaluate the guarded residual; the routine performs no retry.
+storage:
+- name: Original matrix copy
+  count: $2N^2$ additional real words
+  details: |-
+    The copy remains live across the solve and residual check. Total memory also includes the supplied buffers and nested workspace.
+::: end-implementation-theorem
 
 The theorems above are Monte Carlo: on a bad tape the run may store the flag $0$ with an inaccurate pair. A Schur form can be checked afterwards, so the library also proves a verified solver, `verifiedSchurWith Solve`. It copies $\mathbf{A}$, runs the Schur solver `Solve`, and then runs the residual check `schurResidualCheck` on the copy and the output. **On every tape, the flag $0$ implies the accuracy guarantee. Only the chance of a nonzero flag is probabilistic.** The solver runs once: the library proves no retry loop.
 

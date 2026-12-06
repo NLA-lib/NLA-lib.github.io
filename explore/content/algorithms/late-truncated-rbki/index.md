@@ -18,6 +18,8 @@ search_aliases:
 - truncated block Krylov iteration
 - rank-r block Krylov approximation
 result_ids:
+- rbki-frobenius-error
+- rbki-schatten-error
 - rbki-single-vector-gapless-error
 - rbki-any-block-gapless-error
 uses:
@@ -55,6 +57,12 @@ These are tail bounds for narrow start blocks, down to a single start vector. Th
 {{ statement:nlalib-measurereal-specnorm-sub-truncatedsvd-rbki-sq-gt-le-of-haslaw-gaussianmatrix }}
 
 {{ statement:rbki-any-block-gapless-error }}
+
+## Further results
+
+For a late-truncated output $B$ of rank at most $k$, the Frobenius result bounds the expected squared error of $B$. The Schatten result for $1\le p\le 2$ bounds the expected $p$th power of the error of $A P$, where $P$ projects onto the row space of $B$.
+
+{{ generated:results }}
 
 ## Components
 

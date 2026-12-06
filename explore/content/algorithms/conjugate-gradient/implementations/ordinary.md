@@ -25,6 +25,265 @@ arithmetic_models:
   program: stored-scalar
 ---
 
+::: implementation-theorem
+id: cg-output
+label: Main theorem
+title: Carried-residual CG
+input:
+- name: $\mathbf A$
+  type: Real symmetric positive-definite operator
+- name: $\mathbf b$
+  type: Right-hand side in $\mathbb R^n$
+- name: $k$
+  type: Nonnegative iteration cap
+output: The stored iterate $\widehat{\mathbf x}$, recurrence residual $\widehat{\mathbf r}$, direction $\widehat{\mathbf
+  p}$ and retained residual self-product $\widehat\rho$.
+algorithm: |-
+  After the initialization specified for the selected model, repeat at most $k$ times, while the retained $\rho>0$:
+
+  1. $\mathbf q\gets\operatorname{matvec}(\mathbf A,\mathbf p)$.
+  2. $s\gets\operatorname{dot}(\mathbf p,\mathbf q)$.
+  3. $\alpha\gets\rho/s$.
+  4. $\mathbf x\gets\operatorname{axpy}(\alpha,\mathbf p,\mathbf x)$.
+  5. $t\gets-\alpha$.
+  6. $\mathbf r\gets\operatorname{axpy}(t,\mathbf q,\mathbf r)$.
+  7. $\rho'\gets\operatorname{dot}(\mathbf r,\mathbf r)$.
+  8. $\beta\gets\rho'/\rho$.
+  9. $\mathbf q\gets\operatorname{copy}(\mathbf r)$.
+  10. $\mathbf q\gets\operatorname{axpy}(\beta,\mathbf p,\mathbf q)$.
+  11. $\mathbf p\gets\operatorname{copy}(\mathbf q)$.
+  12. $\rho\gets\operatorname{copy}(\rho')$.
+
+  Each assignment denotes a computed operation; $\operatorname{axpy}(a,\mathbf v,\mathbf w)$ updates $\mathbf w$ in place.
+algorithm_sources:
+- decl:NLAlib.Krylov.CG.HSCG.Carried.step
+assumptions: Supply live, separated operands with sufficient capacities. The numerical and initialization assumptions
+  depend on the selected model.
+memory_notes: Storage is in abstract scalar cells. Oracle backing storage is accounted for separately.
+models:
+  exact:
+    algorithm: 'Initialize from a supplied guess $\mathbf x_0$: copy $\mathbf b$ into $\mathbf r$, subtract $\mathbf
+      A\mathbf x_0$, copy $\mathbf r$ into $\mathbf p$, and compute $\rho=\operatorname{dot}(\mathbf r,\mathbf r)$.
+      Vector operations and the matrix–vector product are exact primitives.'
+    algorithm_sources:
+    - decl:NLAlib.Krylov.CG.HSCG.Carried.solve
+    assumptions: Assume exact scalar arithmetic, vector operations, the matrix–vector oracle and decoded positivity
+      tests.
+    accuracy: |-
+      Let $g=\dim\mathcal K(\mathbf A,\mathbf b-\mathbf A\mathbf x_0)$ and $m=\min(k,g)$. The run succeeds and returns
+
+      $$\widehat{\mathbf x}=\mathsf{cg}(\mathbf A,\mathbf b,\mathbf x_0,m).$$
+
+      The returned residual and direction are those of the same exact recurrence, and the stored scalar is the squared residual norm. It stops at the cap or at zero residual.
+    cost: The following upper bounds include initialization. Full work and span additionally charge structural instructions
+      using the chosen weights.
+    operations:
+    - name: Matrix–vector oracle
+      count: $\leq k+1$
+      guarantee: Returns the exact product with the supplied operator.
+    - name: Dot product
+      count: $\leq 2k+1$
+      guarantee: Returns the exact inner product of the two vectors.
+    - name: Scaled vector addition
+      count: $\leq 3k+1$
+      guarantee: Updates the destination to its exact value plus the scalar times the source.
+    - name: Vector copy
+      count: $\leq 2k+2$
+      guarantee: Copies the stored vector exactly.
+    - name: Scalar arithmetic and copies
+      count: $O(k+1)$
+      guarantee: Exact divisions, negations and copies; all divisions reached by this run have nonzero denominators.
+    - name: Positivity test
+      count: $\leq k$
+      guarantee: Returns true exactly when the decoded residual self-product is positive.
+    storage:
+    - name: Abstract cell
+      count: $4n+1+S$
+      details: $P$ is the displayed solver closed over its buffers, and $R$ is its resource model. This static bound
+        includes scoped allocations, primitive workspace and query reservation; it is independent of the particular
+        right-hand side.
+      parts:
+      - name: Supplied storage
+        count: $4n+1$
+      - name: Scratch
+        count: $S=\operatorname{staticPeak}(R,P)$
+    sources:
+    - decl:NLAlib.Krylov.CG.HSCG.Carried.runs_solve
+    - decl:NLAlib.Krylov.CG.HSCG.Carried.staticCost_solve
+    - decl:NLAlib.Krylov.CG.HSCG.Carried.staticPeak_solve_le
+  relative:
+    algorithm: Initialize $\mathbf r$ and $\mathbf p$ by copying $\mathbf b$, then compute $\rho=\operatorname{dot}(\mathbf
+      r,\mathbf r)$. The iterate must initially decode to zero.
+    accuracy: |-
+      Put $\kappa=a'/a$. The run succeeds for some $m\le k$, and its physical output obeys, for $\mathbf A\mathbf x_\star=\mathbf b$,
+
+      $$\begin{aligned}
+      \|\mathbf x_\star-\widehat{\mathbf x}\|_{\mathbf A}^2
+      &\le 4\left(\frac{\sqrt{2\kappa+1}-1}{\sqrt{2\kappa+1}+1}\right)^{2m}\|\mathbf x_\star\|_{\mathbf A}^2\\
+      &\quad+\frac{12000m^2\sqrt m\,E\kappa a'\|\mathbf b\|_2^2}{a^2}
+      +\frac{135m^2E\kappa\|\mathbf b\|_2^2}{a}.
+      \end{aligned}$$
+
+      Here $\|\mathbf v\|_{\mathbf A}^2=\mathbf v^{\mathsf T}\mathbf A\mathbf v$. If $m<k$, the stored recurrence residual is zero. Reaching the cap alone does not imply a requested tolerance.
+    cost: The upper budget includes initialization and all capped rounds. Oracle work and vector-operation work
+      have their declared charges.
+    operations:
+    - name: Matrix–vector oracle
+      count: $\leq k$
+      guarantee: Returns a product with normwise error at most $e_m\|\mathbf A\|_2\|\mathbf v\|_2$.
+    - name: Dot product
+      count: $\leq 2k+1$
+      guarantee: Absolute error at most $d_n\sum_i|x_i y_i|$.
+    - name: Scaled vector addition
+      count: $\leq 3k$
+      guarantee: Componentwise absolute error at most $e_a(|y_i|+|\alpha x_i|)$.
+    - name: Vector copy
+      count: $\leq 2k+2$
+      guarantee: Copies words exactly.
+    - name: Scalar arithmetic and comparisons
+      count: $O(k+1)$
+      guarantee: Scalar operations obey the selected relative-error contracts and positivity tests inspect decoded
+        values exactly.
+    storage:
+    - name: Abstract cell
+      count: $4n+1+S$
+      details: $P$ is the selected closed program. The static scratch includes scoped, primitive and query workspace.
+      parts:
+      - name: Supplied storage
+        count: $4n+1$
+      - name: Scratch
+        count: $S=\operatorname{staticPeak}(R,P)$
+    sources:
+    - decl:NLAlib.Krylov.CG.HSCG.Carried.Rounded.runs_solve
+    - decl:NLAlib.Krylov.CG.HSCG.Carried.Rounded.Output.stable
+    - decl:NLAlib.Krylov.CG.HSCG.Carried.Rounded.staticCost_solve
+    assumptions: |-
+      Start with $\mathbf x_0=\mathbf 0$. Let $\sigma(\mathbf A)\subseteq[a,a']$ with $a>0$, and choose $0\le E\le1/100$ satisfying
+
+      $$3Ea'\le a,\qquad k^2\sqrt k\,E(a'/a)^2\le10^{-5}.$$
+
+      Decoded comparisons are exact. Scalar error is at most $u$, dot error at most $d_n$, vector-update error at most $e_a$, and matrix–vector error at most $e_m\|\mathbf A\|_2\|\mathbf v\|_2$, with $\max\{u,d_n,e_a,e_m\}\le E$.
+  standard:
+    algorithm: Initialize $\mathbf r$ and $\mathbf p$ by copying $\mathbf b$, then compute $\rho=\operatorname{dot}(\mathbf
+      r,\mathbf r)$. The iterate must initially decode to zero.
+    accuracy: |-
+      Put $\kappa=a'/a$. The run succeeds for some $m\le k$, and its physical output obeys, for $\mathbf A\mathbf x_\star=\mathbf b$,
+
+      $$\begin{aligned}
+      \|\mathbf x_\star-\widehat{\mathbf x}\|_{\mathbf A}^2
+      &\le 4\left(\frac{\sqrt{2\kappa+1}-1}{\sqrt{2\kappa+1}+1}\right)^{2m}\|\mathbf x_\star\|_{\mathbf A}^2\\
+      &\quad+\frac{12000m^2\sqrt m\,E\kappa a'\|\mathbf b\|_2^2}{a^2}
+      +\frac{135m^2E\kappa\|\mathbf b\|_2^2}{a}.
+      \end{aligned}$$
+
+      Here $\|\mathbf v\|_{\mathbf A}^2=\mathbf v^{\mathsf T}\mathbf A\mathbf v$. If $m<k$, the stored recurrence residual is zero. Reaching the cap alone does not imply a requested tolerance.
+    cost: The upper budget includes initialization and all capped rounds. Oracle work and vector-operation work
+      have their declared charges.
+    operations:
+    - name: Matrix–vector oracle
+      count: $\leq k$
+      guarantee: Returns a product with normwise error at most $e_m\|\mathbf A\|_2\|\mathbf v\|_2$.
+    - name: Dot product
+      count: $\leq 2k+1$
+      guarantee: Absolute error at most $d_n\sum_i|x_i y_i|$.
+    - name: Scaled vector addition
+      count: $\leq 3k$
+      guarantee: Componentwise absolute error at most $e_a(|y_i|+|\alpha x_i|)$.
+    - name: Vector copy
+      count: $\leq 2k+2$
+      guarantee: Copies words exactly.
+    - name: Scalar arithmetic and comparisons
+      count: $O(k+1)$
+      guarantee: Scalar operations obey the selected relative-error contracts and positivity tests inspect decoded
+        values exactly.
+    storage:
+    - name: Abstract cell
+      count: $4n+1+S$
+      details: $P$ is the selected closed program. The static scratch includes scoped, primitive and query workspace.
+      parts:
+      - name: Supplied storage
+        count: $4n+1$
+      - name: Scratch
+        count: $S=\operatorname{staticPeak}(R,P)$
+    sources:
+    - decl:NLAlib.Krylov.CG.HSCG.Carried.Rounded.runs_solve_of_model
+    - decl:NLAlib.Krylov.CG.HSCG.Carried.Rounded.staticCost_solve
+    - decl:NLAlib.CGRun.quadForm_sub_x_le_four_mul_pow_add
+    assumptions: |-
+      Start with $\mathbf x_0=\mathbf 0$. Let $\sigma(\mathbf A)\subseteq[a,a']$ with $a>0$, and choose $0\le E\le1/100$ satisfying
+
+      $$3Ea'\le a,\qquad k^2\sqrt k\,E(a'/a)^2\le10^{-5}.$$
+
+      Decoded comparisons are exact. The selected standard profile admits $n$. Its scalar, dot, vector-update, scaling and matvec errors satisfy `Standard.Accuracy`: $\max\{e_m,e_a,16u,16d_n,16e_{\mathrm{scal}}\}\le E$. Sequential summation has $d_n=(1+u)^{\max(1,n)}-1$; pairwise summation uses its own coefficient and admissibility condition.
+  stored-scalar:
+    algorithm: The certified stored scalar program starts at zero. Every product reads the stored matrix entry by
+      entry; vector operations and dot products are sequential scalar loops.
+    accuracy: |-
+      Put $\kappa=a'/a$. The run succeeds for some $m\le k$, and its physical output obeys, for $\mathbf A\mathbf x_\star=\mathbf b$,
+
+      $$\begin{aligned}
+      \|\mathbf x_\star-\widehat{\mathbf x}\|_{\mathbf A}^2
+      &\le 4\left(\frac{\sqrt{2\kappa+1}-1}{\sqrt{2\kappa+1}+1}\right)^{2m}\|\mathbf x_\star\|_{\mathbf A}^2\\
+      &\quad+\frac{12000m^2\sqrt m\,E\kappa a'\|\mathbf b\|_2^2}{a^2}
+      +\frac{135m^2E\kappa\|\mathbf b\|_2^2}{a}.
+      \end{aligned}$$
+
+      Here $\|\mathbf v\|_{\mathbf A}^2=\mathbf v^{\mathsf T}\mathbf A\mathbf v$. If $m<k$, the stored recurrence residual is zero. Reaching the cap alone does not imply a requested tolerance.
+    cost: Work and sequential span are bounded by the same unit-instruction polynomial.
+    operations:
+    - name: Total unit-cost instructions
+      count: $O(n^2k+nk+k+n+1)$
+      guarantee: At most $33n^2k+157nk+242k+50n+127$ instructions, including scalar arithmetic, comparisons, indexing,
+        addressing, loops and allocation.
+    storage:
+    - name: Abstract cell
+      count: $\leq n^2+4n+1+S$
+      details: The supplied cells include the stored matrix, right-hand side, three output vectors and retained
+        scalar. Scratch is that of the actual scalar tree, including all temporary and primitive/query workspace.
+      parts:
+      - name: Initial modeled words
+        count: $n^2+4n+1$
+      - name: Scratch
+        count: $S=\operatorname{staticPeak}(R,P_{\mathrm{scalar}})$
+    memory_notes: |
+      Here $S=\operatorname{staticPeak}(R,P_{\mathrm{scalar}})(n,k)$ for the scalar resource model $R$ and the actual stored scalar program. It includes scoped temporary allocations and primitive and query workspace. The initial modeled words include every supplied output capacity, including entries not reached before early exit. These are abstract payload cells; no native byte or bit-storage estimate is asserted.
+    sources:
+    - result:cg-scalar-rounded-operation-count-energy-error
+    - decl:NLAlib.Krylov.CG.HSCG.Carried.Rounded.Stored.Certification.scalarSpecification
+    algorithm_sources:
+    - decl:NLAlib.Krylov.CG.HSCG.Carried.Rounded.Stored.Certification.scalarProgram
+    input:
+    - name: $\mathbf A$
+      type: Stored real symmetric positive-definite $n\times n$ matrix
+    - name: $\mathbf b$
+      type: Vector in $\mathbb R^n$
+    - name: $k$
+      type: Iteration cap
+    assumptions: |-
+      Start with $\mathbf x_0=\mathbf 0$. Let $\sigma(\mathbf A)\subseteq[a,a']$ with $a>0$, and choose $0\le E\le1/100$ satisfying
+
+      $$3Ea'\le a,\qquad k^2\sqrt k\,E(a'/a)^2\le10^{-5}.$$
+
+      Decoded comparisons are exact. Scalar arithmetic has unit roundoff $u\ge0$. The sequential vector loops and stored matrix–vector product satisfy `Standard.Accuracy` for the common allowance $E$, including $16u\le E$. No BLAS or matvec correctness callback is assumed at this scalar endpoint.
+    finite_execution:
+    - source: decl:NLAlib.Krylov.CG.HSCG.Carried.Rounded.Stored.Certification.scalarProgram_work_le_and_quadForm_le
+      statement: |
+        For a finite backend satisfying the scalar primitive contracts, suppose its index and address admission check succeeds and its payload and source-instruction budgets cover the certified bounds. Then the checked executor succeeds, and the same energy-norm error guarantee above holds on the state it actually returns, under the same numerical hypotheses.
+
+        Peak modeled payload is at most $n^2+4n+1+S$, where $S$ is the scalar program's static peak scratch. Work satisfies the displayed instruction polynomial; admission separately checks that the full source-instruction manifest fits the machine's instruction budget. Admission includes word legality and the selected finite index width; no successful-run premise is assumed.
+    - source: decl:NLAlib.Krylov.CG.HSCG.Carried.Rounded.Stored.Certification.scalarProgram_norm_sub_mulVec_le
+      statement: |
+        **Attainable true-residual accuracy.** Under the stored scalar model's assumptions above, additionally require $0<E\le1/100$, $0<a\le a'$, $k>0$, and
+
+        $$k\ge k_\star(\kappa,E)=\left\lceil\frac{\sqrt{2\kappa+1}+1}{2}\log\!\left(\frac{\sqrt{2\kappa+1}}{4E}\right)\right\rceil_+,$$
+
+        where $\kappa=a'/a$ and $\lceil\cdot\rceil_+$ is the nonnegative integer ceiling. Retain both precision restrictions $3Ea'\le a$ and $k^2\sqrt k\,E\kappa^2\le10^{-5}$. For every solution $\mathbf A\mathbf x_\star=\mathbf b$, the iterate actually stored by this zero-start program satisfies
+
+        $$\|\mathbf b-\mathbf A\widehat{\mathbf x}\|_2\le(11k+8)Ea'\left(\|\mathbf x_\star\|_2+\frac{\|\mathbf x_\star\|_{\mathbf A}}{\sqrt a}\right).$$
+
+        This bounds the true residual, including when the program exits early with a zero recurrence residual. The lower bound on the cap and its precision window must hold together; they restrict the admissible condition numbers. The same instruction and modeled-payload bounds apply. For a finite backend, require the primitive contracts, legal words, successful index/address admission and sufficient payload and source-instruction budgets; the guarantee then holds on the state returned by the checked executor.
+::: end-implementation-theorem
+
 ## Mathematical method
 
 {{ generated:mathematical-method }}

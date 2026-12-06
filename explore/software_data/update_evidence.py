@@ -156,6 +156,9 @@ IMPLEMENTATIONS = {
             'If multiplication has unit roundoff u and summation has error coefficient e, the absolute dot-product error is at most ((1 + u)(1 + e) − 1) times the sum of the absolute products.',
             'With exact scalar operations and sequential summation, the decoded output equals the mathematical dot product.',
             [('Executable Lean implementation', 'NLAlib/Ops/Blas/Dot', 'NLAlib.Ops.dotSumRoutine', 'program'),
+             ('Sequential DOT operation counts', 'NLAlib/Ops/Profiles/BlasCert', 'NLAlib.Ops.Blas.seq_cost_dot', 'cost'),
+             ('Scalar loop workspace', 'NLAlib/Ops/Profiles/Blas', 'NLAlib.Ops.Blas.level1_accounts', 'memory'),
+             ('Sequential summation workspace', 'NLAlib/Ops/Profiles/Blas', 'NLAlib.Ops.Blas.sumSeq_accounts', 'memory'),
              ('Sequential execution proof', 'NLAlib/Ops/Blas/DotExecution', 'NLAlib.Ops.dotSum_wp_seq', 'storage'),
              ('Rounding-error proof', 'NLAlib/Ops/Blas/Dot', 'NLAlib.Ops.dotSumRoutine_meets', 'accuracy'),
              ('Callable dot-product contract', 'NLAlib/Ops/Blas/Dot', 'NLAlib.Ops.dotSum_satisfies', 'accuracy'),
@@ -167,6 +170,8 @@ IMPLEMENTATIONS = {
              'With nonnegative unit roundoff u, each output error is at most ((1 + u)² − 1) times the sum of the magnitudes of the original entry and the scaled input.',
              'With exact scalar operations, the linked BLAS profile returns the decoded vector αx + y.',
              [('Executable Lean implementation', 'NLAlib/Ops/Blas/Level1', 'NLAlib.Ops.axpyLoopRoutine', 'program'),
+              ('Sequential AXPY operation counts', 'NLAlib/Ops/Profiles/BlasCert', 'NLAlib.Ops.Blas.seq_cost_axpy', 'cost'),
+              ('Scalar loop workspace', 'NLAlib/Ops/Profiles/Blas', 'NLAlib.Ops.Blas.level1_accounts', 'memory'),
               ('Store update proof', 'NLAlib/Ops/Blas/Level1', 'NLAlib.Ops.axpyLoopRoutine_meets_exact', 'storage'),
               ('Rounding-error proof', 'NLAlib/Ops/Blas/Level1', 'NLAlib.Ops.axpyLoopRoutine_meets', 'accuracy'),
               ('Callable in-place contract', 'NLAlib/Ops/Blas/Level1', 'NLAlib.Ops.axpyLoop_satisfies', 'accuracy'),
@@ -195,12 +200,12 @@ def implementations(read_at, default_revision, family_revisions):
         read = partial(read_at, revision)
         references = []
         for label, module, name, role in sources:
-            starts = [f"{kind} {name.split('.')[-1]} " for kind in ('def', 'theorem', 'structure')]
+            starts = [f"{kind} {name.split('.')[-1]} " for kind in ('def', 'theorem', '@[countNF] theorem', 'structure')]
             source = location(read, Path(module + '.lean'), *starts)
             path = Path(source['file'])
             text = read(path).decode()
             lines = text.splitlines(keepends=True)
-            beginning = ''.join(lines[source['line'] - 1:])
+            beginning = ''.join(lines[source['line'] - 1:]).removeprefix('@[countNF] ')
             if beginning.startswith('theorem '):
                 # The proof separator ends a line; intermediate type arguments and
                 # let-bindings may also contain := within the declaration.

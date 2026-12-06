@@ -6,6 +6,7 @@ algorithm: iterative-refinement
 title: Cholesky refinement in three precisions
 summary: A fixed scalar program that factors at one precision, computes residuals at a second and updates at a third, certified for stored positive definite matrices.
 status: ready
+sections_collapsed: true
 order: 1
 library_algorithm: iterative-refinement-three-precision
 library_results: false
@@ -20,70 +21,78 @@ search_aliases:
 
 This is the library's mixed-precision program. Every arithmetic operation is a scalar operation at one of three precision tags, conversions between precisions are explicit operations, and the matrix is stored and read by the program. No operation is an oracle.
 
-## Mathematical method
+::: implementation-theorem
+id: refinement-guarantee
+label: Main theorem
+title: Forward error of three-precision Cholesky refinement
+input:
+- name: $\mathbf A$
+  type: Stored positive definite $n\times n$ matrix in column-major order
+- name: $\mathbf b,\mathbf x_0$
+  type: Working-precision vectors of length $n$
+- name: $k$
+  type: Number of refinement steps
+output: Buffer 2 contains the final iterate $\hat{\mathbf x}$ in place of $\mathbf x_0$.
+algorithm: |
+  ```text
+  input: A (n x n, positive definite), b, x, stored at the working precision
+  L := A narrowed to precision F
+  L := Cholesky(L), left-looking, in place, at precision F
+  A_R := A, b_R := b, widened to precision R
+  repeat k times:
+      x_R := x widened to precision R
+      r_R := b_R - A_R x_R, at precision R
+      r   := r_R narrowed to precision W
+      d   := r narrowed to precision F
+      solve L y = d, then L^T d = y, in place, at precision F
+      d_W := d widened to precision W
+      x   := x + d_W, at precision W
+  output: x
+  ```
+algorithm_sources: [decl:NLAlib.LinearSystems.Refinement.Rounded.solve]
+assumptions: |
+  Scalar operations at the factorization, working and residual precisions satisfy the standard relative-error model with unit roundoffs $u_f,u,u_r$. Widening from factorization to working and from working to residual precision is exact. Narrowing in the reverse directions has relative error at most the destination roundoff. These are assumptions on the machines for all operands.
 
-{{ generated:mathematical-method }}
+  Let $\kappa=\kappa_2(\mathbf A)$ and $(n+1)u_r<1$. Write $\gamma_m(u_r)=(1-u_r)^{-m}-1$. At an admitted size, require
+  $$\theta=48(n+1)^2\kappa u_f\le 1,\qquad \eta=(1+u)(n+1)\gamma_{n+1}(u_r),$$
+  $$\varphi=(1+u)(\theta+(1+\theta)\kappa(u+\eta))<1,\qquad \xi=(1+u)(1+\theta)2\kappa\eta+u.$$
+  For positive orders the size check requires the same smallness and contraction conditions at condition number one.
+accuracy: |
+  The program completes all $k$ steps, with positive computed pivots, and for every solution $\mathbf A\mathbf x_\star=\mathbf b$ its stored output satisfies
+  $$\|\mathbf{x}_\star-\hat{\mathbf{x}}\|\le\varphi^k\|\mathbf{x}_\star-\mathbf{x}_0\|+\frac{\xi}{1-\varphi}\|\mathbf{x}_\star\|.$$
 
-## Algorithm
+  For a finite machine, the same output and work bounds hold when the primitive contracts and bounds check hold and the machine supplies the certified payload and source-instruction budgets.
+cost: |
+  Each scalar operation, cast and structural instruction costs one. Factorization followed by $k$ solves, residuals and updates has work and sequential span at most
+  $$52n^3+104n^2k+97n^2+125nk+38n+113k+119.$$
+  The first term is cubic in the matrix order, and the work of each refinement step is quadratic.
+storage:
+- name: Abstract cell
+  parts:
+  - name: Supplied matrix and vectors
+    count: $n^2+2n$ cells
+  - name: Peak scratch
+    count: "`staticPeak resources program d`"
+    details: Captures the temporary buffers simultaneously live in the scalar program. All three precisions use the same cell charge.
+peak_memory: Supplied payload plus peak scratch in modeled cells.
+models:
+  three-precisions:
+    sources: [result:three-precision-iterative-refinement]
+::: end-implementation-theorem
 
-```text
-input: A (n x n, positive definite), b, x, stored at the working precision
-L := A narrowed to precision F
-L := Cholesky(L), left-looking, in place, at precision F
-A_R := A, b_R := b, widened to precision R
-repeat k times:
-    x_R := x widened to precision R
-    r_R := b_R - A_R x_R, at precision R
-    r   := r_R narrowed to precision W
-    d   := r narrowed to precision F
-    solve L y = d, then L^T d = y, in place, at precision F
-    d_W := d widened to precision W
-    x   := x + d_W, at precision W
-output: x
-```
-
-The number of steps $k$ is fixed: the program has no stopping test. It is the routine `LinearSystems.Refinement.Rounded.solve`, built from `Cholesky.leftLooking`, `TriangularSolve.forward`, `TriangularSolve.backward`, `Refinement.residualRows`, `Refinement.addInPlace` and `Refinement.castLoop`. The matrix is stored by columns.
-
-| Buffer | Content |
-| --- | --- |
-| 0 | The $n^2$ words of $\mathbf{A}$, read only |
-| 1 | The $n$ words of $\mathbf{b}$, read only |
-| 2 | The $n$ words of $\mathbf{x}_0$, overwritten by the output |
-
-## Model of arithmetic
-
-{{ generated:arithmetic-model-selector }}
-
-There are three machines, each in the standard model on all its operands, with unit roundoffs $u_f$ (factorization), $u$ (working) and $u_r$ (residual), and four casts:
-
-| Cast | Assumption |
-| --- | --- |
-| Working to factorization | relative error at most $u_f$ |
-| Factorization to working | exact |
-| Working to residual | exact |
-| Residual to working | relative error at most $u$ |
-
-The theorem does not assume an order among $u_f,u,u_r$, but the exact widening casts are what the usual order $u_r\le u\le u_f$ provides. Overflow and underflow are not modelled, and the machines are abstract: no IEEE format is fixed.
-
-## Operations and Storage
-
-Each scalar operation, cast and structural instruction counts one. The work and span are at most
-
-$$52n^3+104n^2k+97n^2+125nk+38n+113k+119$$
-
-instructions, so factorization is $O(n^3)$ and each refinement step $O(n^2)$. The count does not distinguish the cost of an operation at different precisions. The supplied buffers hold $n^2+2n$ words, and the scratch is bounded by the static count of the program. Storage is in abstract cells of one size: the low-precision factor is not credited with using fewer bytes.
-
-## Accuracy
+## Related statements
 
 {{ statement:three-precision-iterative-refinement }}
-
-An admitted size is one where these conditions hold for the identity matrix, so that the certificate covers at least one input at each size. Success is proved, not assumed: under the hypotheses every computed pivot is positive.
 
 {{ statement:cholesky-backward-error }}
 
 {{ statement:nlalib-computation-norm-inv-mulvec-sub-le-of-ischoltrace }}
 
 The bound is normwise in the 2-norm. Its condition on $u_f$ carries a factor $(n+1)^2$ and its limiting term a factor of order $(n+1)^2\kappa u_r$; neither constant is claimed to be sharp.
+
+## Mathematical method
+
+{{ generated:mathematical-method }}
 
 ## Not yet presented
 

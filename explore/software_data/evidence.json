@@ -463,6 +463,33 @@
             "line": 126
           },
           {
+            "label": "Sequential DOT operation counts",
+            "name": "NLAlib.Ops.Blas.seq_cost_dot",
+            "role": "cost",
+            "file": "NLAlib/Ops/Profiles/BlasCert.lean",
+            "line": 243,
+            "signature": "theorem seq_cost_dot (n : ℕ) :\n    (seq (Op := Op) (Tst := Tst)).cost (Has.inj Blas1Op.dot) [n] =\n      n • sc .mul + (sc (.lit 0) + ((1 - (1 - n)) • sc .copy + (n - 1) • sc .add))",
+            "file_sha256": "59d815a8c086506a21e3bb7dab95123de793a09058fc1374b8654f99910b2ef1"
+          },
+          {
+            "label": "Scalar loop workspace",
+            "name": "NLAlib.Ops.Blas.level1_accounts",
+            "role": "memory",
+            "file": "NLAlib/Ops/Profiles/Blas.lean",
+            "line": 148,
+            "signature": "theorem level1_accounts (wsum : ℕ → ℕ) (I : Interp Op Tst K) :\n    (level1Table (Op := Op)).Accounts I (ws wsum) level1Cost (ws wsum)",
+            "file_sha256": "33aa2249e47e6e9b4a74f82dff856acb3bc5a15afb4c03ba161d9108db29cc7b"
+          },
+          {
+            "label": "Sequential summation workspace",
+            "name": "NLAlib.Ops.Blas.sumSeq_accounts",
+            "role": "memory",
+            "file": "NLAlib/Ops/Profiles/Blas.lean",
+            "line": 175,
+            "signature": "theorem sumSeq_accounts (I : Interp Op Tst K) :\n    (sumSeqTable (Op := Op)).Accounts I (ws 0) sumSeqCost (ws 0)",
+            "file_sha256": "33aa2249e47e6e9b4a74f82dff856acb3bc5a15afb4c03ba161d9108db29cc7b"
+          },
+          {
             "label": "Sequential execution proof",
             "name": "NLAlib.Ops.dotSum_wp_seq",
             "role": "storage",
@@ -543,6 +570,24 @@
             "role": "program",
             "file": "NLAlib/Ops/Blas/Level1.lean",
             "line": 110
+          },
+          {
+            "label": "Sequential AXPY operation counts",
+            "name": "NLAlib.Ops.Blas.seq_cost_axpy",
+            "role": "cost",
+            "file": "NLAlib/Ops/Profiles/BlasCert.lean",
+            "line": 288,
+            "signature": "theorem seq_cost_axpy (n : ℕ) :\n    (seq (Op := Op) (Tst := Tst)).cost (Has.inj Blas1Op.axpy) [n] =\n      n • (sc .mul + sc .add)",
+            "file_sha256": "59d815a8c086506a21e3bb7dab95123de793a09058fc1374b8654f99910b2ef1"
+          },
+          {
+            "label": "Scalar loop workspace",
+            "name": "NLAlib.Ops.Blas.level1_accounts",
+            "role": "memory",
+            "file": "NLAlib/Ops/Profiles/Blas.lean",
+            "line": 148,
+            "signature": "theorem level1_accounts (wsum : ℕ → ℕ) (I : Interp Op Tst K) :\n    (level1Table (Op := Op)).Accounts I (ws wsum) level1Cost (ws wsum)",
+            "file_sha256": "33aa2249e47e6e9b4a74f82dff856acb3bc5a15afb4c03ba161d9108db29cc7b"
           },
           {
             "label": "Store update proof",

@@ -6,6 +6,7 @@ algorithm: spectral-bisection
 title: Shah’s randomized Hermitian eigensolver
 summary: Shah's Hermitian eigensolver with an explicit precision bound, stored-word arithmetic, and certified resources.
 status: ready
+sections_collapsed: true
 library_algorithm: spectral-bisection
 library_results: false
 arithmetic_models:
@@ -23,13 +24,57 @@ source_guides:
 - docs/algorithms/Spectral-Bisection.md
 ---
 
-For a stored Hermitian matrix $A$ with $\|A\|_2\le R_0$, choose a tolerance $\varepsilon$ and a failure budget $\theta$. Under Shah’s arithmetic and sampling assumptions, with probability at least $1-\theta$ the stored basis $U$ and eigenvalue estimates $d$ satisfy $\|A-U\operatorname{diag}(d)U^*\|_2\le 2\varepsilon R_0$, and every singular value of $U$ lies within $\varepsilon/3$ of one.
+::: implementation-theorem
+id: counted-diagonalization
+label: Main theorem
+title: Shah diagonalization on the counted run
+input: |-
+  A stored Hermitian matrix $A$ of order $n$ with $\|A\|_2\le R$, tolerance $\varepsilon$, failure budget $0<\theta\le1$, sign tolerance $\beta$, depth $L$, sign cap $c$ and a random tape.
+output: A complex basis $U$ and real eigenvalue estimates $d$.
+algorithm: |-
+  Use shifted sign iterations and sampled QR to split each active node. Compress the children, then reconstruct the basis and undo the shifts on the upward traversal.
+algorithm_sources:
+- decl:NLAlib.SpectralBisection.bisectionProgram
+models:
+  float-machine:
+    assumptions: |-
+      For the counted accuracy theorem require $n\ge2$, $0<\varepsilon\le2^{-15}$, sufficient depth and sign fuel, exact bounded dimension literals and independent uniform and Gaussian samples. The [bit-count theorem](/explore/statements/f4d4d0ae-90be-549e-ada9-fcf1cc63b4af/) gives explicit precision thresholds and examples. The [combined theorem](#operation-count-accuracy) specifies the admissible machine precision, $\beta$, floor, range and primitive cost contracts.
+    accuracy: |-
+      The certified run completes within its resources on every tape. With probability at least $1-\theta$ the decoded factors satisfy $\|A-U\operatorname{diag}(d)U^{\mathsf H}\|_2\le2\varepsilon R$ and the singular values of $U$ lie in $[1-\varepsilon/3,1+\varepsilon/3]$.
+    cost: |-
+      Work and span include scalar instructions as well as $(L+1)(2c+11)T(n)$ matrix work for a monotone superadditive primitive majorant $T$. The [explicit polynomial](#operation-count-accuracy) prices the scalar part.
+    operations:
+    - name: Matrix kernels
+      count: $\le (L+1)(2c+11)T(n)$
+      guarantee: Total work charged to multiplication and QR across the recursion.
+    - name: Scalar and structural instructions
+      count: $\le (L+1)cP(n)+LQ(n)+S(n)$
+      guarantee: |-
+        The [three explicit cubic polynomials](#operation-count-accuracy) count the remaining instructions.
+    - name: Tape words
+      count: $(L+1)(n+4n^2)$
+      guarantee: Exact number consumed, independent of splits.
+    storage:
+    - name: Scalar cells
+      count: $6n^2L+32n^2+4nL+7n+2L+24+E(n)$ scratch
+      details: |-
+        $E(n)$ is the maximum declared multiplication or QR workspace over sizes through $n$. Add $4n^2+n+3$ supplied cells for resident payload.
+    sources:
+    - result:spectral-bisection-operation-count-accuracy
+    - decl:NLAlib.SpectralBisection.bisectionRoutine_meets
+    - decl:NLAlib.SpectralBisection.staticPeak_workspaceEnvelope_le
+    - decl:NLAlib.SpectralBisection.initialBytes_add_staticPeak_workspaceEnvelope_le
+    finite_execution:
+      source: decl:NLAlib.Ops.RandomizedClaim.holds_finite
+      statement: |-
+        Fix the input and machine limits before sampling. The backend must pass index and word admission, have room for the certified resident payload and unit-cost instruction budget, and satisfy the claim's arithmetic and interpretation hypotheses. Its finite primitive contracts must hold on every tape of the specified law. The bounded run returns within its resource limits and satisfies both diagonalization bounds with probability at least $1-\theta$. [Randomized claim](/explore/library/declarations/NLAlib.SpectralBisection.countedBisectionClaim/)
+::: end-implementation-theorem
+
+## Worked example and scaling
 
 **Precision and work.** Write $\Lambda=\log_2(n/(\varepsilon\theta))$. The sufficient mantissa length is $O(\Lambda)$. With classical cubic multiplication and QR, NLAlib’s worst-case work is $O(n^3\log(1/\varepsilon)\,\Lambda)$ for $n\ge2$, using the depth and sign-iteration limits in the precision theorem. The native bound includes scalar instructions and the declared work of the matrix kernels. [Precision theorem](#precision) · [Native work and accuracy theorem](#operation-count-accuracy)
 
 **Example.** At $n=1000$, $R_0=1$, $\varepsilon=2^{-15}$ and $\theta=0.01$, **104 mantissa bits** suffice for reconstruction error at most $2^{-14}$ and singular values within $2^{-15}/3$ of one, jointly with probability at least 99%. The depth is 20 and the sign-iteration cap is 127. At these caps the native work bound is $999{,}199{,}043{,}169{,}780+5{,}565\,T(1000)$, where $T(1000)$ bounds the cost of one matrix kernel at order up to 1,000.
-
-[Algorithm](#section-algorithm) · [Precision in bits](#precision) · [Work and storage](#section-operations-and-storage) · [Combined guarantee for the stored output](#operation-count-accuracy)
 
 ## Algorithm
 

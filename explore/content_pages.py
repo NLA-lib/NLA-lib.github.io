@@ -24,6 +24,7 @@ import yaml
 from bibliography import editorial_references, references_panel, frontend_references
 from statement_sources import STATEMENT, load_statements, expand_imports
 
+import theorem_viewer
 from cg_presentation import arithmetic_model_picker, card, disclosure, mathematics, prose
 from notation import math_spans
 from models import FACETS as MODEL_FACETS, FACTS as MODEL_FACTS, PROGRAMS, model_title, tags as model_tags
@@ -72,7 +73,8 @@ class StatementLinks(HTMLParser):
                 self.used.add(identifier)
                 raw = raw[:-1] + ' id="' + identifier + '">'
             href = ('?model=' + model if model else '') + '#' + identifier
-            context = {'href': href, 'label': attrs.get('aria-label', 'statement'), 'inserted': False}
+            context = {'href': href, 'label': attrs.get('aria-label', 'statement'), 'inserted': False,
+                       'viewer': 'theorem-viewer' in attrs.get('class', '').split()}
         self.output.append(raw)
         if tag not in {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr'}:
             self.stack.append((tag, model, context, 'explorer-disclosure-body' in attrs.get('class', '').split()))
@@ -81,7 +83,7 @@ class StatementLinks(HTMLParser):
         for index in range(len(self.stack) - 1, -1, -1):
             if self.stack[index][0] == tag:
                 _, _, context, disclosure_body = self.stack[index]
-                if context and not context['inserted'] and (disclosure_body or tag == 'article'):
+                if context and not context['inserted'] and (tag == 'article' or disclosure_body and not context['viewer']):
                     self.output.append('<p class="source-label statement-actions"><a class="statement-permalink" data-copy-link '
                         'href="' + context['href'] + '" aria-label="' + html.escape('Copy link to ' + context['label'], quote=True) +
                         '">Copy link</a><span class="copy-link-status" role="status"></span></p>')
@@ -571,6 +573,19 @@ class Explorer:
                     sid = shared.uid if shared else str(uuid.uuid5(uuid.NAMESPACE_URL, 'https://nla-lib.org/inline/' + match[0].strip()))
                     opts = dict(token.split('=', 1) for token in shlex.split(match[4]))
                     members[sid] = {'id': sid, 'kind': match[1], 'title': opts.get('name') or match[3] or 'Definition', 'url': self.statement_url(sid)}
+                for kind, key in theorem_viewer.source_refs(page.body, self.records['declarations']):
+                    if kind == 'result':
+                        record = self.records['results'][key]
+                        sid = self.result_statement_ids[key]
+                        members.setdefault(sid, {'id': sid, 'kind': 'theorem', 'title': record['title'],
+                                                 'url': self.statement_url(sid)})
+                    elif key in self.editorial_declarations:
+                        item = self.editorial_declarations[key]
+                        match = STATEMENT.fullmatch(item.block)
+                        options = dict(token.split('=', 1) for token in shlex.split(match[4]))
+                        members.setdefault(item.uid, {'id': item.uid, 'kind': match[1],
+                                                      'title': options.get('name') or key,
+                                                      'url': self.statement_url(item.uid)})
                 results, definitions = self.selection(page)
                 for key in results:
                     sid = self.result_statement_ids[key]
@@ -705,7 +720,29 @@ class Explorer:
         bibliography='<p>The Explorer maintains this shared bibliography. <a href="/explore/references.bib" download="nla-lib-references.bib">Download the complete bibliography (BibTeX)</a>.</p>'+bibliography
         self.write('references', 'Shared bibliography', bibliography, 'references')
 
-    def generated(self, slot, page):
+    def viewer_statement_id(self, kind, key):
+        if kind == 'result':
+            return self.result_statement_ids.get(key)
+        if kind == 'decl' and key in self.editorial_declarations:
+            return self.editorial_declarations[key].uid
+        return None
+
+    def viewer_evidence(self, ref):
+        kind, _, key = ref.partition(':')
+        uid = self.viewer_statement_id(kind, key)
+        if kind == 'result' and key in self.records['results']:
+            key = self.records['results'][key]['primary']
+        elif kind != 'decl':
+            raise ValueError('Unknown implementation theorem source: ' + ref)
+        declaration = self.records['declarations'].get(key)
+        if not declaration or declaration.get('admission_reported'):
+            raise ValueError('Missing or admitted implementation theorem source: ' + ref)
+        evidence = self.badges(declaration, headline=False) + self.evidence(declaration)
+        if uid:
+            evidence += '<p><a href="' + self.statement_url(uid) + '">Read the statement</a></p>'
+        return declaration, evidence
+
+    def generated(self, slot, page, viewer_sources=()):
         if slot == 'software':
             return self.software.home()
         if slot == 'implementation-source':
@@ -826,7 +863,7 @@ class Explorer:
             return self.cards(self.associated(parent, 'tasks'))
         if slot == 'results':
             result_ids, _ = self.selection(page)
-            authored = set()
+            authored = set(viewer_sources)
             for statement in STATEMENT.finditer(page.body):
                 if statement[2] == 'result':
                     authored.add(self.records['results'][statement[3]]['primary'])
@@ -891,8 +928,20 @@ class Explorer:
                 return ''
             slots.append(value)
             return '\n\nEXPLORERGENERATEDBLOCK' + str(len(slots) - 1) + 'END\n\n'
-        text = STATEMENT.sub(lambda m: keep(self.statement_overview(m)), page.body)
-        text = MARKER.sub(lambda m: keep(self.generated(m[1], page)), text)
+        viewers, viewer_sources = set(), set()
+        def viewer_block(match):
+            if page.kind != 'implementation':
+                raise ValueError(f'{page.source}: implementation theorem requires an implementation page')
+            rendered, identifier, sources = theorem_viewer.render(match[1], page, markdown, self.viewer_evidence,
+                                                                  self.records['declarations'])
+            if identifier in viewers:
+                raise ValueError(f'{page.source}: duplicate implementation theorem id {identifier}')
+            viewers.add(identifier)
+            viewer_sources.update(sources)
+            return keep(rendered)
+        text = theorem_viewer.BLOCK.sub(viewer_block, page.body)
+        text = STATEMENT.sub(lambda m: keep(self.statement_overview(m)), text)
+        text = MARKER.sub(lambda m: keep(self.generated(m[1], page, viewer_sources)), text)
         models = {model['id']: model for model in page.meta.get('arithmetic_models', [])}
         seen = set()
         def model_block(match):
@@ -908,12 +957,13 @@ class Explorer:
                         html.escape(label, quote=True) + '"><noscript><h3>' +
                         html.escape(label) + '</h3></noscript>' + body + '</section>')
         text = MODEL_BLOCK.sub(model_block, text)
-        # With one model the whole page is in it; blocks distinguish several.
-        if len(models) > 1 and seen != models.keys():
+        # Legacy pages can still use the page-wide selector and model blocks.
+        selectors = sum(m[1] == 'arithmetic-model-selector' for m in MARKER.finditer(page.body))
+        if (selectors or seen or models and not viewers) and len(models) > 1 and seen != models.keys():
             raise ValueError(f'{page.source}: every arithmetic model needs a model block')
-        if models and sum(m[1] == 'arithmetic-model-selector' for m in MARKER.finditer(page.body)) != 1:
+        if (selectors or seen or models and not viewers) and selectors != 1:
             raise ValueError(f'{page.source}: arithmetic models need exactly one selector')
-        if re.search(r'^::: (?:model|end-model)\b', text, re.M):
+        if re.search(r'^::: (?:model|end-model|implementation-theorem|end-implementation-theorem)\b', text, re.M):
             raise ValueError(f'{page.source}: malformed arithmetic model block')
         if re.search(r'\{\{\s*generated:|^::: (theorem|definition)', text, re.M):
             raise ValueError(f'{page.source}: malformed generated marker or statement block')
@@ -1121,10 +1171,20 @@ class Explorer:
         path.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')))
         self.search_version = hashlib.sha256(path.read_bytes()).hexdigest()[:12]
         path.with_suffix('.json.gz').write_bytes(gzip.compress(path.read_bytes(), mtime=0))
+        page_statements, used_by = {}, {}
+        for page in self.pages.values():
+            ids = dict.fromkeys(item.uid for item in page.statement_imports.values())
+            for kind, key in theorem_viewer.source_refs(page.body, self.records['declarations']):
+                uid = self.viewer_statement_id(kind, key)
+                if uid in self.shared_uids:
+                    ids[uid] = None
+            page_statements[page.url] = list(ids)
+            for uid in ids:
+                used_by.setdefault(uid, []).append(page.url)
         registry = {'schema_version': 1, 'pages': [{**p.meta, 'status': self.status(p), 'url': p.url,
             'source': str(p.source.relative_to(self.content)), 'source_sha256': hashlib.sha256(p.source.read_bytes()).hexdigest(),
             'resolved_body_sha256': hashlib.sha256(p.body.encode()).hexdigest(),
-            'statements': [item.uid for item in p.statement_imports.values()]}
+            'statements': page_statements[p.url]}
             for p in self.pages.values()]}
         (self.api / 'editorial-pages.json').write_text(json.dumps(registry, ensure_ascii=False, indent=2) + '\n')
         statements = load_statements(self.content)
@@ -1132,7 +1192,7 @@ class Explorer:
         (self.api / 'editorial-statements.json').write_text(json.dumps({'schema_version': 1, 'statements': [
             {'id': item.id, 'uid': item.uid, 'source': str(item.source.relative_to(self.content)),
              'source_sha256': hashlib.sha256(item.source.read_bytes()).hexdigest(),
-             'used_by': [page.url for page in self.pages.values() if any(s.uid == item.uid for s in page.statement_imports.values())]
+             'used_by': used_by.get(item.uid, [])
                         + list(software_pages.get(item.uid, {}))}
             for item in statements.values()]}, ensure_ascii=False, indent=2) + '\n')
 

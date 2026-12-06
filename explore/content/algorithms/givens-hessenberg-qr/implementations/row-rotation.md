@@ -5,6 +5,7 @@ algorithm: givens-hessenberg-qr
 title: Stored adjacent-row rotation kernel
 summary: An actual in-place scalar Routine for one rotation, not a complete QR factorization driver.
 status: ready
+sections_collapsed: true
 implementation_declarations:
 - NLAlib.rotateRowsRoutine
 - NLAlib.rotateRows
@@ -16,6 +17,39 @@ arithmetic_models:
   arithmetic: exact
   program: stored-scalar
 ---
+
+::: implementation-theorem
+id: row-update
+label: Main theorem
+title: Applying one adjacent-row rotation
+input: |-
+  A stored complex $n\times n$ matrix $A$, an index $k$ with $k+1<n$, and two complex coefficient word pairs $c,s$.
+output: The updated matrix in its original buffer. Coefficients and tape position are preserved.
+algorithm: |-
+  For each column, form both new entries before storing either: $x\gets ca+sb$ and $y\gets-\bar s a+\bar c b$ for the old entries $a,b$.
+algorithm_sources:
+- decl:NLAlib.rotateRowsRoutine
+- decl:NLAlib.rotateRowsWithScratch
+models:
+  exact:
+    assumptions: |-
+      Supply valid matrix and coefficient views on an exact real scalar machine. The matrix is disjoint from each coefficient view; the two views may overlap.
+    accuracy: |-
+      The stored result is exactly $G(c,s)A$. Unitarity additionally needs normalized coefficients. This kernel takes its coefficients as input.
+    cost: One pass across the columns; the source certifies the stored result and write footprint.
+    operations:
+    - name: Adjacent pair update
+      count: $n$
+      guarantee: Applies the given complex rotation using real scalar arithmetic.
+    storage:
+    - name: Real words
+      count: $10$ scratch
+      details: |-
+        A single ten-word temporary is reused. The matrix occupies $2n^2$ words and each coefficient view spans two.
+    sources:
+    - decl:NLAlib.rotateRows_writes
+    - decl:NLAlib.rotateRowsRoutine_meets
+::: end-implementation-theorem
 
 ## Mathematical method
 

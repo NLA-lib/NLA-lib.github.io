@@ -11,7 +11,7 @@
   <link rel="preload" href="../font/source-sans/SourceSans3-Semibold.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" href="../favicon.ico" sizes="any">
   <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-  <link rel="stylesheet" href="../css/site.css?v=380416d2">
+  <link rel="stylesheet" href="../css/site.css?v=76469f23">
   <link rel="stylesheet" href="../css/landing.css?v=f2987ea3">
   <link rel="stylesheet" href="../css/print.css?v=fa3a3618" media="print">
   <link rel="stylesheet" href="../vendor/katex/katex.min.css">
@@ -31,7 +31,7 @@
 
 
 <h1>Routines, models and certificates</h1>
-<nav class="menu">
+<nav class="menu" aria-label="Primary">
   <a href="../">Home</a>
   <a href="../explore/">Explorer</a>
   <a href="./" class="here">Design</a>
@@ -124,8 +124,8 @@
   operationSpan := myWork
   coreWork _ _ := 1
   coreSpan _ _ := 1
-  …  <span class="co">-- the (empty) tests, and three proofs that a span is at most the work</span></code></pre>
-<p><strong>Memory</strong> is tracked separately, as the <em>peak</em> scratch space in use above the input buffers. It comes from allocations in the tree (<code>let Y ← alloc n</code> holds its cells while its body runs) and from each call’s <code>workspace</code>, which the model declares; here it is <span class="math inline">0</span>. Each buffer has a <em>format</em> giving the bytes a cell is charged; here every buffer is the one-byte <code>.cell</code>, so bytes and cells coincide. Space used one statement after another, including every round of a loop, is reused, so <code>Y</code> costs <span class="math inline">n</span> cells, not <span class="math inline">Nn</span>; only nesting adds. NLA-lib computes this bound from the tree as <code>staticPeak</code>, as it computes the count as <code>staticCost</code>.</p>
+  …  <span class="co">-- the empty tests and index queries, and three proofs that a span is at most the work</span></code></pre>
+<p><strong>Memory</strong> includes the resident buffers supplied by the caller and the peak scratch used during the run. Scratch comes from allocations in the tree (<code>let Y ← alloc n</code> holds its cells while its body runs) and from each call’s <code>workspace</code>, which the model declares; here it is <span class="math inline">0</span>. Each buffer has a <em>format</em> giving the bytes a cell is charged; here every buffer is the one-byte <code>.cell</code>, so bytes and cells coincide. Space used one statement after another, including every round of a loop, is reused, so <code>Y</code> costs <span class="math inline">n</span> cells, not <span class="math inline">Nn</span>; only nesting adds. NLA-lib computes this bound from the tree as <code>staticPeak</code>, as it computes the count as <code>staticCost</code>.</p>
 <p><strong>The model.</strong> An <code>AccessModel</code> attaches a contract to every name, fixes the costs, and carries a <em>witness</em>: a proof that at every input some implementation satisfies all the contracts at once.</p>
 <pre><code><span class="kw">noncomputable</span> <span class="kw">def</span> myModel (A : (n : ℕ) → Matrix (Fin n) (Fin n) ℝ) (δ e : ℝ)
     (hδ : 0 ≤ δ) (he : 0 ≤ e) : AccessModel MyOperation Empty myProblem <span class="kw">where</span>
@@ -219,7 +219,10 @@
     myProgram.Certifies (myModel A δ e hδ he) (mySpec A δ e) :=
   (myAlgorithm A δ e hδ he).correct</code></pre>
 </div>
-<p><code>Certifies</code> is NLA-lib’s (<code>NLAlib/Ops/Static.lean</code>); what “runs” means in it is spelled out <a href="#what-the-definitions-rest-on">below</a>. The same claim stated on the mathematical inputs, <code>Inputs.Checked</code>, follows for every certificate on a derived problem (<code>myDomain.checked_all</code>).</p>
+<p><code>Certifies</code> is NLA-lib’s (<code>NLAlib/Ops/Static.lean</code>); what “runs” means in it is spelled out <a href="#what-the-definitions-rest-on">below</a>. The public theorem on mathematical inputs is <code>myIntegrate_checked</code>. Its <code>Inputs.ExecutionGuarantees</code> conclusion covers both reference execution and checked execution on a finite machine. For the latter, the size and index check must pass, input words must fit, the backend must meet the primitive contracts, and the machine must provide the certified payload and instruction budgets. On that machine the returned vector satisfies the same accuracy bound. The instruction budget counts entries in the source log, including indexing and control. The work bound above prices the two vector operations by dimension.</p>
+<pre><code><span class="kw">theorem</span> myIntegrate_checked (A : (n : ℕ) → Matrix (Fin n) (Fin n) ℝ) (δ e : ℝ)
+    (hδ : 0 ≤ δ) (he : 0 ≤ e) : myDomain.ExecutionGuarantees (myAlgorithm A δ e hδ he) :=
+  myDomain.executionGuarantees _</code></pre>
 <p>The <code>Algorithm</code> <em>contains</em> <code>myProgram</code>: its type says “there is a program that meets <code>mySpec</code> in <code>myModel</code>”, and proving it means handing over a program with its certificate. That is how the library states its results, and what <code>Algorithm.link</code> in step 5 takes and returns. It is a <code>def</code>, not a <code>theorem</code>, because a program is data.</p>
 <h3 id="explicitly-bounding-costs">Explicitly bounding costs</h3>
 <p>The polynomials of items 2 and 3 come from theorems about the tree alone, which work out <code>staticCost</code> and <code>staticPeak</code>:</p>
@@ -276,7 +279,7 @@
 </div>
 <p>If <span class="math inline">\mathbf{A}</span> were stored as data, matvec could be implemented and linked the same way.</p>
 <h2 id="why-it-is-set-up-this-way">Why it is set up this way</h2>
-<p><strong>A routine can only call operations.</strong> A tree cannot hold a Lean function or a real number, and index expressions never read the data, so every effect on the data is a <code>call</code>. The <code>EXACT_SUM</code> trick on the <a href="./">design page</a>, adding exactly and rounding once, cannot be written as a routine.</p>
+<p><strong>A routine can only call operations.</strong> The integrator reads and writes its vector entries through the declared matvec and axpy calls. Other routines may use declared bounded index queries to read a pivot or rank from a buffer. The model specifies the format and the bound on the returned index. The <code>EXACT_SUM</code> trick on the <a href="./">design page</a>, adding exactly and rounding once, cannot be written as a routine.</p>
 <p><strong>A routine cannot choose its own cost or conditions.</strong> Its count comes from the tree, including the trees it calls, and the conditions for calling it come from its interface. Its only free statement is its specification, which a reader can check against the mathematics.</p>
 <p><strong>A model can still promise too much.</strong> A contract “write <span class="math inline">\mathbf{G}\mathbf{x}</span> exactly” would make the integrator exact, and a contract that depends on the input could write the answer in one call. So NLA-lib names what to check: a model is <em>confined</em> if its contracts touch only their operands, <em>uniform</em> if they do not depend on the input, and <em>charged</em> if every call costs something (<code>NLAlib/Ops/Examples/Oracles.lean</code> shows what goes wrong without each). Ours is confined and uniform; it is not charged, since an axpy of length <span class="math inline">0</span> weighs nothing, which is harmless because the work is bounded explicitly.</p>
 <p><strong>A model cannot promise the impossible.</strong> That is what the witness of step 3 is for.</p>
@@ -292,6 +295,7 @@
 <h2 id="what-nla-lib-provides">What NLA-lib provides</h2>
 <p>We wrote each piece ourselves to show how they fit. In practice you rarely need to: NLA-lib has standard operations (scalar arithmetic, level-one BLAS, matrix–vector and matrix products, QR) with their contracts, standard implementations of them as routines, such as the axpy loop we used, and standard operation models, both exact and in floating point arithmetic. Using them also means less to trust: the standard models are shared by every certificate in the library, and are proved confined, uniform (or name their oracle) and charged (<code>NLAlib/Ops/Profiles/Confined.lean</code>), so a reader who has checked them once only has to read your problem and specification.</p>
 <p>To write a routine of your own, start with <a href="https://github.com/NLA-lib/nlalib/blob/main/docs/contributing/routines.md"><code>docs/contributing/routines.md</code></a>; the library’s conjugate gradient certificate, <code>NLAlib/Krylov/CG/HSCG/Carried/Certification.lean</code>, has the same shape as the integrator’s.</p>
+<footer class="site-footer"><a href="/about/">About NLA-lib</a> · <a href="/design/">Design</a> · <a href="https://github.com/NLA-lib/nlalib">Source</a></footer>
 
 </div>
 </body>

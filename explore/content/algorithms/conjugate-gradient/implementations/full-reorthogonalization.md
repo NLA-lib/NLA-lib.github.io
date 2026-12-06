@@ -15,6 +15,66 @@ arithmetic_models:
   program: blas-matvec
 ---
 
+::: implementation-theorem
+id: reorth-cg-output
+label: Main theorem
+title: CG with full residual reorthogonalization
+input:
+- name: $\mathbf A$
+  type: Real symmetric positive-definite matrix–vector oracle
+- name: $\mathbf b,\mathbf x_0$
+  type: Right-hand side and starting guess in $\mathbb R^n$
+- name: $k$
+  type: Nonnegative cap
+output: The stored CG iterate, residual and search direction.
+algorithm: |-
+  1. Initialize $\mathbf r=\mathbf b-\mathbf A\mathbf x_0$, $\mathbf p=\mathbf r$, and a retained residual self-product.
+  2. Allocate capacity for $k$ saved residuals.
+  3. While the retained residual self-product is positive, for at most $k$ rounds:
+     1. Copy the current residual into its history slot.
+     2. Compute the ordinary CG iterate and raw residual update.
+     3. For each saved residual, compute its projection coefficient and subtract that projection from the updated residual.
+     4. Form the next search direction from the reorthogonalized residual and the previous direction.
+     5. Refresh the residual self-product used by the next stopping test.
+  4. Release the history and return the stored state.
+algorithm_sources:
+- decl:NLAlib.Krylov.CG.Reorth.solve
+- decl:NLAlib.Krylov.CG.Reorth.round
+assumptions: Assume exact scalar arithmetic, vector operations and matrix–vector products, exact decoded comparisons,
+  and live separated operands with sufficient capacity.
+accuracy: Let $g=\dim\mathcal K(\mathbf A,\mathbf b-\mathbf A\mathbf x_0)$ and $m=\min(k,g)$. The run succeeds and
+  its stored state is the exact CG state at step $m$, including $$\widehat{\mathbf x}=\mathsf{cg}(\mathbf A,\mathbf
+  b,\mathbf x_0,m).$$ Exact convergence is a successful early exit.
+cost: The static budget includes initialization and a triangular number of history projections, even when execution
+  stops early.
+operations:
+- name: Matrix–vector oracle
+  count: $\leq k+1$
+  guarantee: Returns the exact product.
+- name: History projection
+  count: $\leq k(k+1)/2$
+  guarantee: Each projection uses two exact dot products, one division, one negation and one scaled vector addition.
+- name: Other vector and scalar operations
+  count: $O(k+1)$
+  guarantee: Ordinary CG updates, saved-residual copies, guard-norm refreshes and exact positivity tests. With linear-cost
+    vector primitives and matvec work $T(n)$, total work is $O((k+1)T(n)+n(k+1)^2)$.
+storage:
+- name: Abstract cell
+  count: $4n+S$
+  details: The right-hand side and three state vectors occupy $4n$ cells. Scoped scratch includes the $kn$ residual
+    history, guard scalar, reused round buffers, and primitive/query workspace. The operator accounts separately
+    for its backing storage.
+  parts:
+  - name: Supplied storage
+    count: $4n$
+  - name: Scratch
+    count: $S=\operatorname{staticPeak}(R,P)$
+sources:
+- decl:NLAlib.Krylov.CG.Reorth.runs_solve
+- decl:NLAlib.Krylov.CG.Reorth.staticCost_solve
+- decl:NLAlib.Krylov.CG.Reorth.staticPeak_solve_le
+::: end-implementation-theorem
+
 ## Mathematical method
 
 {{ generated:mathematical-method }}

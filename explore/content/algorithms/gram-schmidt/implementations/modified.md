@@ -6,6 +6,7 @@ algorithm: gram-schmidt
 title: Modified Gram–Schmidt (MGS)
 summary: Orthogonalize the stored columns in place, updating each residual after every projection.
 status: ready
+sections_collapsed: true
 order: 1
 implementation_declarations:
 - NLAlib.MGS.factorRoutine
@@ -28,6 +29,63 @@ source_guides:
 The checked program overwrites an $n\times m$ input matrix with the mathematical Gram–Schmidt columns. Dependent columns are allowed: a zero residual stays zero. This endpoint returns the basis matrix, rather than storing a triangular coefficient matrix.
 
 {{ generated:source-guides }}
+
+::: implementation-theorem
+id: in-place-basis
+label: Main theorem
+title: In-place modified Gram–Schmidt basis
+input: An $n\times m$ real or complex matrix in a writable buffer.
+output: |-
+  The same buffer holds the mathematical Gram–Schmidt columns, including zero columns for dependent residuals.
+algorithm: |-
+  Project each new column successively against previous stored columns. Test its squared norm; normalize a nonzero residual and preserve a zero residual.
+algorithm_sources:
+- decl:NLAlib.MGS.factorRoutine
+models:
+  exact:
+    assumptions: |-
+      Use exact scalar and vector operations, Hermitian dots and exact comparisons on valid in-place column views.
+    accuracy: |-
+      The routine terminates and returns the exact basis columns, including at zero dimensions. It has no triangular-coefficient output.
+    cost: |-
+      There are $m(m-1)/2$ projection dots and updates, $m$ self-dots and at most $m$ normalizations. Work is $O(nm^2)$ at positive sizes if vector primitives cost linear work.
+    storage:
+    - name: Abstract field cells
+      count: $nm+2+w$ resident
+      details: Two scalar cells of scoped storage plus the primitive workspace envelope $w$.
+    sources:
+    - decl:NLAlib.MGS.factorRoutine_meets
+    - decl:NLAlib.MGS.factor_peak_le
+    operations:
+    - name: Projection dots, negations and updates
+      count: $m(m-1)/2$ each
+      guarantee: Each column is projected against its predecessors.
+    - name: Norm tests
+      count: $m$ self-dots
+      guarantee: A nonzero residual also needs a square root and a vector division.
+  scalar:
+    assumptions: Use the exact real or complex scalar model, including explicit conjugation and tests.
+    accuracy: |-
+      The fixed scalar loops produce the same exact basis for arbitrary inputs, including dependent columns.
+    cost: |-
+      Work and sequential span follow the scalar instruction manifest, including loop and address charges.
+    algorithm_sources:
+    - decl:NLAlib.MGS.Scalar.Certification.program
+    storage:
+    - name: Abstract field cells
+      count: $nm+3$ resident
+      details: The lowered program needs at most three scratch cells beyond its supplied matrix.
+    sources:
+    - decl:NLAlib.MGS.Scalar.Certification.algorithm
+    - decl:NLAlib.MGS.Scalar.Certification.staticPeak_program
+    operations:
+    - name: Projection loops
+      count: $m(m-1)/2$ projections
+      guarantee: Dots and updates expand to length-$n$ scalar loops with explicit conjugation.
+    - name: Normalization loops
+      count: At most $m$
+      guarantee: The zero-residual test guards each scalar division loop.
+::: end-implementation-theorem
 
 ## Algorithm
 

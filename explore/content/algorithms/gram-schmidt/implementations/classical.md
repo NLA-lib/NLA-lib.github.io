@@ -6,6 +6,7 @@ algorithm: gram-schmidt
 title: Classical Gram–Schmidt (CGS)
 summary: Store Q and the upper triangle of R using classical projections, with checked rounded execution and componentwise backward error.
 status: ready
+sections_collapsed: true
 order: 7
 implementation_declarations:
 - NLAlib.Ops.Examples.cgsRoutine
@@ -24,6 +25,62 @@ search_aliases:
 - CGS
 - classical QR
 ---
+
+::: implementation-theorem
+id: cgs-columns
+label: Main theorem
+title: Classical Gram–Schmidt column factors
+input: |-
+  A column-major real $n\times p$ matrix $A$ and separate live output buffers for $Q$ and $R$.
+output: |-
+  Stored $Q$ columns and the upper triangle of $R$. Its lower triangle retains its incoming words.
+algorithm: |-
+  For each column, compute all dots against the original input column, subtract those projections, take a norm and divide. The division runs even on zero residual.
+algorithm_sources:
+- decl:NLAlib.Ops.Examples.cgsRoutine
+models:
+  relative:
+    assumptions: |-
+      Assume relative scalar and level-one contracts at the admitted lengths, valid separated buffers and nonnegative update and scaling error coefficients. For the error bound require $\widehat r_{jj}\ne0$.
+    accuracy: |-
+      Column $j$ satisfies the computed-column recurrence. Componentwise reconstruction error is bounded by $((1+e_{\rm scal})(1+e_{\rm axpy})^j-1)(|a_{\ell j}|+\sum_{i<j}|\widehat r_{ij}\widehat q_{\ell i}|)$.
+    cost: |-
+      Column $j$, indexed from zero, makes $j$ dots, negations and updates, two copies, one norm and one division. Model weights price these primitive calls.
+    storage:
+    - name: Vector and scalar cells
+      count: $n+1$ plus primitive workspace
+      details: |-
+        One work vector and one scalar are scoped. The caller supplies the input, basis and triangular-coefficient buffers.
+    sources:
+    - decl:NLAlib.Ops.Examples.runs_cgs_rounded
+    - decl:NLAlib.Ops.Examples.CgsOut.backward
+    - decl:NLAlib.Ops.Examples.staticCost_cgs
+    - decl:NLAlib.Ops.Examples.staticPeak_cgs_le
+  standard:
+    assumptions: |-
+      Use the sequentially linked scalar implementation or the pairwise reduction under its reduction-depth hypothesis. Impose the scalar profile and live separated capacities; the column bound requires a nonzero decoded diagonal.
+    accuracy: |-
+      The componentwise multiplier on $|a_{\ell j}|+\sum_{i<j}|\widehat r_{ij}\widehat q_{\ell i}|$ is $(1+u)^{2j+1}-1$. This is a backward bound relative to the input and computed products.
+    cost: |-
+      Each linking theorem charges its expanded scalar loops and reduction scratch. The primitive-call ledger records the unlinked program.
+    sources:
+    - decl:NLAlib.Ops.Examples.runs_cgs_link_seq
+    - decl:NLAlib.Ops.Examples.runs_cgs_link_pairwise
+    - decl:NLAlib.Ops.Examples.CgsOut.backward_std
+    storage:
+    - name: Outer work buffers
+      count: $n+1$ real cells
+      details: |-
+        Add the scratch of the selected scalar kernel implementation. The linked tree and sequential kernels have distinct reduction workspaces.
+operations:
+- name: Projection dots and updates
+  count: $p(p-1)/2$ each
+  guarantee: Each projection uses a dot product, negation and vector update in the outer algorithm.
+- name: Copies, norms and divisions
+  count: $2p,\ p,\ p$
+  guarantee: |-
+    Copies and divisions operate on length-$n$ vectors. A scalar linking theorem expands its chosen kernel.
+::: end-implementation-theorem
 
 ## Mathematical method
 

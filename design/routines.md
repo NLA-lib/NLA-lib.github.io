@@ -154,11 +154,11 @@ def myResources : ResourceModel MyOperation Empty where
   operationSpan := myWork
   coreWork _ _ := 1
   coreSpan _ _ := 1
-  …  -- the (empty) tests, and three proofs that a span is at most the work
+  …  -- the empty tests and index queries, and three proofs that a span is at most the work
 ```
 
-**Memory** is tracked separately, as the *peak* scratch space in use above the input buffers.
-It comes from allocations in the tree (`let Y ← alloc n` holds its cells while its body runs) and from each call's `workspace`, which the model declares; here it is $0$.
+**Memory** includes the resident buffers supplied by the caller and the peak scratch used during the run.
+Scratch comes from allocations in the tree (`let Y ← alloc n` holds its cells while its body runs) and from each call's `workspace`, which the model declares; here it is $0$.
 Each buffer has a *format* giving the bytes a cell is charged; here every buffer is the one-byte `.cell`, so bytes and cells coincide.
 Space used one statement after another, including every round of a loop, is reused, so `Y` costs $n$ cells, not $Nn$; only nesting adds.
 NLA-lib computes this bound from the tree as `staticPeak`, as it computes the count as `staticCost`.
@@ -309,7 +309,13 @@ theorem myProgram_certifies
 :::
 
 `Certifies` is NLA-lib's (`NLAlib/Ops/Static.lean`); what "runs" means in it is spelled out [below](#what-the-definitions-rest-on).
-The same claim stated on the mathematical inputs, `Inputs.Checked`, follows for every certificate on a derived problem (`myDomain.checked_all`).
+The public theorem on mathematical inputs is `myIntegrate_checked`. Its `Inputs.ExecutionGuarantees` conclusion covers both reference execution and checked execution on a finite machine. For the latter, the size and index check must pass, input words must fit, the backend must meet the primitive contracts, and the machine must provide the certified payload and instruction budgets. On that machine the returned vector satisfies the same accuracy bound. The instruction budget counts entries in the source log, including indexing and control. The work bound above prices the two vector operations by dimension.
+
+```
+theorem myIntegrate_checked (A : (n : ℕ) → Matrix (Fin n) (Fin n) ℝ) (δ e : ℝ)
+    (hδ : 0 ≤ δ) (he : 0 ≤ e) : myDomain.ExecutionGuarantees (myAlgorithm A δ e hδ he) :=
+  myDomain.executionGuarantees _
+```
 
 The `Algorithm` *contains* `myProgram`: its type says "there is a program that meets `mySpec` in `myModel`", and proving it means handing over a program with its certificate.
 That is how the library states its results, and what `Algorithm.link` in step 5 takes and returns.
@@ -416,7 +422,7 @@ If $\mathbf{A}$ were stored as data, matvec could be implemented and linked the 
 ## Why it is set up this way
 
 **A routine can only call operations.**
-A tree cannot hold a Lean function or a real number, and index expressions never read the data, so every effect on the data is a `call`.
+The integrator reads and writes its vector entries through the declared matvec and axpy calls. Other routines may use declared bounded index queries to read a pivot or rank from a buffer. The model specifies the format and the bound on the returned index.
 The `EXACT_SUM` trick on the [design page](./), adding exactly and rounding once, cannot be written as a routine.
 
 **A routine cannot choose its own cost or conditions.**

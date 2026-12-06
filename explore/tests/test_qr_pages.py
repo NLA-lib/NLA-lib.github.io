@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 import unittest
 
-from content_pages import load_pages, MODEL_BLOCK
+from content_pages import load_pages
 from statement_sources import STATEMENT
 
 
@@ -40,17 +40,6 @@ class QrDiscoveryTests(unittest.TestCase):
         self.assertLessEqual(METHODS, discovered)
         for name in METHODS:
             self.assertIn('matrix-factorizations', self.pages['algorithm:' + name].meta['tasks'])
-
-    def test_all_offered_models_have_populated_blocks(self):
-        for page in qr_pages(self.pages):
-            models = page.meta.get('arithmetic_models', [])
-            if len(models) <= 1:
-                continue
-            with self.subTest(page=page.key):
-                blocks = list(MODEL_BLOCK.finditer(page.body))
-                self.assertEqual({model['id'] for model in models}, {block[1] for block in blocks})
-                self.assertTrue(all(block[2].strip() for block in blocks))
-
 
 @unittest.skipUnless(os.environ.get('NLA_DENSE_DATA') and os.environ.get('NLA_DENSE_SOURCE'),
                      'set NLA_DENSE_DATA and NLA_DENSE_SOURCE for published-evidence checks')

@@ -9,7 +9,9 @@ import os
 from pathlib import Path
 import unittest
 
-from content_pages import load_pages, MODEL_BLOCK
+from content_pages import load_pages
+from theorem_viewer import BLOCK
+import yaml
 from statement_sources import STATEMENT
 
 
@@ -58,16 +60,14 @@ class DensePageTests(unittest.TestCase):
                 page = self.pages['implementation:' + identity]
                 self.assertEqual(page.meta['status'], 'ready')
                 self.assertEqual({model['id'] for model in page.meta['arithmetic_models']}, models)
-                headings = ['Algorithm', 'Model of arithmetic', 'Operations and Storage', 'Accuracy', 'Not yet presented']
-                positions = [page.body.index('## ' + heading) for heading in headings]
-                self.assertEqual(positions, sorted(positions))
-                self.assertIn('{{ generated:arithmetic-model-selector }}', page.body)
-                if len(models) > 1:
-                    self.assertEqual({match[1] for match in MODEL_BLOCK.finditer(page.body)}, models)
+                headlines = [yaml.safe_load(match[1]) for match in BLOCK.finditer(page.body)]
+                self.assertTrue(headlines)
+                self.assertEqual(headlines[0].get('label'), 'Main theorem')
+                self.assertEqual(set(headlines[0]['models']), models)
                 self.assertNotRegex(page.body.lower(), r'preview requires|will be filled|pseudocode will|details to be added')
                 # A ready page must explain instructions and have formal evidence;
                 # a model badge alone does not establish a program contract.
-                self.assertRegex(page.body, r'(?m)^```')
+                self.assertRegex(page.body, r'(?m)^\s*```')
                 self.assertTrue(any(match[1] == 'theorem' and match[2] in {'decl', 'result'}
                                     for match in STATEMENT.finditer(page.body)))
 
@@ -129,7 +129,10 @@ class DensePublishedEvidenceTests(unittest.TestCase):
                 page = self.pages['implementation:' + identity]
                 self.assertIn('decl:' + contract, page.body)
                 signature = self.declarations[contract]['signature']
-                self.assertTrue('.Meets I' in signature or '.Checked ' in signature)
+                if contract.endswith('.algorithm_checked'):
+                    self.assertRegex(signature, r'\.ExecutionGuarantees\s')
+                else:
+                    self.assertIn('.Meets I', signature)
 
 
 if __name__ == '__main__':

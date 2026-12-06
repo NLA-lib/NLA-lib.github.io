@@ -5,30 +5,199 @@ id: full-reorthogonalization
 algorithm: lanczos
 title: Lanczos with full reorthogonalization
 summary: Orthogonalize new basis vectors against the stored basis.
-status: outline
+status: ready
 order: 4
 library_algorithm: lanczos-reorth
+arithmetic_models:
+- id: exact
+  arithmetic: exact
+- id: standard
+  title: BLAS with oracle
+- id: stored-scalar
+  title: Stored scalar
 ---
+
+::: implementation-theorem
+id: reorth-lanczos-output
+label: Main theorem
+title: Two-pass reorthogonalized Lanczos
+input:
+- name: $\mathbf A$
+  type: Real symmetric operator of order $n$
+- name: $\mathbf b$
+  type: Starting vector in $\mathbb R^n$
+- name: $k$
+  type: Nonnegative iteration cap
+output:
+- name: $\mathbf Q$
+  type: $n\times(k+1)$ stored basis capacity
+- name: $\alpha_j,\beta_j,\nu,\nu_j$
+  type: $3k+2$ packed coefficients, including the raw norms
+algorithm: |-
+  1. Zero the basis, packed coefficients and previous-direction buffer.
+  2. Compute the self-dot of $\mathbf b$ and, only if positive, its square root $\nu$; copy and divide $\mathbf b$ to obtain $\mathbf q_1$.
+  3. For at most $k$ rounds, while the latest computed self-dot is positive:
+     1. $\mathbf p\gets\operatorname{matvec}(\mathbf A,\mathbf q_j)$.
+     2. $\mathbf w\gets\operatorname{axpy}(-\beta_{j-1},\mathbf q_{j-1},\mathbf p)$.
+     3. $\alpha_j\gets\operatorname{dot}(\mathbf q_j,\mathbf w)$.
+     4. $\mathbf w\gets\operatorname{axpy}(-\alpha_j,\mathbf q_j,\mathbf w)$.
+     5. Compute the self-dot of $\mathbf w$ and, if positive, save its square root as the raw norm $\nu_j$.
+     6. Twice: compute all projection coefficients against $\mathbf q_1,\ldots,\mathbf q_j$, then subtract their vector updates from $\mathbf w$.
+     7. Compute the self-dot of the reorthogonalized $\mathbf w$.
+     8. Copy $\mathbf q_j$ into the previous-direction buffer.
+     9. If the self-dot is positive, compute $\beta_j$ by square root, copy $\mathbf w$ into the next basis column and divide it by $\beta_j$. Otherwise retain initialized zeros.
+  4. Return the packed basis and coefficients, releasing scratch.
+algorithm_sources:
+- decl:NLAlib.Krylov.Lanczos.Reorth.solve
+- decl:NLAlib.Krylov.Lanczos.Reorth.cgs2
+assumptions: Supply live separated buffers with the stated capacities; decoded comparisons are exact.
+memory_notes: All storage is in abstract cells.
+models:
+  exact:
+    cost: The upper budget includes initialization and both full classical passes. Structural instructions receive
+      the declared model weights.
+    operations:
+    - name: Matrix–vector oracle
+      count: $\leq k$
+      guarantee: Satisfies the selected normwise product-error contract.
+    - name: Dot product
+      count: $\leq 1+3k+k(k+1)$
+      guarantee: Satisfies the selected dot-product contract, including both passes and saved raw norms.
+    - name: Scaled vector addition
+      count: $\leq 2k+k(k+1)$
+      guarantee: Satisfies the selected componentwise update contract.
+    - name: Other primitives and tests
+      count: $O(n(k+1)+k^2)$
+      guarantee: Exact initialization, copies and decoded comparisons; square root and componentwise division satisfy
+        the selected scalar/BLAS contracts.
+    storage:
+    - name: Abstract cell
+      count: $(k+2)n+3k+2+S$
+      details: The supplied payload is the starting vector, basis capacity and packed coefficients. Scratch includes
+        the two reusable vectors, scalar cells, growing classical-pass coefficient scratch, primitive workspace
+        and query reservation.
+      parts:
+      - name: Supplied storage
+        count: $(k+2)n+3k+2$
+      - name: Scratch
+        count: $S=\operatorname{staticPeak}(R,P)$
+    sources:
+    - decl:NLAlib.Krylov.Lanczos.Reorth.runs_solve_seq
+    - decl:NLAlib.Krylov.Lanczos.Reorth.Certification.exactReferenceAlgorithm
+    - decl:NLAlib.Krylov.Lanczos.Reorth.stmtCost_solve
+    - decl:NLAlib.Krylov.Lanczos.Reorth.stmtPeak_solve_le
+    assumptions: The scalar, vector and oracle operations are exact. The zero-error standard profile is admitted
+      at every dimension.
+    accuracy: The returned packed arrays are the exact guarded two-pass Lanczos recurrence for $m\le k$ steps. The
+      routine handles zero input and breakdown by retaining zero padding and stopping safely; its exact execution
+      theorem identifies all returned basis vectors, coefficients and saved raw norms with the pure reorthogonalized
+      recurrence.
+  standard:
+    cost: The upper budget includes initialization and both full classical passes. Structural instructions receive
+      the declared model weights.
+    operations:
+    - name: Matrix–vector oracle
+      count: $\leq k$
+      guarantee: Satisfies the selected normwise product-error contract.
+    - name: Dot product
+      count: $\leq 1+3k+k(k+1)$
+      guarantee: Satisfies the selected dot-product contract, including both passes and saved raw norms.
+    - name: Scaled vector addition
+      count: $\leq 2k+k(k+1)$
+      guarantee: Satisfies the selected componentwise update contract.
+    - name: Other primitives and tests
+      count: $O(n(k+1)+k^2)$
+      guarantee: Exact initialization, copies and decoded comparisons; square root and componentwise division satisfy
+        the selected scalar/BLAS contracts.
+    storage:
+    - name: Abstract cell
+      count: $(k+2)n+3k+2+S$
+      details: The supplied payload is the starting vector, basis capacity and packed coefficients. Scratch includes
+        the two reusable vectors, scalar cells, growing classical-pass coefficient scratch, primitive workspace
+        and query reservation.
+      parts:
+      - name: Supplied storage
+        count: $(k+2)n+3k+2$
+      - name: Scratch
+        count: $S=\operatorname{staticPeak}(R,P)$
+    sources:
+    - decl:NLAlib.Krylov.Lanczos.Reorth.Certification.algorithm_checked
+    - decl:NLAlib.Krylov.Lanczos.Reorth.Rounded.runs_solve_standard
+    - decl:NLAlib.Krylov.Lanczos.Reorth.Rounded.Output
+    assumptions: Let $0\le E\le1/100$. The selected standard BLAS profile admits $n$. With matvec allowance $e_m\|\mathbf
+      A\|_2\|\mathbf v\|_2$ and coefficients for scalar, dot, axpy and division errors, require $\max\{e_m,e_a,16u,16d_n,16e_{\mathrm{scal}}\}\le
+      E$. Sequential and pairwise profiles retain their own dot coefficient and admissibility condition.
+    accuracy: The run succeeds for some $m\le k$ and returns the basis, tridiagonal coefficients, initial norm and
+      saved raw norms of its actual two-pass reorthogonalized recurrence. Every executed step retains the local
+      product, dot, update and normalization errors of the selected contracts, including the intermediate vectors
+      of both classical passes. Unused outputs remain zero; an early exit has zero computed initial norm or zero
+      last coupling. A global orthogonality or spectral bound requires the additional prefix conditions below.
+  stored-scalar:
+    cost: The unit-instruction bound applies to work and sequential span.
+    operations:
+    - name: Total unit-cost instructions
+      count: $O(n^2k+nk^2+k^2+nk+k+n+1)$
+      guarantee: At most $33n^2k+92nk^2+152k^2+269nk+581k+58n+179$ instructions, including scalar arithmetic, comparisons,
+        indexing, addressing, loops and allocation.
+    storage:
+    - name: Abstract cell
+      count: $\leq n^2+(k+2)n+3k+2+S$
+      details: The supplied payload includes the stored matrix, start vector, basis and all packed coefficients.
+        The bound uses the actual scalar tree and includes temporary, primitive and query workspace.
+      parts:
+      - name: Initial modeled words
+        count: $n^2+(k+2)n+3k+2$
+      - name: Scratch
+        count: $S=\operatorname{staticPeak}(R,P_{\mathrm{scalar}})$
+    memory_notes: |
+      Here $S=\operatorname{staticPeak}(R,P_{\mathrm{scalar}})(n,k)$ for the scalar resource model $R$ and the actual stored scalar program. It includes scoped temporary allocations and primitive and query workspace. The initial modeled words include every supplied output capacity, including entries not reached before early exit. These are abstract payload cells; no native byte or bit-storage estimate is asserted.
+    sources:
+    - result:lanczos-reorth-scalar-rounded-operation-count-spectral
+    - decl:NLAlib.Krylov.Lanczos.Reorth.Rounded.Stored.Certification.scalarSpecification
+    - decl:NLAlib.Krylov.Lanczos.Reorth.Rounded.Stored.Certification.scalarAlgorithm
+    - decl:NLAlib.Krylov.Lanczos.Reorth.Rounded.Stored.Certification.algorithm_checked
+    input:
+    - name: $\mathbf A$
+      type: Stored real symmetric $n\times n$ matrix
+    - name: $\mathbf b$
+      type: Starting vector in $\mathbb R^n$
+    - name: $k$
+      type: Nonnegative iteration cap
+    algorithm: Both matrix–vector products and vector operations in the listing are expanded into sequential scalar
+      loops over the stored words.
+    algorithm_sources:
+    - decl:NLAlib.Krylov.Lanczos.Reorth.Rounded.Stored.Certification.scalarProgram
+    assumptions: |-
+      Scalar operations obey standard relative rounding with unit roundoff $u\ge0$, and comparisons are exact. Choose $0\le E\le1/100$ satisfying `Lanczos.Rounded.Precision` for the stored product and sequential vector loops. The stored product coefficient is $\sqrt n((1+u)^{2n}-1)$.
+
+      For the additional spectral conclusion, choose $0<\tau\le1$ and $0\le\eta,c\le1/100$. Set $d_n=(1+u)^{\max(1,n)}-1$, $e_a=(1+u)^2-1$ and $\delta=2(2c+2(\eta+c)^2/\tau+E)+E+3c$. For every $0\le j<k$, require
+
+      $$\begin{aligned}
+      &(j+2)d_n(1+\eta)^2+\bigl((1+e_a)^{j+1}-1\bigr)\bigl(1+(j+1)(1+d_n)(1+\eta)^2\bigr)\le c,\\
+      &\sqrt{3(k+1)}\,2(2c+2(\eta+c)^2/\tau+E)\le\eta,\qquad\delta\le1/100.
+      \end{aligned}$$
+    accuracy: |-
+      The run succeeds for some $m\le k$ and returns the basis, tridiagonal coefficients, initial norm and saved raw norms of its actual two-pass reorthogonalized recurrence. Every executed step retains the local product, dot, update and normalization errors of the selected contracts, including the intermediate vectors of both classical passes. Unused outputs remain zero; an early exit has zero computed initial norm or zero last coupling. A global orthogonality or spectral bound requires the additional prefix conditions below.
+
+      Under the additional spectral conditions, let $r\le m$ be the leading prefix with $\beta_j>\tau\nu_j$. It stops at the first failed inequality. For $r\ge1$, put $e=100(r+1)\delta\|\mathbf A\|_2$. The actual stored basis and tridiagonal obey
+
+      $$\|\mathbf Q_r^{\mathsf T}\mathbf Q_r-\mathbf I\|_2\le\eta,\qquad\lambda_{i+n-r}(\mathbf A)-e\le\lambda_i(\mathbf T_r)\le\lambda_i(\mathbf A)+e\quad(i<r).$$
+
+      Eigenvalues are in decreasing order. The admissible prefix can be empty; nothing is asserted beyond it.
+    finite_execution:
+      source: decl:NLAlib.Krylov.Lanczos.Reorth.Rounded.Stored.Certification.scalarProgram_work_le_and_spectral
+      statement: |
+        For a finite backend satisfying the scalar primitive contracts, suppose its index and address admission check succeeds and its payload and source-instruction budgets cover the certified bounds. Then the checked executor succeeds, and the same orthogonality and Ritz-value guarantee above holds on the state it actually returns, under the same numerical hypotheses.
+
+        Peak modeled payload is at most $n^2+(k+2)n+3k+2+S$, where $S$ is the scalar program's static peak scratch. Work satisfies the displayed instruction polynomial; admission separately checks that the full source-instruction manifest fits the machine's instruction budget. Admission includes word legality and the selected finite index width; no successful-run premise is assumed.
+::: end-implementation-theorem
+
+{{ generated:source-guides }}
+
+## Exact-arithmetic identity
+
+{{ statement:entry-c5a8c939-5002-53fb-9619-f78a7342d70f }}
 
 ## Mathematical method
 
 {{ generated:mathematical-method }}
-
-
-Orthogonalize new basis vectors against the stored basis.
-
-## Definition
-
-Readable pseudocode and the implementation definition will be filled from reviewed source metadata.
-
-## Operations and Storage
-
-Operation counts, work assumptions, and storage bounds are not curated on this page yet.
-
-## Accuracy
-
-Arithmetic-model choices and checked execution-to-accuracy links will be added here. No model switch is shown until a coherent implementation and theorem are linked.
-
-## Results
-
-{{ generated:results }}
