@@ -33,19 +33,51 @@ def finite_entries(section, declarations):
             yield entry
 
 
-def source_refs(text, declarations=()):
+def model_available(model, declarations):
+    program = model.get('requires_program')
+    if program is None or program not in declarations:
+        return program is None
+    if declarations[program]['kind'] not in {'def', 'abbrev', 'opaque'}:
+        raise ValueError(f'requires_program must name a program definition: {program}')
+    return True
+
+
+def theorem_data(body, declarations=()):
+    """Resolve authored differences in the algorithm between library snapshots."""
+    missing = object()
+
+    def resolve(node):
+        if isinstance(node, list):
+            return [item for child in node if (item := resolve(child)) is not missing]
+        if isinstance(node, dict):
+            if 'if_declaration' in node:
+                name = node['if_declaration']
+                if (not isinstance(name, str) or not re.fullmatch(r"NLAlib(?:\.[\w']+)+", name)
+                        or 'present' not in node or node.keys() - {'if_declaration', 'present', 'absent'}):
+                    raise ValueError('invalid declaration-dependent theorem entry')
+                return resolve(node.get('present' if name in declarations else 'absent', missing))
+            return {key: item for key, child in node.items() if (item := resolve(child)) is not missing}
+        return node
+
+    return resolve(yaml.safe_load(body))
+
+
+def source_refs(text, declarations=(), models=()):
     """Formal sources visible in viewer evidence, including scoped model variants."""
+    unavailable = {model['id'] for model in models if not model_available(model, declarations)}
     for block in BLOCK.finditer(text):
-        data = yaml.safe_load(block[1])
-        for section in [data, *data.get('models', {}).values()]:
+        data = theorem_data(block[1], declarations)
+        sections = [variant for key, variant in data.get('models', {}).items() if key not in unavailable]
+        for section in [data, *sections]:
             for field in ('algorithm_sources', 'sources'):
                 for ref in section.get(field, []):
-                    yield ref.split(':', 1)
+                    kind, name = ref.split(':', 1)
+                    yield kind, name
             for entry in finite_entries(section, declarations):
                 yield 'decl', entry['source'][5:]
 
 
-def render(body, page, markdown, evidence, declarations=()):
+def render(body, page, markdown, evidence, declarations=(), *, primary=False):
     def require(condition, message):
         if not condition:
             raise ValueError(f'{page.source}: implementation theorem {message}')
@@ -71,6 +103,7 @@ def render(body, page, markdown, evidence, declarations=()):
 
     def interface(label, value):
         if string(value):
+            require(not primary, f'main theorem {label.lower()} requires a table of named entries')
             return markdown(value)
         require(isinstance(value, list) and value, 'input and output need Markdown or a list of entries')
         items = []
@@ -90,8 +123,14 @@ def render(body, page, markdown, evidence, declarations=()):
         require(isinstance(rows, list) and rows, f'{children_key} must be a nonempty list')
         items = []
         for entry in rows:
-            require(isinstance(entry, dict) and entry.keys() <= {'name', 'count', notes_key, children_key}
+            keys = {'name', 'count', notes_key, children_key}
+            if children_key == 'operations' and depth == 0 and len(rows) == 1:
+                keys.add('total')
+            require(isinstance(entry, dict) and entry.keys() <= keys
                     and string(entry.get('name')), 'each cost entry needs a name')
+            total = 'total' in entry
+            require(not total or (entry['total'] is True and children_key in entry),
+                    'a total must contain its component operations')
             if notes_key == 'guarantee':
                 require(string(entry.get(notes_key)), 'each operation needs a guarantee')
             for key in ('count', notes_key):
@@ -104,9 +143,11 @@ def render(body, page, markdown, evidence, declarations=()):
                                  depth=depth + 1) if children_key in entry else ''
             if children or notes:
                 tag = 'em' if children else 'span'
+                body = (children + disclosure(notes, 'Derivation of total work')) if total else notes + children
                 items.append('<tr><td class="theorem-cost-disclosure-cell" colspan="2"><details class="theorem-cost-disclosure"' + indent +
+                             (' open' if total else '') +
                              '><summary><' + tag + ' class="theorem-cost-name">' + name + '</' + tag + '>' +
-                             '<span class="theorem-cost-amount">' + count + '</span></summary>' + notes + children + '</details></td></tr>')
+                             '<span class="theorem-cost-amount">' + count + '</span></summary>' + body + '</details></td></tr>')
             else:
                 items.append(row('<div class="theorem-cost-entry"' + indent + '>' + name + '</div>', count))
         footer = '<tfoot>' + row('Peak memory', peak) + '</tfoot>' if peak else ''
@@ -149,17 +190,24 @@ def render(body, page, markdown, evidence, declarations=()):
         for key in ('input', 'output'):
             if key in data:
                 content[key] = interface(key.title(), data[key])
-        for key in ('assumptions', 'accuracy', 'cost', 'algorithm', 'memory_notes'):
+        for key in ('assumptions', 'accuracy', 'cost', 'algorithm', 'memory_notes', 'model_note'):
             if key in data:
                 require(string(data[key]), f'{key} must be Markdown text')
                 content[key] = markdown(data[key])
+        if 'parameter_definitions' in data:
+            require(string(data['parameter_definitions']), 'parameter_definitions must be Markdown text')
+            content['parameter_definitions'] = disclosure(markdown(data['parameter_definitions']), 'Parameter definitions')
         peak = ''
         if 'peak_memory' in data:
             require(string(data['peak_memory']), 'peak_memory must be inline Markdown text')
             peak = inline(data['peak_memory'])
+        if 'operation_measure' in data:
+            require(data['operation_measure'] == 'work' and 'operations' in data,
+                    'operation_measure must be work and accompany an operations table')
         if 'operations' in data:
+            amount = 'Total work' if data.get('operation_measure') == 'work' else 'Count'
             content['cost'] = content.get('cost', '') + '<div class="theorem-cost-breakdown">' + breakdown(
-                data['operations'], ('Operation', 'Count'), children_key='operations', notes_key='guarantee') + '</div>'
+                data['operations'], ('Operation', amount), children_key='operations', notes_key='guarantee') + '</div>'
         if 'storage' in data:
             content['memory'] = '<div class="theorem-cost-breakdown">' + breakdown(
                 data['storage'], ('Storage format', 'Storage bound'), children_key='parts', notes_key='details', peak=peak) + '</div>'
@@ -168,13 +216,26 @@ def render(body, page, markdown, evidence, declarations=()):
             content['memory'] = content.get('memory', '') + buffers(data['memory'], peak)
         elif peak:
             content['peak_memory'] = '<p><strong>Peak memory</strong> ' + peak + '</p>'
+        if 'peak_by_format' in data:
+            formats = data['peak_by_format']
+            require(isinstance(formats, list) and formats and not {'storage', 'memory', 'peak_memory'} & data.keys(),
+                    'peak_by_format requires one table of peak bounds')
+            items = []
+            seen = set()
+            for entry in formats:
+                require(isinstance(entry, dict) and entry.keys() == {'name', 'holds', 'peak'}
+                        and all(string(value) for value in entry.values()) and entry['name'] not in seen,
+                        'each peak memory row needs a distinct format, contents and bound')
+                seen.add(entry['name'])
+                items.append(row(inline(entry['name']), inline(entry['holds']), inline(entry['peak'])))
+            content['memory'] = table('Peak live storage by type', ('Storage type', 'Stored data', 'Peak live storage'), items)
         listed = set()
         if 'sources' in data:
             content['sources'] = render_sources(data['sources'], listed)
         finite = list(finite_entries(data, declarations))
         if finite:
-            content['finite_execution'] = '<h5>Finite execution</h5>' + ''.join(
-                markdown(entry['statement']) for entry in finite)
+            content['finite_execution'] = disclosure(''.join(markdown(entry['statement']) for entry in finite),
+                                                     'Finite execution')
             content['sources'] = content.get('sources', '') + render_sources(
                 [entry['source'] for entry in finite], listed)
         if 'algorithm_sources' in data:
@@ -183,7 +244,7 @@ def render(body, page, markdown, evidence, declarations=()):
         return content
 
     try:
-        data = yaml.safe_load(body)
+        data = theorem_data(body, declarations)
     except yaml.YAMLError as exc:
         raise ValueError(f'{page.source}: invalid implementation theorem YAML') from exc
     require(isinstance(data, dict), 'needs a mapping')
@@ -192,7 +253,8 @@ def render(body, page, markdown, evidence, declarations=()):
     statement_kind = data.get('label', 'Theorem')
     require(string(statement_kind), 'label must be text')
     statement_kind = statement_kind.strip()
-    fields = {*FIELDS, 'algorithm', 'algorithm_sources', 'operations', 'storage', 'memory', 'peak_memory', 'memory_notes', 'sources', 'finite_execution'}
+    primary = primary or statement_kind == 'Main theorem'
+    fields = {*FIELDS, 'parameter_definitions', 'algorithm', 'algorithm_sources', 'operations', 'operation_measure', 'storage', 'memory', 'peak_memory', 'peak_by_format', 'memory_notes', 'sources', 'finite_execution', 'model_note'}
     require(set(data) <= fields | {'id', 'title', 'label', 'models'}, 'contains an unknown field')
     common = sections(data)
     variants = data.get('models', {})
@@ -202,8 +264,17 @@ def render(body, page, markdown, evidence, declarations=()):
         variants = {next(iter(models)): {}}
     require(all(isinstance(variant, dict) and variant.keys() <= fields for variant in variants.values()),
             'contains an unknown model field')
+    unavailable = [key for key in variants if not model_available(models[key], declarations)]
+    variants = {key: variant for key, variant in variants.items() if key not in unavailable}
+    if primary:
+        for variant in variants.values() or ([] if unavailable else [{}]):
+            effective = data | variant
+            require(string(effective.get('algorithm')) and effective.get('algorithm_sources'),
+                    'main theorem requires pseudocode and its Lean implementation for each model')
+            require(any(effective.get(field) for field in ('storage', 'memory', 'peak_memory', 'peak_by_format', 'memory_notes')),
+                    'main theorem requires a memory statement for each model')
     panels = {key: sections(variant) for key, variant in variants.items()}
-    for model in panels.values() or [{}]:
+    for model in panels.values() or ([] if unavailable else [{}]):
         require(set(FIELDS + ('sources',)) <= common.keys() | model.keys(),
                 'requires input, output, assumptions, accuracy, cost and Lean sources for each model')
 
@@ -222,6 +293,9 @@ def render(body, page, markdown, evidence, declarations=()):
             label = '<span>' + model_names + '</span>'
         control = ('<div class="theorem-model-control">' + label +
                    '<a href="/explore/arithmetic-models/">Model definitions</a></div>')
+
+    for key in unavailable:
+        control += '<p class="source-label">' + html.escape(models[key]['title']) + ' is unavailable in this library snapshot.</p>'
 
     def field_content(*keys):
         content = ''.join(common.get(key, '') for key in keys)
@@ -245,15 +319,19 @@ def render(body, page, markdown, evidence, declarations=()):
     pseudocode = field_content('algorithm')
     if pseudocode:
         algorithm += '<section class="theorem-pseudocode"><h5>Pseudocode</h5>' + pseudocode + '</section>'
-    operations = field('operation-counts', 'Operation counts', field_content('cost'), nested=True, opened=True)
+    work_table = any(section.get('operation_measure') == 'work' for section in (data, *variants.values()))
+    operations = field('operation-counts', 'Operation costs' if work_table else 'Operation counts', field_content('cost'), nested=True, opened=True)
     memory = field('memory', 'Memory', field_content('peak_memory', 'memory', 'memory_notes'), nested=True, opened=True)
     costs = field('cost', 'Costs', operations + memory, opened=True)
     hypotheses = '<div id="' + id_ + '-assumptions">' + field_content('assumptions') + '</div>'
-    guarantee = field('accuracy', 'Guarantee', hypotheses + field_content('accuracy', 'finite_execution'), opened=True)
+    guarantee = field('accuracy', 'Guarantee', hypotheses + field_content('accuracy') +
+                      field_content('parameter_definitions', 'finite_execution'), opened=True)
     accessible_label = html.escape(statement_kind + ' (' + title + ')', quote=True)
-    return ('<article class="explorer-card cg-result theorem-viewer" id="' + id_ + '" aria-labelledby="' + id_ + '-title ' + id_ + '-subtitle"'
+    heading = ('<article class="explorer-card cg-result theorem-viewer" id="' + id_ + '" aria-labelledby="' + id_ + '-title ' + id_ + '-subtitle"'
             ' aria-label="' + accessible_label + '"><header><h3 id="' + id_ + '-title">' + html.escape(statement_kind) + '</h3>' +
-            '<p class="theorem-subtitle explorer-statement-label" id="' + id_ + '-subtitle">' + inline_title(mathematics(title)) + '</p></header>' +
-            control + field('algorithm', 'Algorithm', algorithm) + guarantee + costs +
+            '<p class="theorem-subtitle explorer-statement-label" id="' + id_ + '-subtitle">' + inline_title(mathematics(title)) + '</p></header>')
+    if unavailable and not panels:
+        return heading + control + '</article>', id_, sources
+    return (heading + control + field_content('model_note') + field('algorithm', 'Algorithm', algorithm) + guarantee + costs +
             field('sources', 'Lean statements and details', field_content('sources')) + '</article>',
             id_, sources)

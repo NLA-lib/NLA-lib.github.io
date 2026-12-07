@@ -41,8 +41,15 @@ input:
   type: Right-hand side in $\mathbb R^n$
 - name: $k$
   type: Nonnegative cap
-output: Four stored vectors $\widehat{\mathbf x},\widehat{\mathbf r},\widehat{\mathbf z},\widehat{\mathbf p}$ forming
-  the endpoint of a rounded PCG prefix.
+output:
+- name: $\widehat{\mathbf x}$
+  type: Stored iterate of length $n$
+- name: $\widehat{\mathbf r}$
+  type: Stored recurrence residual of length $n$
+- name: $\widehat{\mathbf z}$
+  type: Stored preconditioned residual of length $n$
+- name: $\widehat{\mathbf p}$
+  type: Stored search direction of length $n$
 algorithm: |-
   ```text
   x = literal_zero_vector(n)

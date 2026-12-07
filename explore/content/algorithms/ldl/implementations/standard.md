@@ -110,12 +110,12 @@ models:
   exact:
     assumptions: |-
       The interpreter satisfies exact scalar and comparison contracts (`IsScalar`, `IsCmp`); its machine satisfies `ExactModel`. The source must be symmetric and all **original canonical Gaussian pivots** must be nonzero:
-      $$G_0=\mathbf A,\qquad G_{k+1}=\mathsf{eliminationStep}(G_k,k),\qquad (G_k)_{kk}\ne0\quad(0\le k<N).$$
+      $$\mathbf{G}_0=\mathbf A,\qquad \mathbf{G}_{k+1}=\mathsf{eliminationStep}(\mathbf{G}_k,k),\qquad (\mathbf{G}_k)_{kk}\ne0\quad(0\le k<N).$$
       This is an input-only mathematical condition, not a premise about a computed execution. Indefinite matrices satisfying it are included. For $N=0$ the pivot condition is vacuous. A nonempty zero matrix is outside this program's certified domain.
 
       For the finite-execution part of the boxed certificate, also require successful `Inputs.checkSize` admission, legal initial words, the backend's `FinitePrimitives` contracts, and payload/instruction caps covering the published specification. These are admission and primitive hypotheses; a successful run is a conclusion.
     accuracy: |-
-      Every admitted real symmetric input is factored successfully. The actual lower output is canonical `luLower`, and $d_i=(G_i)_{ii}$ is the original Gaussian pivot. The decoded outputs satisfy
+      Every admitted real symmetric input is factored successfully. The actual lower output is canonical `luLower`, and $d_i=(\mathbf{G}_i)_{ii}$ is the original Gaussian pivot. The decoded outputs satisfy
       $$\mathbf A=\mathbf L\operatorname{diag}(\mathbf d)\mathbf L^{\mathsf T},$$
       with $\mathbf L$ unit lower triangular and every $d_i\ne0$. Only the two declared outputs change. The source and all extents are preserved, scoped scratch is released and the tape position is restored. The certificate assumes neither an execution trace nor computed-factor correctness.
 

@@ -45,8 +45,17 @@ input:
   type: Block width and number of steps
 - name: $\boldsymbol\Omega$
   type: $n\times\ell$ start block drawn from the tape
-output: 'Five stored arrays $\mathbf U,\mathbf V,\mathbf G,\mathbf R,\mathbf S$: two bases, initial extension coefficients,
-  and packed factors of subsequent extensions.'
+output:
+- name: $\mathbf U$
+  type: Stored left basis with $q\ell$ columns of length $m$
+- name: $\mathbf V$
+  type: Stored right basis with $(q+1)\ell$ columns of length $n$
+- name: $\mathbf G$
+  type: Initial $\ell\times\ell$ right-basis extension coefficients
+- name: $\mathbf R$
+  type: Packed coefficients from the subsequent left-basis extensions
+- name: $\mathbf S$
+  type: Packed coefficients from the subsequent right-basis extensions
 algorithm: |-
   1. Draw $n\ell$ scalar words to fill the start block $\boldsymbol\Omega$.
   2. Extend the empty right basis by $\boldsymbol\Omega$, storing its basis and initial coefficient block $\mathbf G$.

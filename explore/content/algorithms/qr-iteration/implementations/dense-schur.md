@@ -34,12 +34,36 @@ For any dense complex matrix $\mathbf{A}$, the program combines [BGS II shifted 
 id: dense-schur-run
 label: Main theorem
 title: Dense Schur factorization
-input: |-
-  Any dense complex matrix $A$ of order $N=n+1$, tolerance $0<\delta\le1$, failure budget $0<\varphi\le1$ and the specified parameter words.
-output: |-
-  The matrix holds $\widehat T$, the accumulator holds $\widehat U$, and one word holds the status.
+input:
+- name: $\mathbf{A}$
+  type: Dense complex matrix of order $N=n+1$
+- name: $\delta$
+  type: Tolerance, $0<\delta\le1$
+- name: $\varphi$
+  type: Failure budget, $0<\varphi\le1$
+- name: Parameters
+  type: Prescribed solver parameter words
+output:
+- name: $\widehat{\mathbf{T}}$
+  type: Schur factor in the matrix buffer
+- name: $\widehat{\mathbf{U}}$
+  type: Schur-vector accumulator
+- name: Status
+  type: One status word
 algorithm: |-
-  Scale and normalize, add a Ginibre perturbation, reduce to Hessenberg form with an accumulator, run rounded shifted QR, and restore the scale.
+  ```text
+  input: A of order N = n + 1; parameter words P, computed from (n, delta, phi)
+  s := fl(||A||_F)
+  if s is not positive:                      (only A = 0)
+      U := I; Fl := 0; stop
+  A := fl(A * fl(1 / s))
+  A := A + fl(gamma / sqrt N) G              G complex Gaussian, from the Gaussian stream
+  U := I
+  (A, U) := Hessenberg reduction of A, with its rotations replayed on U
+  (A, U, Fl) := rounded shifted QR in Schur mode on (A, U), with a small-block Schur solver
+  A := fl(s A)
+  output: T^ in the matrix buffer, U^, the flag Fl
+  ```
 assumptions: |-
   Use standard scalar rounding with exact bounded index operations, measurable tape-local primitives and independent uniform/Gaussian streams. The precision threshold and leaf depend on the selected model.
 models:
@@ -47,7 +71,7 @@ models:
     assumptions: |-
       Use the BGS III small-block solver at the scheduled parameters and $u\le u_0(n,\delta,\varphi)$.
     accuracy: |-
-      On every tape the solver terminates and the orthogonality defect is at most $58Ru\le\delta$, where $R$ bounds the number of rotations. With probability at least $1-\varphi$ it records flag zero, an upper triangular $\widehat T$ and $\|A-\widehat U\widehat T\widehat U^{\mathsf H}\|_2\le\delta\|A\|_2$.
+      On every tape the solver terminates and the orthogonality defect is at most $58Ru\le\delta$, where $R$ bounds the number of rotations. With probability at least $1-\varphi$ it records flag zero, an upper triangular $\widehat{\mathbf{T}}$ and $\|\mathbf{A}-\widehat{\mathbf{U}}\widehat{\mathbf{T}}\widehat{\mathbf{U}}^{\mathsf H}\|_2\le\delta\|\mathbf{A}\|_2$.
     cost: |-
       At unit costs the static count is at most $385382\,N^3(k+1)^4(n_r+n_q+1)(F+1)(T+1)^2$. The certificate also gives the sum of its four stage bounds and glue. Parameter construction is outside the run.
     algorithm_sources:
@@ -84,7 +108,7 @@ models:
     assumptions: |-
       Supply a leaf meeting the [Schur contract at the required tolerance](?model=any-small-block#section-model-of-arithmetic), including its failure and rotation bounds; require $u\le u_{\rm DenseSchurWith}$.
     accuracy: |-
-      With probability at least $1-\varphi$ the run records flag zero, an upper triangular factor, reconstruction error at most $\delta\|A\|_2$ and orthogonality defect at most $58Ru$, with $R$ evaluated for this leaf.
+      With probability at least $1-\varphi$ the run records flag zero, an upper triangular factor, reconstruction error at most $\delta\|\mathbf{A}\|_2$ and orthogonality defect at most $58Ru$, with $R$ evaluated for this leaf.
     cost: |-
       A pipeline certificate needs costs and contracts for the supplied components. Its work combines the stage terms and glue. The fixed BGS III work and bit counts do not price an arbitrary leaf.
     algorithm_sources:
@@ -107,20 +131,6 @@ models:
 ## Algorithm
 
 The program scales the matrix, regularizes it by a small Gaussian perturbation, reduces it to Hessenberg form, runs shifted QR with accumulation, and scales back.
-
-```text
-input: A of order N = n + 1; parameter words P, computed from (n, delta, phi)
-s := fl(||A||_F)
-if s is not positive:                      (only A = 0)
-    U := I; Fl := 0; stop
-A := fl(A * fl(1 / s))
-A := A + fl(gamma / sqrt N) G              G complex Gaussian, from the Gaussian stream
-U := I
-(A, U) := Hessenberg reduction of A, with its rotations replayed on U
-(A, U, Fl) := rounded shifted QR in Schur mode on (A, U), with a small-block Schur solver
-A := fl(s A)
-output: T^ in the matrix buffer, U^, the flag Fl
-```
 
 The parameter words depend only on $(n,\delta,\varphi)$. They are supplied as exact reals, and their computation is not charged. Complex entries are stored as adjacent real and imaginary words. The supplied buffers are the matrix ($2(n+1)^2$ words, overwritten by $\widehat{\mathbf{T}}$), the parameter words, the accumulator ($2(n+1)^2$ words, written with $\widehat{\mathbf{U}}$) and the one-word flag.
 

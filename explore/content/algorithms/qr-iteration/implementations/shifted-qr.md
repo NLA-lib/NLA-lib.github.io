@@ -28,11 +28,35 @@ Given an upper Hessenberg matrix with separated eigenvalues and bounded eigenvec
 id: exact-deflation
 label: Main theorem
 title: Exact shifted QR through deflation
-input: |-
-  A complex upper Hessenberg matrix $H$ of order $N$, five parameter words and space for $N$ complex outputs.
-output: An initialized list of $N$ eigenvalues counted with multiplicity.
+input:
+- name: $\mathbf{H}$
+  type: Complex upper Hessenberg matrix of order $N$
+- name: Parameters
+  type: Five parameter words
+- name: Output storage
+  type: Space for $N$ complex values
+output:
+- name: Eigenvalues
+  type: Initialized list of $N$ complex outputs, counted with multiplicity
 algorithm: |-
   Obtain Ritz candidates, test shifted steps, search exceptional shifts when necessary and split at a small subdiagonal entry. Use the local eigensolver on terminal blocks.
+
+  ```text
+  put the full matrix block on the worklist
+  while a block remains:
+      if its order is at most k:
+          call smallEig and store every eigenvalue, with multiplicity
+      otherwise:
+          scan for a subdiagonal coupling of magnitude at most tau
+          while no split is found and the iteration budget remains:
+              obtain k Ritz candidates for the trailing block
+              try repeated shifted QR steps with each candidate
+              if none passes the decoupling or contraction test:
+                  select a promising candidate using inverse-row norms
+                  try it, then stream the exceptional-shift grid
+              retain the selected QR result and scan again
+          split at the detected coupling and enqueue the children
+  ```
 algorithm_sources:
 - decl:NLAlib.ShiftedQR.deflationProgram
 - decl:NLAlib.ShiftedQR.scalarDecouple
@@ -41,7 +65,7 @@ models:
     assumptions: |-
       Assume the [admitted input inequalities](#section-input-assumptions) on conditioning, separation, tolerance, shift degree $k=2^m$, loop cap $F$ and grid size $M$. The model provides exact scalar operations, Ritz and local eigenvalue contracts, with priced work and workspace.
     accuracy: |-
-      The output is the spectrum of $H+E$ with $\|E\|_2\le(N-1)\delta\|H\|_{\rm F}$. Each output is within $B(N-1)\delta\|H\|_{\rm F}/2$ of some input eigenvalue (a directed forward bound).
+      The output is the spectrum of $\mathbf{H}+\mathbf{E}$ with $\|\mathbf{E}\|_2\le(N-1)\delta\|\mathbf{H}\|_{\rm F}$. Each output is within $B(N-1)\delta\|\mathbf{H}\|_{\rm F}/2$ of some input eigenvalue (a directed forward bound).
     cost: |-
       Work and span are each at most $17205\,b^{14}(1+K(b^5))$, where $b=N+m+k+F+M+1$ and $K$ takes the maximum supplied cost over kernel shapes of arity at most two.
     storage:
@@ -66,24 +90,7 @@ operations:
 
 ## Algorithm
 
-Complex entries are stored as adjacent real and imaginary words, by columns. For matrix order $N$, shift degree $k=2^m$, and tolerance $\delta$, the solver computes $\tau=\delta\|\mathbf{H}\|_{\mathrm F}$ from its input and processes active diagonal blocks:
-
-```text
-put the full matrix block on the worklist
-while a block remains:
-    if its order is at most k:
-        call smallEig and store every eigenvalue, with multiplicity
-    otherwise:
-        scan for a subdiagonal coupling of magnitude at most tau
-        while no split is found and the iteration budget remains:
-            obtain k Ritz candidates for the trailing block
-            try repeated shifted QR steps with each candidate
-            if none passes the decoupling or contraction test:
-                select a promising candidate using inverse-row norms
-                try it, then stream the exceptional-shift grid
-            retain the selected QR result and scan again
-        split at the detected coupling and enqueue the children
-```
+Complex entries are stored as adjacent real and imaginary words, by columns. For matrix order $N$, shift degree $k=2^m$, and tolerance $\delta$, the solver computes $\tau=\delta\|\mathbf{H}\|_{\mathrm F}$ from its input and processes active diagonal blocks.
 
 The input assumptions ensure that a required split is found within the budget. Splitting logically discards a small coupling; the backward-error witness accounts for it. The program retains that entry's physical words in the matrix arena.
 

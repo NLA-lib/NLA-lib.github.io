@@ -329,7 +329,7 @@ class SoftwareCatalog:
             return pin, body + '</p>'
 
         body = yaml.safe_dump(data, allow_unicode=True, sort_keys=False)
-        rendered, _, _ = theorem_viewer.render(body, page, markdown, evidence)
+        rendered, _, _ = theorem_viewer.render(body, page, markdown, evidence, primary=True)
         # Old links to the page-wide selector still land on the theorem. A named
         # anchor avoids registering a second JavaScript picker with that ID.
         return ('<a name="computation-model"></a>' if len(models) > 1 else '') + rendered

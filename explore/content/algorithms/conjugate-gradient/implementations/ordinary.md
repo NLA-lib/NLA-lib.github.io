@@ -36,8 +36,15 @@ input:
   type: Right-hand side in $\mathbb R^n$
 - name: $k$
   type: Nonnegative iteration cap
-output: The stored iterate $\widehat{\mathbf x}$, recurrence residual $\widehat{\mathbf r}$, direction $\widehat{\mathbf
-  p}$ and retained residual self-product $\widehat\rho$.
+output:
+- name: $\widehat{\mathbf x}$
+  type: Stored iterate of length $n$
+- name: $\widehat{\mathbf r}$
+  type: Stored recurrence residual of length $n$
+- name: $\widehat{\mathbf p}$
+  type: Stored search direction of length $n$
+- name: $\widehat\rho$
+  type: Retained residual self-product
 algorithm: |-
   After the initialization specified for the selected model, repeat at most $k$ times, while the retained $\rho>0$:
 

@@ -30,12 +30,32 @@ search_aliases:
 id: cgs-columns
 label: Main theorem
 title: Classical Gram–Schmidt column factors
-input: |-
-  A column-major real $n\times p$ matrix $A$ and separate live output buffers for $Q$ and $R$.
-output: |-
-  Stored $Q$ columns and the upper triangle of $R$. Its lower triangle retains its incoming words.
+input:
+- name: $\mathbf{A}$
+  type: Column-major real $n\times p$ matrix
+- name: $\mathbf{Q},\mathbf{R}$ buffers
+  type: Separate live destinations for the basis and coefficient matrix
+output:
+- name: $\mathbf{Q}$
+  type: Stored Gram–Schmidt columns of length $n$
+- name: $\mathbf{R}$
+  type: Upper-triangular coefficients
+  details: The lower triangle retains its incoming words.
 algorithm: |-
-  For each column, compute all dots against the original input column, subtract those projections, take a norm and divide. The division runs even on zero residual.
+  ```text
+  allocate scalar t and length-n work vector v
+  for j = 0,...,p-1:
+      for i = 0,...,j-1:
+          R[i,j] = dot(Q[:,i], A[:,j])
+      v = copy(A[:,j])
+      for i = 0,...,j-1:
+          t = -R[i,j]
+          v = axpy(t, Q[:,i], v)
+      R[j,j] = nrm2(v)
+      v = divide_by_scalar(R[j,j], v)
+      Q[:,j] = copy(v)
+  release scratch
+  ```
 algorithm_sources:
 - decl:NLAlib.Ops.Examples.cgsRoutine
 models:
@@ -89,21 +109,6 @@ operations:
 ## Algorithm
 
 The input is a real $n\times p$ matrix $A$ stored by columns. The caller supplies separate buffers for $A$, the $np$-cell output $Q$, and the $p^2$-cell updated block $R$, with sufficient live capacity. Only the upper triangle of $R$ is written; its lower triangle retains its incoming values. Interpret that upper triangle as the triangular factor, or initialize the lower triangle to zero before using the entire stored block as a matrix.
-
-```text
-allocate scalar t and length-n work vector v
-for j = 0,...,p-1:
-    for i = 0,...,j-1:
-        R[i,j] = dot(Q[:,i], A[:,j])
-    v = copy(A[:,j])
-    for i = 0,...,j-1:
-        t = -R[i,j]
-        v = axpy(t, Q[:,i], v)
-    R[j,j] = nrm2(v)
-    v = divide_by_scalar(R[j,j], v)
-    Q[:,j] = copy(v)
-release scratch
-```
 
 Every coefficient uses the original input column before any subtraction. This is the classical order. The source's `scal` primitive divides by its scalar operand. There is no zero-residual guard; the execution contract permits the machine's total arithmetic at zero, while the backward-error conclusion below requires a nonzero decoded diagonal for the column in question.
 

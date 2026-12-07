@@ -31,7 +31,9 @@ input:
   type: Vectors of length $n$, with two additional blank vectors of the same length
 - name: $k$
   type: Number of refinement steps
-output: Buffer 1 contains the final iterate $\hat{\mathbf x}$ in place of $\mathbf x_0$.
+output:
+- name: $\hat{\mathbf x}$
+  type: Final iterate in buffer 1, overwriting $\mathbf x_0$
 algorithm: |
   ```text
   input: right-hand side b; start x (updated in place); scratch r, d, all of length n

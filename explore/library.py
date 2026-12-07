@@ -230,7 +230,7 @@ def make_records(data, pages, *, overrides=None, bibliography=None, rename_maps=
         records['algorithms'][aid]['guides'] = [guide_paths[path] for path in page.meta.get('source_guides', []) if path in guide_paths]
     return {'schema_version': 1, 'snapshot': snapshot, 'records': records, 'module_moves': moves,
             'references': bibliography or {},
-            'certificate_record': certificate_record,
+            'certificate_record': certificate_record, 'operation_models': data.get('operationModels'),
             'renamed': renamed, 'result_aliases': {old: resolve_result(old) for old in result_aliases}}
 
 
@@ -239,6 +239,8 @@ def publish(model, out, synonyms=None):
     api = out / 'api/v1'
     api.mkdir(parents=True, exist_ok=True)
     (api / 'references.json').write_text(packed({'schema_version': 1, 'references': model.get('references', {})}) + '\n')
+    if model.get('operation_models'):
+        (api / 'operation-models.json').write_text(packed(model['operation_models']) + '\n')
     directory = {}
     for kind, records in model['records'].items():
         (api / kind).mkdir(exist_ok=True)

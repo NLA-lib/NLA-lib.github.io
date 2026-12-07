@@ -15,7 +15,8 @@ def authored_refs(explorer, page):
     for statement in STATEMENT.finditer(page.body):
         if statement[2] in {'result', 'decl'}:
             yield statement[2], statement[3]
-    yield from theorem_viewer.source_refs(page.body, explorer.records['declarations'])
+    yield from theorem_viewer.source_refs(page.body, explorer.records['declarations'],
+                                        page.meta.get('arithmetic_models', []))
 
 
 def visible_results(explorer, page):

@@ -20,11 +20,25 @@ arithmetic_models:
 id: accumulated-reduction
 label: Main theorem
 title: Hessenberg reduction with a stored change of basis
-input: |-
-  Two disjoint $N\times N$ complex buffers containing $A$ and an arbitrary initial accumulator $U$.
-output: The overwritten Hessenberg matrix $\widehat H$ and accumulator $\widehat U$.
+input:
+- name: $\mathbf{A}$
+  type: Stored complex $N\times N$ matrix
+- name: $\mathbf{U}$
+  type: Arbitrary initial complex $N\times N$ accumulator in a disjoint buffer
+output:
+- name: $\widehat{\mathbf{H}}$
+  type: Hessenberg matrix in the overwritten matrix buffer
+- name: $\widehat{\mathbf{U}}$
+  type: Updated accumulator in its original buffer
 algorithm: |-
-  Open a rotation log, reduce the matrix bottom up, replay its rotations on the accumulator and release the log.
+  ```text
+  allocate Lg[N * (1 + 5*(N-1))]
+  open Lg as N slots, each of width N-1
+  run bottom-up reduction of A, recording into Lg from slot zero
+  replay the closed log on columns of U
+  release Lg
+  return A,U
+  ```
 algorithm_sources:
 - decl:NLAlib.hessenbergReduceQ
 - decl:NLAlib.givensReplayColumns
@@ -33,7 +47,7 @@ models:
     assumptions: |-
       Use standard rounding, exact comparisons and index conversion, bounded literals and valid separated blocks. Let $N\le n_{\max}$ with $200n_{\max}^2u\le1$.
     accuracy: |-
-      For an exact unitary $V$, $\widehat H=V^{\mathsf H}(A+E)V$, $\|E\|_2\le50n_{\max}^2u\|A\|_2$, and $\|\widehat U-UV\|_2\le27n_{\max}^2u\|U\|_2$. Termination holds on every tape.
+      For an exact unitary $\mathbf{V}$, $\widehat{\mathbf{H}}=\mathbf{V}^{\mathsf H}(\mathbf{A}+\mathbf{E})\mathbf{V}$, $\|\mathbf{E}\|_2\le50n_{\max}^2u\|\mathbf{A}\|_2$, and $\|\widehat{\mathbf{U}}-\mathbf{U}\mathbf{V}\|_2\le27n_{\max}^2u\|\mathbf{U}\|_2$. Termination holds on every tape.
     cost: |-
       At positive order and zero offsets the instrumented reducer has a unit-instruction upper bound of $2998N^3$.
     storage:
@@ -59,15 +73,6 @@ operations:
 ## Algorithm
 
 The tree `hessenbergReduceQ` takes `[N] (A,U) → (A,U)`, with separate live complex $N\times N$ matrix and accumulator blocks. Both use interleaved real and imaginary words in column-major order. The accumulator is an arbitrary supplied matrix; initializing it to the identity is the caller's responsibility when transformation vectors are wanted.
-
-```text
-allocate Lg[N * (1 + 5*(N-1))]
-open Lg as N slots, each of width N-1
-run bottom-up reduction of A, recording into Lg from slot zero
-replay the closed log on columns of U
-release Lg
-return A,U
-```
 
 Natural subtraction is truncated at zero. The [bottom-up program](/explore/algorithms/hessenberg-reduction/implementations/bottom-up/) records and validates its rotations; unused slots and entries represent identity rotations. Replay recomputes rounded coefficients from the logged pairs and applies the corresponding right adjoint rotations to the accumulator. It does not copy an exactly unitary matrix into storage.
 

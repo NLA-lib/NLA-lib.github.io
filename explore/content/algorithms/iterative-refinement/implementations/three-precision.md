@@ -32,7 +32,9 @@ input:
   type: Working-precision vectors of length $n$
 - name: $k$
   type: Number of refinement steps
-output: Buffer 2 contains the final iterate $\hat{\mathbf x}$ in place of $\mathbf x_0$.
+output:
+- name: $\hat{\mathbf x}$
+  type: Final iterate in buffer 2, overwriting $\mathbf x_0$
 algorithm: |
   ```text
   input: A (n x n, positive definite), b, x, stored at the working precision
@@ -63,9 +65,11 @@ accuracy: |
 
   For a finite machine, the same output and work bounds hold when the primitive contracts and bounds check hold and the machine supplies the certified payload and source-instruction budgets.
 cost: |
-  Each scalar operation, cast and structural instruction costs one. Factorization followed by $k$ solves, residuals and updates has work and sequential span at most
-  $$52n^3+104n^2k+97n^2+125nk+38n+113k+119.$$
-  The first term is cubic in the matrix order, and the work of each refinement step is quadratic.
+  Each scalar operation, cast and structural instruction costs one. The bound includes factorization and all $k$ refinement steps.
+operations:
+- name: Total work and sequential span
+  count: $\le 52n^3+104n^2k+97n^2+125nk+38n+113k+119$
+  guarantee: Factorization is cubic in the order $n$. Each step adds two triangular solves, a residual and an update, with quadratic work in $n$.
 storage:
 - name: Abstract cell
   parts:

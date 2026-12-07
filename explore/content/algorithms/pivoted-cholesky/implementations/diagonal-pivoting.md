@@ -119,7 +119,7 @@ models:
 
       For the finite-execution part of the boxed certificate, also require successful `Inputs.checkSize` admission, legal initial words, the backend's `FinitePrimitives` contracts, and payload/instruction caps covering the published specification. These are admission and primitive hypotheses; a successful run is a conclusion.
     accuracy: |-
-      Every admitted PSD input is factored successfully under the local exact contracts. The actual log gives $p_k\in\{k,\ldots,N-1\}$, the first maximal current residual diagonal at step $k$. Starting with the identity ordering, successively exchange positions $k,p_k$; write the final ordering as $\sigma$. The actual output is the canonical Cholesky factor of $\mathbf B$, where $B_{ij}=A_{\sigma(i),\sigma(j)}$. Equivalently, for $P_{i,\sigma(i)}=1$,
+      Every admitted PSD input is factored successfully under the local exact contracts. The actual log gives $p_k\in\{k,\ldots,N-1\}$, the first maximal current residual diagonal at step $k$. Starting with the identity ordering, successively exchange positions $k,p_k$; write the final ordering as $\sigma$. The actual output is the canonical Cholesky factor of $\mathbf B$, where $B_{ij}=A_{\sigma(i),\sigma(j)}$. Equivalently, for $\mathbf{P}_{i,\sigma(i)}=1$,
       $$\mathbf P\mathbf A\mathbf P^{\mathsf T}=\mathbf L\mathbf L^{\mathsf T}.$$
       The factor is lower triangular with nonnegative diagonal and literal upper zeros. Source and buffer extents are retained, tape position is restored and scratch is released. No computed-pivot or successful-run premise is assumed.
 

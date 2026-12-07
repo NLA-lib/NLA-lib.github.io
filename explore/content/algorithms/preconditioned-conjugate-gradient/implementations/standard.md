@@ -29,8 +29,15 @@ input:
   type: Right-hand side and starting guess in $\mathbb R^n$
 - name: $k$
   type: Nonnegative iteration horizon
-output: The iterate $\widehat{\mathbf x}$, residual $\widehat{\mathbf r}$, preconditioned residual $\widehat{\mathbf
-  z}$ and direction $\widehat{\mathbf p}$.
+output:
+- name: $\widehat{\mathbf x}$
+  type: Stored iterate of length $n$
+- name: $\widehat{\mathbf r}$
+  type: Stored recurrence residual of length $n$
+- name: $\widehat{\mathbf z}$
+  type: Stored preconditioned residual of length $n$
+- name: $\widehat{\mathbf p}$
+  type: Stored search direction of length $n$
 algorithm: |-
   1. $\mathbf r\gets\operatorname{copy}(\mathbf b)$.
   2. $\mathbf q\gets\operatorname{matvec}(\mathbf A,\mathbf x_0)$.

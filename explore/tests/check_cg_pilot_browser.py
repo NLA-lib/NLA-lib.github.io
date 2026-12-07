@@ -24,8 +24,11 @@ with sync_playwright() as p:
     page.screenshot(path=str(shots / 'overview.png'), full_page=True)
     page.get_by_role('link', name='Ordinary CG', exact=True).click()
     page.evaluate('document.fonts.ready')
-    assert page.locator('.katex-html').count() > 0
+    assert page.locator('.katex').count() > 0
     viewer = page.locator('.theorem-viewer').first
+    formula = viewer.locator('.math:visible').first
+    assert formula.locator('math').count() == 1
+    assert not formula.locator('.katex-html').count()
     picker = viewer.locator('[data-theorem-picker]')
     choices = picker.locator('input')
     assert choices.evaluate_all('(xs) => xs.map(x => x.value)') == ['exact', 'relative', 'standard', 'stored-scalar']

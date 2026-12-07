@@ -1,13 +1,15 @@
 """Discovery, model completeness and published evidence for stored algorithms."""
 import json
 import os
+import re
 from pathlib import Path
 import unittest
+from tempfile import TemporaryDirectory
 
 import yaml
 
 from content_pages import load_pages
-from theorem_viewer import BLOCK, render, source_refs
+from theorem_viewer import BLOCK, render, source_refs, theorem_data
 from statement_sources import STATEMENT
 
 
@@ -57,6 +59,159 @@ class ExtendedImplementationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'must cite a theorem'):
             render(body, page, lambda text: '<p>' + text + '</p>', evidence, {'Finite': {'kind': 'def'}})
 
+    def test_colbrook_selector_uses_only_programs_in_the_extraction(self):
+        page = self.pages['implementation:spectral-subdivision/colbrook']
+        meta = page.meta['arithmetic_models']
+        program = meta[1]['requires_program']
+        body = BLOCK.search(page.body)[1]
+
+        def evidence(ref):
+            return {'id': ref}, '<code>' + ref + '</code>'
+
+        dense_theorem = 'NLAlib.SpectralSubdivision.schurProgram_resources_of_execBounded'
+        linked_theorem = 'NLAlib.SpectralSubdivision.runScalarTyped_resources'
+        for available, bounded in ((False, False), (False, True), (True, True)):
+            with self.subTest(linked=available, bounded=bounded):
+                declarations = {dense_theorem: {'kind': 'theorem'}} if bounded else {}
+                if available:
+                    declarations.update({program: {'kind': 'def'}, linked_theorem: {'kind': 'theorem'}})
+                output, _, _ = render(body, page, lambda s: '<p>' + s + '</p>', evidence, declarations)
+                self.assertEqual('value="scalar-linked"' in output, available)
+                self.assertEqual('is unavailable in this library snapshot' in output, not available)
+                self.assertIn('Library signature · Dense Ops', output)
+                self.assertNotIn('output check accepts', output)
+                self.assertEqual('Real arithmetic' in output, available)
+                refs = list(source_refs(page.body, declarations, meta))
+                self.assertEqual(('decl', program) in refs, available)
+                self.assertEqual(('decl', dense_theorem) in refs, bounded)
+                self.assertEqual(('decl', linked_theorem) in refs, available)
+                self.assertEqual('For every returned bounded run' in output, bounded)
+                self.assertEqual('On every returned scalar-linked run' in output, available)
+
+        for available in (False, True):
+            decls = {'NLAlib.Ops.matrixTrsmFn': {'kind': 'def'}} if available else {}
+            table = theorem_data(body, decls)['models']['dense-ops']['operations'][0]['operations']
+            self.assertEqual(any(row['name'] == 'Right upper triangular solve' for row in table), available)
+            direct = next(row for row in table if row['name'] == 'Direct scalar arithmetic')
+            division = next(row for row in direct['operations'] if row['name'] == 'Division')
+            self.assertEqual(division['count'], '$O(1)$' if available else '$O(n^2 b^2)$')
+
+        only_linked = yaml.safe_load(body)
+        del only_linked['models']['dense-ops']
+        output, _, _ = render(yaml.safe_dump(only_linked), page, lambda s: '<p>' + s + '</p>',
+                              evidence, {})
+        self.assertIn('is unavailable in this library snapshot', output)
+        self.assertNotIn('id="checked-subdivision-operation-counts"', output)
+        with self.assertRaisesRegex(ValueError, 'must name a program definition'):
+            render(body, page, lambda s: '<p>' + s + '</p>', evidence, {program: {'kind': 'theorem'}})
+
+    def test_colbrook_displays_the_interface_and_worst_case_bounds(self):
+        page = self.pages['implementation:spectral-subdivision/colbrook']
+        body = BLOCK.search(page.body)[1]
+        theorem = theorem_data(body)
+        dense = theorem['models']['dense-ops']
+        self.assertNotIn('## Worked example', page.body)
+        self.assertNotIn('diagnostic tape', body)
+        self.assertEqual(len(dense['output']), 3)
+        for row in dense['input'] + dense['output']:
+            self.assertTrue(row['name'] and row['type'])
+        output, _, _ = render(body, page, lambda s: '<p>' + s + '</p>',
+                              lambda ref: ({'id': ref}, '<code>' + ref + '</code>'))
+        for label in ('Input', 'Output'):
+            self.assertIn('<table aria-label="' + label + '">', output)
+        self.assertIn('<th scope="col">Total work</th>', output)
+        self.assertIn('<h5>Operation costs</h5>', output)
+        total, = dense['operations']
+        mul, qr, direct, overhead = total['operations']
+        self.assertEqual(total['name'], 'Total work')
+        self.assertEqual([row['name'] for row in direct['operations']],
+                         ['Addition', 'Subtraction', 'Multiplication', 'Division', 'Negation', 'Square root'])
+        self.assertIn('theorem-cost-disclosure" open>', output)
+        self.assertEqual([mul['name'], qr['name']], ['Matrix multiplication', 'Full QR'])
+        for kernel in (mul, qr):
+            self.assertEqual(kernel['count'], r'$O(n^3 b^2)$')
+        self.assertIn(r'C_{\rm mul}(1+\max\{a,e,d\}^3)', mul['guarantee'])
+        self.assertIn(r'C_{\rm qr}(1+m^3)', qr['guarantee'])
+        self.assertIn('300n^3+978n^2+117n', total['guarantee'])
+        scalar = theorem['models']['scalar-linked']
+        self.assertIn('Linked operations', scalar['algorithm'])
+        self.assertIn('decl:NLAlib.SpectralSubdivision.scalarTable', scalar['algorithm_sources'])
+        for variant, formats in ((dense, ['Scalar words', 'Unsigned index words', 'Kernel workspace']),
+                                 (scalar, ['Scalar words', 'Unsigned index words'])):
+            self.assertEqual([row['name'] for row in variant['peak_by_format']], formats)
+            self.assertNotIn('storage', variant)
+            self.assertNotIn('cost', variant)
+        self.assertIn('Peak live storage by type', output)
+        self.assertIn('Parameter definitions</summary>', output)
+        for term in (r'L=2H', r'c=\ell', r'\gamma=\widehat', r'g=8\cdot'):
+            self.assertIn(term, dense['parameter_definitions'])
+        self.assertIn('Optional output certificate', page.body)
+        self.assertIn('checkedRun', page.body)
+
+    def test_colbrook_radius_guarantees_follow_the_model_and_snapshot(self):
+        page = self.pages['implementation:spectral-subdivision/colbrook']
+        body = BLOCK.search(page.body)[1]
+        radius = 'NLAlib.SpectralSubdivision.schurWithRadius_success'
+        relative = 'NLAlib.SpectralSubdivision.relativeSchur_success'
+        old = theorem_data(body)
+        self.assertIn('Worst-case work', old['title'])
+        self.assertNotIn(r'1-p', old['models']['dense-ops']['accuracy'])
+        self.assertNotIn('decl:' + radius, old['models']['dense-ops']['sources'])
+        current = theorem_data(body, {radius, relative})
+        dense = current['models']['dense-ops']
+        self.assertIn('decl:' + radius, dense['sources'])
+        self.assertIn('decl:' + relative, dense['sources'])
+        self.assertIn(r'1-p', dense['accuracy'])
+        self.assertIn(r'\delta R', dense['accuracy'])
+        self.assertIn(r'\delta\|\mathbf A\|_2', dense['accuracy'])
+        self.assertTrue(any(row['name'] == '$R$' for row in dense['input']))
+        self.assertIn('L=204b', dense['assumptions'])
+        self.assertIn('c=110b', dense['assumptions'])
+        self.assertIn('accuracy contracts', current['models']['scalar-linked']['accuracy'])
+        self.assertNotIn('open claim', page.body)
+        scalar = current['models']['scalar-linked']
+        self.assertFalse(any(row['name'] == '$R$' for row in scalar['input']))
+        self.assertNotIn('parameter_definitions', scalar)
+
+    def test_shah_separates_supplied_radius_and_automatic_scaling(self):
+        page = self.pages['implementation:spectral-bisection/shah']
+        body = BLOCK.search(page.body)[1]
+        radius = 'NLAlib.SpectralBisection.bisectionWithRadius_success'
+        relative = 'NLAlib.SpectralBisection.relativeBisection_success'
+        current = theorem_data(body, {radius, relative})
+        model = current['models']['float-machine']
+        self.assertIn(r'2\delta R', current['accuracy'])
+        self.assertIn(r'\delta/3', current['accuracy'])
+        self.assertIn(r'\delta\|\mathbf{A}\|_2', model['accuracy'])
+        self.assertIn('decl:' + radius, model['sources'])
+        self.assertIn('decl:' + relative, model['sources'])
+        old = theorem_data(body)['models']['float-machine']
+        self.assertNotIn('accuracy', old)
+        self.assertNotIn('decl:' + relative, old['sources'])
+        total, = model['operations']
+        self.assertEqual([row['name'] for row in total['operations'][:2]],
+                         ['Matrix multiplication', 'Full QR'])
+        self.assertEqual(len(model['peak_by_format']), 1)
+
+    def test_main_theorem_requires_named_interfaces_and_sourced_pseudocode(self):
+        page = self.pages['implementation:spectral-subdivision/colbrook']
+        original = yaml.safe_load(BLOCK.search(page.body)[1])
+        for field in ('input', 'output', 'algorithm', 'storage'):
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, 'main theorem'):
+                data = original.copy()
+                if field in ('input', 'output'):
+                    data['models'] = {name: {**model, field: 'Unstructured interface.'}
+                                      for name, model in data['models'].items()}
+                elif field == 'storage':
+                    data['models'] = {'dense-ops': {k: v for k, v in data['models']['dense-ops'].items()
+                                                    if k not in {'storage', 'memory_notes', 'peak_memory', 'peak_by_format'}}}
+                else:
+                    del data[field]
+                    data['models'] = {name: {k: v for k, v in model.items() if k != field}
+                                      for name, model in data['models'].items()}
+                render(yaml.safe_dump(data), page, lambda s: '<p>' + s + '</p>',
+                       lambda ref: ({'id': ref}, '<code>' + ref + '</code>'))
+
     def test_implementations_are_discoverable_under_existing_methods(self):
         for identity in IMPLEMENTATIONS:
             with self.subTest(implementation=identity):
@@ -99,6 +254,56 @@ class ExtendedPublishedEvidenceTests(unittest.TestCase):
         whole_definitions(cls.data['decls'], source)
         cls.declarations = {d['name']: d for d in cls.data['decls']}
         cls.pages = load_pages(CONTENT)
+
+    def test_colbrook_inventory_matches_the_library_constructors(self):
+        page = self.pages['implementation:spectral-subdivision/colbrook']
+        variants = theorem_data(BLOCK.search(page.body)[1], self.declarations)['models']
+        groups = ('MatrixOp', 'ScalarOp', 'IndexOp', 'SampleOp', 'CmpTst', 'IdxTst', 'Bookkeeping')
+        constructors = {}
+        for name in groups:
+            decl = self.declarations['NLAlib.Ops.' + name]
+            path = Path(os.environ['NLA_DENSE_SOURCE'], *decl['module'].split('.')).with_suffix('.lean')
+            lines = path.read_text().splitlines()[decl['line'] - 1:decl['endLine'] + 1]
+            members = re.findall(r'^\s*\| (\w+)', '\n'.join(lines), re.M)
+            self.assertTrue(members, name)
+            constructors[name] = {name + '.' + member for member in members}
+
+        def references(rows):
+            names = set()
+            for row in rows:
+                names.update(re.findall(r'`(\w+\.\w+)`', row['guarantee']))
+                names.update(references(row.get('operations', [])))
+            return names
+
+        wanted = set().union(*(values for name, values in constructors.items() if name != 'MatrixOp'))
+        self.assertEqual(references(variants['scalar-linked']['operations']), wanted)
+        kernel_names = {row['name'] for row in variants['dense-ops']['operations'][0]['operations']}
+        self.assertEqual('Right upper triangular solve' in kernel_names, 'MatrixOp.trsm' in constructors['MatrixOp'])
+        self.assertIn('Matrix multiplication', [row['name'] for row in variants['dense-ops']['operations'][0]['operations']])
+        self.assertIn('Full QR', [row['name'] for row in variants['dense-ops']['operations'][0]['operations']])
+
+    def test_preferred_profiles_follow_the_library_snapshot(self):
+        from content_pages import Explorer
+        from types import SimpleNamespace
+        registry = self.data.get('operationModels')
+        with TemporaryDirectory() as folder:
+            api = Path(folder)
+            explorer = SimpleNamespace(api=api, records={'declarations': {
+                name: {'url': '/explore/library/declarations/' + name + '/'} for name in self.declarations}})
+            self.assertIn('predates', Explorer.operation_models(explorer))
+            if registry is None:
+                return
+            (api / 'operation-models.json').write_text(json.dumps(registry))
+            output = Explorer.operation_models(explorer)
+        dense = registry['dense']
+        self.assertEqual(set(dense['kernels']), set(registry['members'][dense['signature']]))
+        self.assertIn('MatrixOp.qr', output)
+        self.assertIn('IsQRErr', output)
+        self.assertIn('Hermitian', output)
+        for profile in registry['profiles'].values():
+            self.assertIn(profile['title'], output)
+            for name in profile['sources'] + profile['operations'] + profile['queries']:
+                self.assertIn('/declarations/' + name + '/', output)
 
     def test_source_disclosures_and_statement_kinds(self):
         for identity in IMPLEMENTATIONS:

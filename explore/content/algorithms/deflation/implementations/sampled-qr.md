@@ -20,11 +20,19 @@ arithmetic_models:
 id: sampled-deflation
 label: Main theorem
 title: Gaussian subspace extraction
-input: A stored complex square matrix $P$ of order $n$ and a requested dimension $0\le r\le n$.
-output: |-
-  A separate complex $n\times r$ output block. The input words are preserved and the tape position advances by exactly $2n^2$.
+input:
+- name: $\mathbf{P}$
+  type: Stored complex $n\times n$ matrix
+- name: $r$
+  type: Requested basis dimension, $0\le r\le n$
+output:
+- name: Basis
+  type: Separate complex $n\times r$ output block
+  details: The input words are preserved and the tape advances by $2n^2$ words.
 algorithm: |-
-  Draw a complex $n\times n$ matrix $G$, form $Y=PG$, compute the full square QR of $Y$, and copy the first $r$ columns of its stored $Q$ factor.
+  1. Read two real samples per entry into a complex $n\times n$ matrix $\mathbf{G}$.
+  2. Compute $\mathbf{Y}\gets \mathbf{P}\mathbf{G}$ and the full square factorization $(\mathbf{Q},\mathbf{R})\gets\operatorname{qr}(\mathbf{Y})$.
+  3. Copy columns $1,\ldots,r$ of $\mathbf{Q}$ into the $n\times r$ output buffer.
 algorithm_sources:
 - decl:NLAlib.Deflation.program
 - decl:NLAlib.Deflation.apply
@@ -47,7 +55,7 @@ storage:
 - name: Scoped matrices
   count: $8n^2$ real words
   details: |-
-    The program allocates four square buffers for $G,Y,Q,R$. The static peak also accounts for nested workspace.
+    The program allocates four square buffers for $\mathbf{G},\mathbf{Y},\mathbf{Q},\mathbf{R}$. The static peak also accounts for nested workspace.
 models:
   word:
     assumptions: |-
@@ -59,11 +67,11 @@ models:
     - decl:NLAlib.Deflation.wordSpecification
   gaussian:
     assumptions: |-
-      The decoded input is within $\beta\le1$ in spectral norm of $USV^{\mathsf H}$, where $U,V$ have orthonormal columns and $S$ is invertible. The tape packs a standard complex Gaussian matrix using the machine's normal sampler. Assume the arithmetic, QR and sampler error contracts.
+      The decoded input is within $\beta\le1$ in spectral norm of $\mathbf{U}\mathbf{S}\mathbf{V}^{\mathsf H}$, where $\mathbf{U},\mathbf{V}$ have orthonormal columns and $\mathbf{S}$ is invertible. The tape packs a standard complex Gaussian matrix using the machine's normal sampler. Assume the arithmetic, QR and sampler error contracts.
 
-      Choose $t\ge0$ and $h>0$. Set $a=\sqrt2(2\sqrt n+t)$ and $K=(\|S\|_2+2)\|S^{-1}\|_2a/h$. Require $K\beta\le1/5$ and $(4\mu_Q(n)+4\sqrt n c_N+2\mu_M(n))u\le\beta$. The absolute floor $f$ satisfies $f\le\|S\|_2 h$ and $f\sqrt n\le h$. The range covers $2(\|S\|_2+1)a$.
+      Choose $t\ge0$ and $h>0$. Set $a=\sqrt2(2\sqrt n+t)$ and $K=(\|\mathbf{S}\|_2+2)\|\mathbf{S}^{-1}\|_2a/h$. Require $K\beta\le1/5$ and $(4\mu_Q(n)+4\sqrt n c_N+2\mu_M(n))u\le\beta$. The absolute floor $f$ satisfies $f\le\|\mathbf{S}\|_2 h$ and $f\sqrt n\le h$. The range covers $2(\|\mathbf{S}\|_2+1)a$.
     accuracy: |-
-      Except with probability at most $2e^{-t^2/2}+r^2 h^2$, the same counted run meets its word and resource specification and stores $\widehat Q$ with $\|UW-\widehat Q\|_2\le6K\beta$ for some unitary $r\times r$ matrix $W$.
+      Except with probability at most $2e^{-t^2/2}+r^2 h^2$, the same counted run meets its word and resource specification and stores $\widehat{\mathbf{Q}}$ with $\|\mathbf{U}W-\widehat{\mathbf{Q}}\|_2\le6K\beta$ for some unitary $r\times r$ matrix $W$.
     sources:
     - decl:NLAlib.Deflation.deflateAlgorithm
     - decl:NLAlib.Deflation.deflateClaim

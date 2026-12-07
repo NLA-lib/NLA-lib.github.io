@@ -46,9 +46,9 @@ output:
 algorithm: |-
   The input is an $N\times N$ real matrix in column-major storage, with entry $(i,j)$ at offset $jN+i$. The source is read only. The caller supplies separate blank $N^2$-cell lower and upper output buffers; all residual and temporary buffers are scoped scratch. The routine copies the source before zero-filling the factors. Buffer capacity, liveness, and separation are part of the stored-execution contract.
 
-  The row log $H_k$ records the selected **current-position** row at step $k$, with $k\le H_k<N$. It is a swap history, not the final permutation vector. Write $P=\texttt{luPivotPermutation}(H,N)$ for its composition. The permuted original matrix is $B=A.\texttt{submatrix}(P,\mathrm{id})$, meaning $B_{ij}=A_{P(i),j}$.
+  The row log $H_k$ records the selected **current-position** row at step $k$, with $k\le H_k<N$. It is a swap history, not the final permutation vector. Write $P=\texttt{luPivotPermutation}(H,N)$ for its composition. The permuted original matrix is $\mathbf{B}=\mathbf{A}.\texttt{submatrix}(P,\mathrm{id})$, meaning $\mathbf{B}_{ij}=\mathbf{A}_{P(i),j}$.
 
-  Fix a rational $0<\tau\le1$ when constructing the routine. `select_pivot` first scans for the first maximum row $m$ in active column $k$, computes the scalar product $\tau |R_{mk}|$, and selects $r=k$ if $\tau |R_{mk}|\le|R_{kk}|$; otherwise $r=m$. Equality accepts the diagonal. The column choice is $c=k$. The rational literal and its multiplication are actual counted instructions.
+  Fix a rational $0<\tau\le1$ when constructing the routine. `select_pivot` first scans for the first maximum row $m$ in active column $k$, computes the scalar product $\tau |\mathbf{R}_{mk}|$, and selects $r=k$ if $\tau |\mathbf{R}_{mk}|\le|\mathbf{R}_{kk}|$; otherwise $r=m$. Equality accepts the diagonal. The column choice is $c=k$. The rational literal and its multiplication are actual counted instructions.
 
   ```text
   if N > 0:
@@ -79,7 +79,7 @@ algorithm_sources:
 - decl:NLAlib.LU.pivotedStep
 - decl:NLAlib.LU.step
 assumptions: Supply the original input, admissible dimensions, live buffers, blank output capacities and the separation
-  required by the declared routine interface. The selected arithmetic model supplies the additional hypotheses below. Let $P$ be the permutation obtained by replaying the actual row swap history $H$ in order. Write $B_{ij}=A_{P(i),j}$.
+  required by the declared routine interface. The selected arithmetic model supplies the additional hypotheses below. Let $P$ be the permutation obtained by replaying the actual row swap history $H$ in order. Write $\mathbf{B}_{ij}=\mathbf{A}_{P(i),j}$.
 cost: |-
   The actual program's instruction polynomial evaluates to
   $$W(N)=22N^3+323N^2+725N+112.$$
@@ -123,7 +123,7 @@ models:
 
       For the finite-execution part of the boxed certificate, also require successful `Inputs.checkSize` admission, legal initial words, the backend's `FinitePrimitives` contracts, and payload/instruction caps covering the published specification. These are admission and primitive hypotheses; a successful run is a conclusion.
     accuracy: |-
-      For every original real matrix, the actual logs determine $B$ as above. The returned factors are its canonical lower and upper factors, satisfy $B=LU$, and obey $|L_{ij}|\le\tau^{-1}$. The lower factor is unit triangular. Singular and empty matrices are included; a zero selected pivot has zero active column and skips unsafe division.
+      For every original real matrix, the actual logs determine $\mathbf{B}$ as above. The returned factors are its canonical lower and upper factors, satisfy $\mathbf{B}=\mathbf{L}\mathbf{U}$, and obey $|\mathbf{L}_{ij}|\le\tau^{-1}$. The lower factor is unit triangular. Singular and empty matrices are included; a zero selected pivot has zero active column and skips unsafe division.
 
       At those admitted finite sizes, `algorithm_checked` also supplies an actual successful bounded execution. Its output obeys the same numerical specification, all reached index/address accesses are safe, and its observed memory and instruction log obey both the specification and the selected machine caps.
     sources:
