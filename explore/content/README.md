@@ -124,6 +124,11 @@ Algorithm names inside mathematics use lowercase sans-serif, for example `\maths
 
 ## Relationships and generated metadata
 
+The arithmetic-models page uses `{{ generated:operation-models }}` to present the library’s
+preferred profiles, allowed calls, queries and optional dense-kernel assumptions. Their source
+is `docs/ops-models.toml` in NLAlib. Extraction checks its references and the dense constructor
+list. The Explorer publishes the snapshot’s registry as `api/v1/operation-models.json`.
+
 - **Task pages own placement.** The Algorithms entry point lists tasks. Each task
   defines its own ordered `groups` in front matter and renders them with
   `{{ generated:task-groups }}`. Group names, depth, and descriptions need not be
@@ -245,69 +250,93 @@ the build. Metadata associations never establish an execution or accuracy guaran
 
 ## Structured implementation theorems
 
-Lead each ready Ops implementation page with an `implementation-theorem` block before the first section heading. Set its label to `Main theorem`. Put the input, output, assumptions, accuracy, costs and Lean evidence for each offered model in that block, or in a separate block when the conclusion changes. Keep editable statements and supporting results under the headline.
+Lead each ready Ops implementation with a block labeled `Main theorem`, before the first section heading. Give it a title that names the mathematical conclusion. Select the model for which the implementation and the cited results apply. Fill the following four sections for that model.
 
-When a newer extraction adds a bounded-execution theorem, put its exact declaration in `finite_execution.source` and its hypotheses and conclusion in `finite_execution.statement` on the applicable model. Use a list of these entries when the same program has several finite guarantees. The Explorer displays each paragraph and its Lean evidence together when the selected extraction includes the theorem. Keep the ordinary `sources` list for the guarantees present in every supported extraction.
+### Algorithm
 
-Use the certificate for the actual program and model. An `ExecutionResult` can support both a reference guarantee and a finite-machine guarantee under its admission, primitive, index, instruction and payload hypotheses. If the source assumes a successful run or an accepted output check, state that premise. For storage, distinguish caller-owned input and output capacity from peak scratch. Quote typed byte counts only where the model specifies the formats.
+1. **Inputs.** Give each input a named row with its type, shape and meaning. Identify caller-supplied parameters and buffers. Distinguish accuracy requests from the internal parameters computed from them.
+2. **Outputs.** Give each returned object a named row with its type and shape. Identify overwritten inputs, status values, and the values returned on an early or failure exit. Write matrices and vectors in bold upright type throughout the theorem, including the pseudocode, using forms such as `\mathbf{A}` and `\mathbf{x}`. Keep scalar entries, dimensions and indices italic.
+3. **Pseudocode.** Give enough detail to implement the program using the selected primitives. Show initialization, loop ranges and nesting, indexed operands, destinations, update order, branch predicates, stopping rules and returns. For a randomized step, specify what is drawn, its distribution under the theorem's hypotheses, its shape and where it is used. A reader should be able to translate each step into an assignment, control statement or call with a defined interface.
+4. **Linked operations.** When the selected link table replaces operations, list those replacements **inside Algorithm**. For each, name the operation as it appears in the pseudocode, the concrete routine that implements it, and its source. Identify any remaining abstract calls in the listing. Use model-specific `algorithm` Markdown for the list and cite the program, link table and implementing routines in `algorithm_sources`.
 
-```markdown
-::: implementation-theorem
-id: recurrence
+### Guarantee
+
+Write the statement in the order in which a caller can use it:
+
+1. **Fix the problem and requests.** Quantify over the admitted input and dimensions. Fix the requested tolerance $\varepsilon$ and failure budget $p$ with their admissible ranges when the result uses them.
+2. **Choose the parameters.** Define the rounding precision, iteration caps, sample sizes and thresholds as functions of the inputs. For a long schedule, put intermediate definitions in the expandable `parameter_definitions` field and link the implementing declaration. Say which choices the caller makes before any randomness is drawn. State the remaining input, arithmetic and oracle hypotheses.
+3. **State the conclusion.** Name the returned objects, the error or residual bound, the norm, and the probability of the event when proved. For a randomized solver, state the probability over the original draw law and define success from the returned answer. Include every rejection, fallback or failure to return in the accounting. Put an optional checker in a separate certificate. When only checker soundness is proved, identify the missing success bound and headline the strongest result actually proved. Bind the headline to the program and model in its proof. For an exact deterministic routine, use its actual inputs, hypotheses and equality.
+
+Write the hypotheses and conclusion as a short paper theorem. Put the first two steps in `assumptions` and the conclusion in `accuracy`. Put long schedules in `parameter_definitions` and distinguish any open numerical target outside the theorem. The parameters here must be the ones used in Algorithm and Costs.
+
+### Costs
+
+Put **total worst-case work for the entire algorithm** in a table row. Use the parameter choices from Guarantee to express the headline in the input dimensions and requested accuracy wherever possible. Keep a failure budget, conditioning assumption or oracle price visible when the bound depends on it. If a cap remains free, state the bound in that cap. Put the pre-substitution formula or exact polynomial in the detail when it helps explain the headline.
+
+- **Scalar arithmetic.** Report arithmetic work in big O, including the scalar work inside linked routines. Use an expandable arithmetic subtotal with child rows for the relevant primitives, each giving its whole-algorithm big-O count. Give draws, queries and bookkeeping their own groups when the model charges them. Exact constants and proved zero counts may appear in the detail.
+- **Dense operations.** Give **each abstract kernel its own child row under total work**. The closed row shows that kernel's **total work over all its calls** in the theorem's parameters. Opening it shows the operand shapes, the assumed work price for one call at those shapes, and the multiplicities or size bounds used to obtain the row total. For a kernel with price $w(s)$ at shape $s$, bound the sum of $w(s)$ over every call in the run. When block sizes depend on earlier splits, use the proved bounds on the sequence of shapes. Report arithmetic outside the kernels separately in big O. The headline total includes each contribution once.
+
+An `operations` table supplies the cost section on its own. Use a single total as the parent of its contributions. Nest scalar primitives under the arithmetic subtotal in either model. Charge a routine implemented in scalar instructions there, including any explicit triangular substitutions. Keep derivations and scope in the expanded entries. Each `operations` row uses `name` and `count` for its closed summary and `guarantee` for its expanded explanation. Set `operation_measure: work` for a table of weighted totals so the amount column reads “Total work”. Use nested `operations` for the arithmetic breakdown. Identify the source of a component bound. Where only an aggregate theorem is available, keep the proved aggregate and identify any component price or total that is still unspecified.
+
+### Memory
+
+Use `peak_by_format` for one row per storage type, with its contents and peak live amount in words or bytes. Count caller-owned buffers once, add simultaneously live scratch, and state any assumption on caller-supplied capacity. If an abstract kernel supplies only a workspace bound in bytes, give it a row and count the active call once. Charge scratch in a linked kernel to its actual word format. A short `memory_notes` sentence can give a combined byte bound and define word widths. Where only part of the footprint is known, give its scope explicitly.
+
+### Authoring skeleton
+
+Replace the placeholders with the selected program's objects and bounds. Share fields only when they describe every displayed model. Model-specific fields add to the shared content. Repeat the dense-kernel row once per abstract kernel, and the storage row once per format.
+
+```yaml
+id: <stable-anchor>
 label: Main theorem
-title: Stored recurrence
+title: <mathematical conclusion>
 input:
-- name: $x$
-  type: Vector of length $n$
-output: A stored result vector $y$.
-algorithm: Copy the input vector to the output.
-algorithm_sources: [decl:Example.program]
-assumptions: Supply separated input and output buffers.
-cost: The work counts calls in the selected operation model.
-operations:
-- name: Vector operations
-  guarantee: All vectors have length $n$.
-  operations:
-  - name: Copy
-    count: $\leq 1$
-    guarantee: Preserves the stored values.
-storage:
-- name: Abstract cell
-  count: $\leq 2n$ cells
-  parts:
-  - name: Supplied storage
-    count: $n$ cells
-  - name: Scratch
-    count: $n$ cells
+- name: <input symbol>
+  type: <type and dimensions>
+output:
+- name: <output symbol>
+  type: <type and dimensions>
+algorithm: |
+  <implementable pseudocode>
+algorithm_sources: [decl:<program>]
 models:
-  exact:
-    accuracy: The output equals the mathematical recurrence.
-    sources: [decl:Example.exact]
-  standard:
-    assumptions: The unit roundoff is $u$.
-    accuracy: The componentwise relative error is at most $u$.
-    sources: [result:example-rounded]
-::: end-implementation-theorem
+  <model-id>:
+    algorithm: |
+      **Linked operations**
+
+      - <operation in pseudocode> → <concrete routine>
+    algorithm_sources: [decl:<link-table>, decl:<implementing-routine>]
+    assumptions: |
+      Fix <inputs, dimensions and applicable accuracy and probability requests>.
+      Choose <parameters> by <formula or schedule>. Assume <remaining hypotheses>.
+    accuracy: <returned objects, conclusion and applicable probability or acceptance condition>
+    operation_measure: work
+    operations:
+    - name: All operations
+      total: true
+      count: <whole-algorithm work after parameter selection>
+      guarantee: <which computations are included and how their costs add>
+      operations:
+      - name: <abstract kernel>
+        count: <whole-algorithm work for this kernel>
+        guarantee: <call shapes, assumed work per call and how the calls sum to this bound>
+      - name: Scalar arithmetic
+        count: <whole-algorithm arithmetic in big O>
+        guarantee: <scope of the arithmetic charge>
+        operations:
+        - name: <scalar primitive>
+          count: <whole-algorithm count in big O>
+          guarantee: <where this work is incurred>
+    peak_by_format:
+    - name: <storage type>
+      holds: <contents>
+      peak: <peak live bound and units>
+    sources: [decl:<supporting-theorem>]
 ```
 
-The optional `label` defaults to `Theorem`. Fields accept Markdown and math.
-Use lists with a name, type, and optional
-expandable details to render input and output as tables alongside the pseudocode
-in Algorithm. Guarantee shows `assumptions` before `accuracy`. Guarantee and Costs start
-expanded. The `models` keys select from the page's
-`arithmetic_models` vocabulary. Each variant adds content to the common fields.
-Without variants, put the accuracy and Lean sources at the top level. Each operation
-has a guarantee and can have a count and nested operations. The operation table
-shows each group bound and lets readers expand the group for its individual
-counts. Use $\leq$ for upper bounds. Under `storage`, give each declared format
-its own row and use `parts` to detail its supplied storage and scratch. For
-multiple formats, `peak_memory` can record the model's overall bound on
-simultaneously live payload in bytes. Use `memory_notes` to describe the scope
-and units of the bound.
+Omit the linked-operations list for an implementation with no replacements. Use only the cost rows applicable to the selected model. Software headlines in `software_data/implementation_theorems.yaml` use the same template and take their pseudocode from the pinned program record.
 
-The selector affects its theorem and the Copy link action captures its selection.
-All variants remain readable without JavaScript. See
-[Ordinary Lanczos](algorithms/lanczos/implementations/ordinary.md) for a worked example.
+The `models` keys come from the page's `arithmetic_models`. Use `model_note` for a short identification of the signature or implementation beside the selector. When an implementation first appears in a later snapshot, identify its declaration with `requires_program` in the model's front matter. Where a library change affects an individual row or paragraph, `if_declaration` selects its `present` or optional `absent` value from the extraction. Use `finite_execution.source` and `finite_execution.statement` for a finite-execution theorem and its precise hypotheses and conclusion. A list supports several such guarantees in one model. Keep guarantees supported in every snapshot in `sources`. The selector affects its theorem, the Copy link action captures its selection, and all variants remain readable without JavaScript.
 
 ## Programs and models of an implementation page
 

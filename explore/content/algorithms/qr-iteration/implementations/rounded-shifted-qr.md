@@ -37,12 +37,43 @@ Supply a routine satisfying the small-block Schur contract, or use the [BGS III 
 id: rounded-deflation
 label: Main theorem
 title: Finite-precision Hessenberg shifted QR
-input: |-
-  Upper Hessenberg $H$ of order $N=n+1$, bounded eigenvector conditioning $B$, spectral separation $\Gamma$, norm bound $\Sigma$, parameters and accumulator $U_0$.
-output: |-
-  Matrix buffer, accumulator and failure flag. On success the matrix contains an exactly upper triangular factor.
+input:
+- name: $\mathbf{H}$
+  type: Complex upper Hessenberg matrix of order $N=n+1$
+- name: $B,\Gamma,\Sigma$
+  type: Eigenvector conditioning bound, spectral separation and norm bound
+- name: $\delta,\varphi$
+  type: Backward-error tolerance and failure budget
+- name: Parameters
+  type: Precomputed solver words
+- name: $\mathbf{U}_0$
+  type: Initial accumulator
+output:
+- name: Matrix
+  type: Updated matrix buffer, exactly upper triangular on success
+- name: Accumulator
+  type: Updated Schur-vector matrix
+- name: Status
+  type: Failure flag
 algorithm: |-
   Scan the deflation worklist, solve terminal blocks, and apply regularized Ritz and exceptional shifts to larger blocks. Replay committed rotations on the couplings and accumulator.
+
+  ```text
+  set the failure word to 0 and enqueue the full matrix
+  for at most 2N rounds, while a block remains:
+      copy the next block to the work matrix
+      if its order is at most k:
+          solve it with the small-block Schur solver
+          store its triangular factor
+          apply its Schur vectors to the couplings and accumulator
+      otherwise:
+          run at most F decoupling rounds and log committed rotations
+          scan the bottom k subdiagonal entries against threshold t
+          if decoupling failed or no entry passes: flag failure and stop
+          replay the rotations on the couplings and accumulator
+          zero the passing entry, write back and enqueue both children
+  if blocks remain: flag failure
+  ```
 assumptions: |-
   Supply the exact index and literal contracts, standard scalar rounding, the prescribed disk samples, admissible sizes, $0<\delta\le\Sigma$ and $0<\varphi\le1$. Precompute the parameter words.
 models:
@@ -50,7 +81,7 @@ models:
     assumptions: |-
       The supplied leaf meets the [small-block contract](?model=any-small-block#section-model-of-arithmetic), including backward, accumulator and failure tolerances. Require the QR and replay roundoff thresholds.
     accuracy: |-
-      With probability at least $1-\varphi$ the flag is zero and $\widehat T=W^{\mathsf H}(H+E)W$ for unitary $W$ and $\|E\|_2\le\delta$. The [rotation bound](#section-shape-of-the-guarantee) controls $\|\widehat U-U_0 W\|_2$.
+      With probability at least $1-\varphi$ the flag is zero and $\widehat{\mathbf{T}}=\mathbf{W}^{\mathsf H}(\mathbf{H}+\mathbf{E})\mathbf{W}$ for unitary $\mathbf{W}$ and $\|\mathbf{E}\|_2\le\delta$. The [rotation bound](#section-shape-of-the-guarantee) controls $\|\widehat{\mathbf{U}}-\mathbf{U}_0 \mathbf{W}\|_2$.
     cost: |-
       The worklist and iteration counts are capped. A generic leaf has its own costs; the concrete BGS III polynomial is specific to that program.
     algorithm_sources:
@@ -67,7 +98,7 @@ models:
     assumptions: |-
       Use the fixed BGS III program, its independent Gaussian and uniform streams, and the full $u_{\rm ShQRSchur}$ threshold including replay. The counted certificate initializes the accumulator at the identity.
     accuracy: |-
-      The Schur theorem gives the backward and accumulator bounds. On the counted run, the diagonal lists the spectrum of some $H+E$ with $\|E\|_2\le\delta$ with probability at least $1-\varphi$.
+      The Schur theorem gives the backward and accumulator bounds. On the counted run, the diagonal lists the spectrum of some $\mathbf{H}+\mathbf{E}$ with $\|\mathbf{E}\|_2\le\delta$ with probability at least $1-\varphi$.
     cost: |-
       Work and span are bounded on every tape by $969381\,N^3(k+1)^4(n_p+1)(F+1)(T+1)^2$. This includes the concrete small-block solver and counts scalar and structural instructions.
     algorithm_sources:
@@ -84,7 +115,7 @@ models:
     finite_execution:
       source: decl:NLAlib.Ops.RandomizedClaim.holds_finite
       statement: |-
-        Fix the input and machine limits before sampling. The backend must pass index and word admission, have room for the certified resident payload and unit-cost instruction budget, and satisfy the claim's arithmetic and interpretation hypotheses. Its finite primitive contracts must hold on every tape of the specified law. With the counted BGS III leaf, the bounded run meets its resource and write limits and returns the spectrum of a matrix within $\delta$ of $H$ with probability at least $1-\varphi$. [Randomized claim](/explore/library/declarations/NLAlib.ShiftedQR.shqrSmallEigGinibreClaim/)
+        Fix the input and machine limits before sampling. The backend must pass index and word admission, have room for the certified resident payload and unit-cost instruction budget, and satisfy the claim's arithmetic and interpretation hypotheses. Its finite primitive contracts must hold on every tape of the specified law. With the counted BGS III leaf, the bounded run meets its resource and write limits and returns the spectrum of a matrix within $\delta$ of $\mathbf{H}$ with probability at least $1-\varphi$. [Randomized claim](/explore/library/declarations/NLAlib.ShiftedQR.shqrSmallEigGinibreClaim/)
 operations:
 - name: Terminal blocks
   count: One leaf call per terminal visit
@@ -98,23 +129,6 @@ operations:
 ## Algorithm
 
 The worklist holds active diagonal blocks. Let $N=n+1$ be the matrix order and $k$ the shift degree. Each split writes an exact zero on the subdiagonal. The backward-error bound accounts for the discarded entries.
-
-```text
-set the failure word to 0 and enqueue the full matrix
-for at most 2N rounds, while a block remains:
-    copy the next block to the work matrix
-    if its order is at most k:
-        solve it with the small-block Schur solver
-        store its triangular factor
-        apply its Schur vectors to the couplings and accumulator
-    otherwise:
-        run at most F decoupling rounds and log committed rotations
-        scan the bottom k subdiagonal entries against threshold t
-        if decoupling failed or no entry passes: flag failure and stop
-        replay the rotations on the couplings and accumulator
-        zero the passing entry, write back and enqueue both children
-if blocks remain: flag failure
-```
 
 A decoupling round alternates two steps until a bottom subdiagonal entry $h$ satisfies $|h|^2\le t_L$.
 

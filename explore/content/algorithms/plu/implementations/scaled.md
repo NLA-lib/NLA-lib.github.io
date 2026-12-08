@@ -44,10 +44,10 @@ output:
 algorithm: |-
   The input is an $N\times N$ real matrix in column-major storage, with entry $(i,j)$ at offset $jN+i$. The source is read only. The caller supplies separate blank $N^2$-cell lower and upper output buffers; all residual and temporary buffers are scoped scratch. The routine copies the source before zero-filling the factors. Buffer capacity, liveness, and separation are part of the stored-execution contract.
 
-  The row log $H_k$ records the selected **current-position** row at step $k$, with $k\le H_k<N$. It is a swap history, not the final permutation vector. Write $P=\texttt{luPivotPermutation}(H,N)$ for its composition. The permuted original matrix is $B=A.\texttt{submatrix}(P,\mathrm{id})$.
+  The row log $H_k$ records the selected **current-position** row at step $k$, with $k\le H_k<N$. It is a swap history, not the final permutation vector. Write $P=\texttt{luPivotPermutation}(H,N)$ for its composition. The permuted original matrix is $\mathbf{B}=\mathbf{A}.\texttt{submatrix}(P,\mathrm{id})$.
 
   `NLAlib.LU.factorScaled` caches each **original** row's finite Pi norm,
-  $s_i=\|A_{i,:}\|_\infty=\max_j |A_{ij}|$, once before elimination. Scales follow row exchanges and are never recomputed from a Schur complement.
+  $s_i=\|\mathbf{A}_{i,:}\|_\infty=\max_j |\mathbf{A}_{ij}|$, once before elimination. Scales follow row exchanges and are never recomputed from a Schur complement.
 
   ```text
   if N > 0:
@@ -70,7 +70,7 @@ algorithm: |-
   return L,U,H
   ```
 
-  The residual and cached scales share a scoped $N^2+N$-cell arena; one extra selected-index word is reused. Cross products implement the ratio comparison without executing a quotient. Zero original row scales imply zero residual rows, and the zero-incumbent branch avoids those products. Ties keep the first row. The mathematical selector maximizes $|R_{ik}|/s_i$, using the real-field convention $0/0=0$.
+  The residual and cached scales share a scoped $N^2+N$-cell arena; one extra selected-index word is reused. Cross products implement the ratio comparison without executing a quotient. Zero original row scales imply zero residual rows, and the zero-incumbent branch avoids those products. Ties keep the first row. The mathematical selector maximizes $|\mathbf{R}_{ik}|/s_i$, using the real-field convention $0/0=0$.
 
   `scalar_step(k)` first writes `L[k,k] = 1`, divides the residual column tail by `R[k,k]` into `L[k+1:N,k]`, and copies `R[k,k:N]` into the upper row. A zero pivot writes zero lower-tail literals and skips division. For a nonzero pivot it then saves the **whole** pivot column `c` and row `r`, forms `a = (-1)/R[k,k]`, and updates the **whole** residual, column by column:
 
@@ -89,7 +89,7 @@ algorithm_sources:
 - decl:NLAlib.LU.considerScaled
 - decl:NLAlib.LU.step
 assumptions: Supply the original input, admissible dimensions, live buffers, blank output capacities and the separation
-  required by the declared routine interface. The selected arithmetic model supplies the additional hypotheses below. Let $P$ be the permutation obtained by replaying the actual row swap history $H$ in order. Write $B_{ij}=A_{P(i),j}$.
+  required by the declared routine interface. The selected arithmetic model supplies the additional hypotheses below. Let $P$ be the permutation obtained by replaying the actual row swap history $H$ in order. Write $\mathbf{B}_{ij}=\mathbf{A}_{P(i),j}$.
 cost: |-
   The actual program's instruction polynomial evaluates to
   $$W(N)=22N^3+479N^2+707N+109.$$
@@ -132,8 +132,8 @@ models:
 
       For the finite-execution part of the boxed certificate, also require successful `Inputs.checkSize` admission, legal initial words, the backend's `FinitePrimitives` contracts, and payload/instruction caps covering the published specification. These are admission and primitive hypotheses; a successful run is a conclusion.
     accuracy: |-
-      For every original matrix, including singular matrices, zero rows, and order zero, the actual row history gives $B$ and the returned factors equal $\texttt{luLower}(B)$ and $\texttt{luUpper}(B)$, with $B=LU$. The output also satisfies `HasScaledPivotPrefix B N`, recording the completed weighted pivot property relative to original row norms. No nonzero original-pivot or successful-run assumption is required.
-      The output includes the actual active-index log, canonical factors of the corresponding original row permutation, reconstruction, and the weighted pivot property. It does **not** assert a uniform unweighted bound $|L_{ij}|\le1$: fixed-scale pivoting can produce larger multipliers.
+      For every original matrix, including singular matrices, zero rows, and order zero, the actual row history gives $\mathbf{B}$ and the returned factors equal $\texttt{luLower}(\mathbf{B})$ and $\texttt{luUpper}(\mathbf{B})$, with $\mathbf{B}=\mathbf{L}\mathbf{U}$. The output also satisfies `HasScaledPivotPrefix B N`, recording the completed weighted pivot property relative to original row norms. No nonzero original-pivot or successful-run assumption is required.
+      The output includes the actual active-index log, canonical factors of the corresponding original row permutation, reconstruction, and the weighted pivot property. It does **not** assert a uniform unweighted bound $|\mathbf{L}_{ij}|\le1$: fixed-scale pivoting can produce larger multipliers.
       At $N=0$ the outer guard skips every call and allocation; all factors and the log are empty. A zero pivot writes zero lower-tail literals and skips unsafe reciprocal/division.
 
       At those admitted finite sizes, `algorithm_checked` also supplies an actual successful bounded execution. Its output obeys the same numerical specification, all reached index/address accesses are safe, and its observed memory and instruction log obey both the specification and the selected machine caps.

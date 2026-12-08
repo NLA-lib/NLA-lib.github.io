@@ -35,6 +35,8 @@
   }
   function renderMath(math) {
     if (window.katex) window.katex.render(math.textContent, math, {
+      // One semantic tree keeps theorem formulas intact when selected or pasted as rich text.
+      output: math.closest('.theorem-viewer') ? 'mathml' : 'htmlAndMathml',
       displayMode: math.classList.contains('display'), throwOnError: false, trust: false
     });
   }

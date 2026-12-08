@@ -24,10 +24,13 @@ input:
   type: Sketch width and positive probe count
 - name: Sample tape
   type: A selected stream with consecutive sketch and probe windows
-output: Buffer 1 holds one scalar estimate. The cursor has advanced by $n(k+\ell)$ words.
+output:
+- name: Trace estimate
+  type: One scalar in buffer 1
+  details: The tape cursor advances by $n(k+\ell)$ words.
 algorithm: |
-  Read a sketch $S$ of size $n\times k$ and probes $G$ of size $n\times\ell$. Apply $A$ to the sketch columns and perform rank-revealing modified Gram–Schmidt. With $Q$ the resulting columns (zeros for dependent columns), project the probes to $H=(I-QQ^*)G$. Return
-  $$\sum_{j=1}^k q_j^*Aq_j+\ell^{-1}\sum_{j=1}^\ell h_j^*Ah_j.$$
+  Read a sketch $\mathbf{S}$ of size $n\times k$ and probes $\mathbf{G}$ of size $n\times\ell$. Apply $\mathbf{A}$ to the sketch columns and perform rank-revealing modified Gram–Schmidt. With $\mathbf{Q}$ the resulting columns (zeros for dependent columns), project the probes to $\mathbf{H}=(\mathbf{I}-\mathbf{Q}\mathbf{Q}^{\mathsf{H}})\mathbf{G}$. Return
+  $$\sum_{j=1}^k \mathbf{q}_j^{\mathsf{H}}\mathbf{A}\mathbf{q}_j+\ell^{-1}\sum_{j=1}^\ell \mathbf{h}_j^{\mathsf{H}}\mathbf{A}\mathbf{h}_j.$$
 algorithm_sources: [decl:NLAlib.HutchPlusPlus.estimateProgram]
 assumptions: |
   Use the exact scalar, vector, comparison, sampling and operator-product contracts. Each primitive uses at most $w$ cells of workspace. The deterministic statement holds for every tape and permits a rank-deficient sketch.

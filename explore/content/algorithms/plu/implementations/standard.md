@@ -47,7 +47,7 @@ output:
 algorithm: |-
   The input is an $N\times N$ real matrix in column-major storage, with entry $(i,j)$ at offset $jN+i$. The source is read only. The caller supplies separate blank $N^2$-cell lower and upper output buffers; all residual and temporary buffers are scoped scratch. The routine copies the source before zero-filling the factors. Buffer capacity, liveness, and separation are part of the stored-execution contract.
 
-  The row log $H_k$ records the selected **current-position** row at step $k$, with $k\le H_k<N$. It is a swap history, not the final permutation vector. Write $P=\texttt{luPivotPermutation}(H,N)$ for its composition. The permuted original matrix is $B=A.\texttt{submatrix}(P,\mathrm{id})$, meaning $B_{ij}=A_{P(i),j}$.
+  The row log $H_k$ records the selected **current-position** row at step $k$, with $k\le H_k<N$. It is a swap history, not the final permutation vector. Write $P=\texttt{luPivotPermutation}(H,N)$ for its composition. The permuted original matrix is $\mathbf{B}=\mathbf{A}.\texttt{submatrix}(P,\mathrm{id})$, meaning $\mathbf{B}_{ij}=\mathbf{A}_{P(i),j}$.
 
   `select_pivot` scans rows $k,\ldots,N-1$ of column $k$ and returns the first row of maximum absolute value, paired with column $k$. Strict improvements replace the incumbent; ties retain the earliest row.
 
@@ -80,7 +80,7 @@ algorithm_sources:
 - decl:NLAlib.LU.pivotedStep
 - decl:NLAlib.LU.step
 assumptions: Supply the original input, admissible dimensions, live buffers, blank output capacities and the separation
-  required by the declared routine interface. The selected arithmetic model supplies the additional hypotheses below. Let $P$ be the permutation obtained by replaying the actual row swap history $H$ in order. Write $B_{ij}=A_{P(i),j}$.
+  required by the declared routine interface. The selected arithmetic model supplies the additional hypotheses below. Let $P$ be the permutation obtained by replaying the actual row swap history $H$ in order. Write $\mathbf{B}_{ij}=\mathbf{A}_{P(i),j}$.
 cost: |-
   The actual program's instruction polynomial evaluates to
   $$W(N)=22N^3+323N^2+598N+112.$$
@@ -123,7 +123,7 @@ models:
 
       For the finite-execution part of the boxed certificate, also require successful `Inputs.checkSize` admission, legal initial words, the backend's `FinitePrimitives` contracts, and payload/instruction caps covering the published specification. These are admission and primitive hypotheses; a successful run is a conclusion.
     accuracy: |-
-      For every original real matrix, the actual logs determine $B$ as above. The returned factors are its canonical lower and upper factors, satisfy $B=LU$, and obey $|L_{ij}|\le1$. The lower factor is unit triangular. Singular and empty matrices are included; a zero selected pivot has zero active column and skips unsafe division.
+      For every original real matrix, the actual logs determine $\mathbf{B}$ as above. The returned factors are its canonical lower and upper factors, satisfy $\mathbf{B}=\mathbf{L}\mathbf{U}$, and obey $|\mathbf{L}_{ij}|\le1$. The lower factor is unit triangular. Singular and empty matrices are included; a zero selected pivot has zero active column and skips unsafe division.
 
       At those admitted finite sizes, `algorithm_checked` also supplies an actual successful bounded execution. Its output obeys the same numerical specification, all reached index/address accesses are safe, and its observed memory and instruction log obey both the specification and the selected machine caps.
     sources:
@@ -137,8 +137,8 @@ models:
       with $N\le\texttt{literalBound}$. The standard relative-error laws assume arithmetic stays within their range;
       this is not a universal guarantee for native IEEE or `Float` execution.
     accuracy: |-
-      Every original matrix is admitted, including singular and empty matrices, when $N\le\texttt{literalBound}$ and the stated scalar/index laws hold. The actual logs determine $B$, the permuted original matrix. The actual factors are unit lower and upper triangular, and $|L_{ij}|\le1+u$ for every $u\ge0$. If additionally $u<1$, then
-      $$|(B-LU)_{ij}|\le\gamma_{N+4}\sum_k |L_{ik}|\,|U_{kj}|,$$
+      Every original matrix is admitted, including singular and empty matrices, when $N\le\texttt{literalBound}$ and the stated scalar/index laws hold. The actual logs determine $\mathbf{B}$, the permuted original matrix. The actual factors are unit lower and upper triangular, and $|\mathbf{L}_{ij}|\le1+u$ for every $u\ge0$. If additionally $u<1$, then
+      $$|(\mathbf{B}-\mathbf{L}\mathbf{U})_{ij}|\le\gamma_{N+4}\sum_k |\mathbf{L}_{ik}|\,|\mathbf{U}_{kj}|,$$
       where $\gamma_{N+4}=\texttt{Computation.roundingFactor}(N+4,u)=(1-u)^{-(N+4)}-1$.
       No nonsingularity, nonzero computed-pivot, or successful-run premise is assumed.
       This is a `Routine.Meets` accuracy theorem for the actual program. The boxed `Algorithm` certificate above is the exact-model certificate; the rounded result does not construct a separate boxed certificate.

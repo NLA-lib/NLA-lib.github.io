@@ -26,19 +26,41 @@ BGS III finds one eigenvalue at a time by randomized shifted inverse iteration. 
 id: counted-small-block
 label: Main theorem
 title: Randomized inverse iteration on a stored block
-input: |-
-  A complex $N\times N$ matrix $M$, order bound $n_{\max}\ge N$, twelve parameter words and loop cap $T$.
-output: A triangular factor in the input matrix buffer and an accumulator of Schur vectors.
+input:
+- name: $\mathbf{M}$
+  type: Complex $N\times N$ input matrix
+- name: $n_{\max}$
+  type: Order bound with $n_{\max}\ge N$
+- name: Parameters
+  type: Twelve supplied parameter words
+- name: $T$
+  type: Loop cap
+output:
+- name: Triangular factor
+  type: Complex matrix in the original input buffer
+- name: Schur vectors
+  type: Complex accumulator matrix
 algorithm: |-
   Perturb the block, reduce it to Hessenberg form, then use randomized shifts and inverse iteration to split off one eigenvalue at a time. Replay the rotations on the accumulator.
+
+  ```text
+  process active blocks with threshold Q[6]:
+      keep a singleton on the diagonal
+      for a larger block:
+          RHess: randomize its Hessenberg form
+          OneEig: find an approximate eigenvalue s
+          Decouple: apply shifted QR steps with shift s
+          replay the rotations on the couplings and accumulator
+          zero the cut and split off the last row and column
+  ```
 algorithm_sources:
 - decl:NLAlib.SmallEig.smallEigProg
 models:
   standard:
     assumptions: |-
-      Use standard rounding, exact bounded literals, measurable tape-local primitives, independent uniform and Gaussian streams, $\|M\|_2\le\Sigma$, $0<\delta\le\Sigma$, $0<\varphi\le1$ and the specified roundoff threshold with the proved Ginibre tail records.
+      Use standard rounding, exact bounded literals, measurable tape-local primitives, independent uniform and Gaussian streams, $\|\mathbf{M}\|_2\le\Sigma$, $0<\delta\le\Sigma$, $0<\varphi\le1$ and the specified roundoff threshold with the proved Ginibre tail records.
     accuracy: |-
-      With probability at least $1-\varphi$ the diagonal lists the eigenvalues of $M+E$ with $\|E\|_2\le\delta$. The [Schur theorem](#accuracy-schur) additionally bounds the accumulator’s distance from an exact unitary. The [forward guarantee](#forward) uses a different precision and parameter schedule.
+      With probability at least $1-\varphi$ the diagonal lists the eigenvalues of $\mathbf{M}+\mathbf{E}$ with $\|\mathbf{E}\|_2\le\delta$. The [Schur theorem](#accuracy-schur) additionally bounds the accumulator’s distance from an exact unitary. The [forward guarantee](#forward) uses a different precision and parameter schedule.
     cost: |-
       For admitted inputs on every tape, work and sequential span are at most $517367\,N^4(T+1)^2$ at unit instruction costs. This includes the program frame; the supplied parameter words are precomputed.
     storage:
@@ -55,7 +77,7 @@ models:
     finite_execution:
       source: decl:NLAlib.Ops.RandomizedClaim.holds_finite
       statement: |-
-        Fix the input and machine limits before sampling. The backend must pass index and word admission, have room for the certified resident payload and unit-cost instruction budget, and satisfy the claim's arithmetic and interpretation hypotheses. Its finite primitive contracts must hold on every tape of the specified law. With probability at least $1-\varphi$ the bounded execution meets its resource and write limits and stores the spectrum of a matrix within $\delta$ of $M$. [Randomized claim](/explore/library/declarations/NLAlib.SmallEig.smallEigGinibreClaim/)
+        Fix the input and machine limits before sampling. The backend must pass index and word admission, have room for the certified resident payload and unit-cost instruction budget, and satisfy the claim's arithmetic and interpretation hypotheses. Its finite primitive contracts must hold on every tape of the specified law. With probability at least $1-\varphi$ the bounded execution meets its resource and write limits and stores the spectrum of a matrix within $\delta$ of $\mathbf{M}$. [Randomized claim](/explore/library/declarations/NLAlib.SmallEig.smallEigGinibreClaim/)
 operations:
 - name: Instrumented program
   count: $\le80557\,N^4(T+1)^2$
@@ -66,17 +88,6 @@ operations:
 ## Algorithm
 
 For a complex matrix of order $N$, initialize the accumulator to the identity. If $N\le1$, keep the block. Otherwise add a scaled complex Gaussian perturbation using $2N^2$ real draws, then reduce the result to Hessenberg form with rounded rotations. Replay these rotations on the accumulator. With high probability the perturbation gives separated eigenvalues and bounded eigenvector conditioning.
-
-```text
-process active blocks with threshold Q[6]:
-    keep a singleton on the diagonal
-    for a larger block:
-        RHess: randomize its Hessenberg form
-        OneEig: find an approximate eigenvalue s
-        Decouple: apply shifted QR steps with shift s
-        replay the rotations on the couplings and accumulator
-        zero the cut and split off the last row and column
-```
 
 - **Randomize.** On a block of order $d$, `RHess` rotates a fresh complex Gaussian direction to $\mathbf{e}_d$ with $d-1$ rounded Givens rotations and reduces the block to Hessenberg form again. This gives the last row sufficient eigenvector weight for the shift search. The paper uses a uniform direction on the sphere and a reflector.
 - **Estimate a shift.** `OneEig` starts at a uniform sample $s$ from a disk of radius $\eta_2$. For at most $t$ rounds it tests six perturbed points at distance $\tau$ around $s$, moving to the best if its distance estimate is at most $0.66\tau$. It stops when the estimate at $s$ is at most $0.9\beta'$.

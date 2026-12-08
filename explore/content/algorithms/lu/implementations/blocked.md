@@ -119,7 +119,7 @@ models:
 
       For the finite-execution part of the boxed certificate, also require successful `Inputs.checkSize` admission, legal initial words, the backend's `FinitePrimitives` contracts, and payload/instruction caps covering the published specification. These are admission and primitive hypotheses; a successful run is a conclusion.
     accuracy: |-
-      Assume $B>0$, $Q=(N+B-1)/B$, and $\texttt{gaussState}(A,k)_{kk}\ne0$ for every $k<N$. The actual outputs are the canonical lower and upper factors of the original input, are unit lower and upper triangular, and satisfy $A=LU$. No execution premise or previously supplied factorization is assumed.
+      Assume $B>0$, $Q=(N+B-1)/B$, and $\texttt{gaussState}(\mathbf{A},k)_{kk}\ne0$ for every $k<N$. The actual outputs are the canonical lower and upper factors of the original input, are unit lower and upper triangular, and satisfy $\mathbf{A}=\mathbf{L}\mathbf{U}$. No execution premise or previously supplied factorization is assumed.
       The original Gaussian-pivot condition is the same as for unpivoted scalar LU; positive-order singular inputs are outside this domain. For $N=0$ it is vacuous and the valid block count is $Q=0$.
 
       At order zero the actual guard returns the original memory without reading operands or entering a frame, independently of block dimensions, handles, aliases, and arithmetic. The factorization certificate additionally retains its declared positive-block and exact-count domain.

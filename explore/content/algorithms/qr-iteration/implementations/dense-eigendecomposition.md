@@ -19,12 +19,29 @@ arithmetic_models:
 id: dense-eigenvectors
 label: Main theorem
 title: Dense eigendecomposition with a residual bound
-input: |-
-  Any dense complex matrix $A$ of order $N=n+1$, relative tolerance $0<\delta\le1$, failure probability $0<\varphi\le1$, and the prescribed Schur and eigenvector parameter words.
-output: |-
-  The matrix stores a Schur factor $T$. Its diagonal defines $D$. Separate buffers hold the accumulator, eigenvectors $V$ and a flag.
+input:
+- name: $\mathbf{A}$
+  type: Dense complex matrix of order $N=n+1$
+- name: $\delta$
+  type: Relative tolerance, $0<\delta\le1$
+- name: $\varphi$
+  type: Failure budget, $0<\varphi\le1$
+- name: Parameters
+  type: Prescribed Schur and eigenvector parameter words
+output:
+- name: $\mathbf{T}$
+  type: Schur factor in the overwritten matrix
+  details: Its diagonal defines the diagonal matrix $\mathbf{D}$.
+- name: Accumulator
+  type: Separate Schur-vector buffer
+- name: $\mathbf{V}$
+  type: Eigenvector matrix in its own buffer
+- name: Status
+  type: One flag word
 algorithm: |-
-  Run the regularized dense Schur solver with the fixed BGS III small-block program. Compute eigenvectors of its upper triangular factor with guarded triangular solves and multiply by the Schur vectors. When the triangular factor has norm zero, copy the accumulator.
+  1. Run the regularized dense Schur solver with its BGS III small-block routine to obtain the triangular factor $\mathbf{T}$, accumulator $\mathbf{U}$ and status.
+  2. In the eigenvector stage compute the Frobenius norm of $\mathbf{T}$. If it is zero, copy $\mathbf{U}$ to $\mathbf{V}$.
+  3. Otherwise, for each diagonal entry $t_{jj}$, compute its triangular eigenvector by guarded back substitution with the prescribed pivot floor and normalize the resulting column. Multiply the matrix of these columns by $\mathbf{U}$ to obtain $\mathbf{V}$.
 algorithm_sources:
 - decl:NLAlib.Schur.denseEig
 - decl:NLAlib.Schur.triEigvecStage
@@ -33,9 +50,9 @@ models:
     assumptions: |-
       Use the admitted size and parameter schedule, standard rounding with exact bounded indices and comparisons, and $u\le u_E$ as defined by the solver. The measurable operations read only their assigned tape windows, with independent uniform and Gaussian draws on the prescribed streams.
     accuracy: |-
-      With probability at least $1-\varphi$, the flag is zero and $V$ is invertible. The stored pair satisfies
-      $$\|AV-VD\|_2\le\delta\|A\|_2\|V\|_2,\qquad \|VDV^{-1}-A\|_2\le\delta\|A\|_2.$$
-      The condition number is at most $2\sqrt N B$ and the reported eigenvalues have gaps at least $\Gamma\|A\|_2/4$, with $B,\Gamma$ from the regularization schedule.
+      With probability at least $1-\varphi$, the flag is zero and $\mathbf{V}$ is invertible. The stored pair satisfies
+      $$\|\mathbf{A}\mathbf{V}-\mathbf{V}\mathbf{D}\|_2\le\delta\|\mathbf{A}\|_2\|\mathbf{V}\|_2,\qquad \|\mathbf{V}\mathbf{D}\mathbf{V}^{-1}-\mathbf{A}\|_2\le\delta\|\mathbf{A}\|_2.$$
+      The condition number is at most $2\sqrt N B$ and the reported eigenvalues have gaps at least $\Gamma\|\mathbf{A}\|_2/4$, with $B,\Gamma$ from the regularization schedule.
     cost: |-
       Work and span on every tape are bounded by the sum below. Counts use unit weights for primitives, tests and structural instructions. The input supplies the parameter words.
     operations:

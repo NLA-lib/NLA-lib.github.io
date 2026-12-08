@@ -4,26 +4,16 @@ id: spectral-bisection-operation-count-accuracy
 uid: c6b82b37-af7d-54c6-8a6e-3649062c1667
 ---
 
-::: theorem result:spectral-bisection-operation-count-accuracy name="Operation count and accuracy on one event" id=operation-count-accuracy
-Let $\mathbf{A}\in\mathbb{C}^{n\times n}$, $n\ge2$, be Hermitian with $\|\mathbf{A}\|_2\le R$, stored as $n^2$ pairs of words, with a tolerance $0<\varepsilon\le2^{-15}$, a parameter $\beta>0$, a depth $L\ge\lceil\log_2\varepsilon^{-1}\rceil+5$ and a sign-iteration cap $c$ of at least `newtonSchulzSteps`. Matrix multiplication and QR are primitives whose declared cost at order $j$ is at most $T(j)$, with $T$ monotone and superadditive. Arithmetic is a floating-point machine accurate with unit roundoff $u$ (`FloatMachine.IsAccurate`), natural literals up to $\max(n,4)$ are exact, and the tape holds independent uniform and standard Gaussian draws, rounded to machine words. Let $0<\theta\le1$. The Lean statement gives the conditions that make $u$ small relative to $\theta\beta$ and $\beta$, and those on $\beta$, the absolute-error floor and the range.
+::: theorem result:spectral-bisection-operation-count-accuracy name="Hermitian bisection with a supplied norm bound" id=operation-count-accuracy
+Let $\mathbf{A}\in\mathbb C^{n\times n}$ be stored Hermitian, $n\ge2$, and let $R>0$ satisfy $\|\mathbf{A}\|_2\le R$. Fix $0<\delta\le2^{-15}$ and $0<p\le1$. Choose depth $L\ge\lceil\log_2(1/\delta)\rceil+5$, a positive sign tolerance $\beta$, and an iteration cap $c$ satisfying Shah’s bounds. Assume the dense floating-point model meets the precision, range, kernel and sampling conditions at $(n,R,\delta,p)$. [Parameter definitions and machine hypotheses](/explore/algorithms/spectral-bisection/implementations/shah/#counted-diagonalization-accuracy)
 
-Then, for every interpretation of the primitives that meets the model, the run succeeds on every tape within its specified scratch and memory bounds. Its work and span are each at most
+With probability at least $1-p$, spectral bisection returns $\mathbf{Q}\in\mathbb C^{n\times n}$ and $\mathbf{d}\in\mathbb R^n$ satisfying
 
-$$ (L+1)c\,P(n)+L\,Q(n)+S(n)+(L+1)(2c+11)T(n). $$
+$$\|\mathbf{A}-\mathbf{Q}\operatorname{diag}(\mathbf{d})\mathbf{Q}^{\mathsf H}\|_2\le2\delta R,\qquad 1-\delta/3\le\sigma_i(\mathbf{Q})\le1+\delta/3\quad(1\le i\le n).$$
 
-The three scalar instruction counts are
+If $T$ is monotone and superadditive and each multiplication or QR of largest dimension $k$ costs at most $T(k)$, then on every tape the work and sequential span are each at most
 
-$$\begin{aligned}
-P(n)&=362n^3+146n^2+222n,\\
-Q(n)&=1587n^3+760n^2+2429n+305,\\
-S(n)&=1599n^3+818n^2+2509n+680.
-\end{aligned}$$
+$$(L+1)cP(n)+LQ(n)+S(n)+(L+1)(2c+11)T(n),$$
 
-With probability at least $1-\theta$ over the tape, that run stores $\mathbf{U}$ and a real vector $\mathbf{d}$ with
-
-$$\|\mathbf{A}-\mathbf{U}\operatorname{diag}(\mathbf{d})\mathbf{U}^{\mathsf{H}}\|_2\le2\varepsilon R,$$
-
-$$(1-\varepsilon/3)^2\mathbf{I}\preceq\mathbf{U}^{\mathsf{H}}\mathbf{U}\preceq(1+\varepsilon/3)^2\mathbf{I}.$$
-
-The term $(L+1)(2c+11)T(n)$ counts matrix operations.
+where $P(n)=362n^3+146n^2+222n$, $Q(n)=1587n^3+760n^2+2429n+305$, and $S(n)=1599n^3+818n^2+2509n+680$. The polynomial terms count unit-cost scalar and structural instructions. [Per-kernel work and peak live storage](/explore/algorithms/spectral-bisection/implementations/shah/#counted-diagonalization-cost)
 :::

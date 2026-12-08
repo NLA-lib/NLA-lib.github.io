@@ -26,7 +26,13 @@ input:
   type: Right-hand side and starting guess in $\mathbb R^n$
 - name: $k$
   type: Nonnegative cap
-output: The stored CG iterate, residual and search direction.
+output:
+- name: $\widehat{\mathbf x}$
+  type: Stored iterate of length $n$
+- name: $\widehat{\mathbf r}$
+  type: Stored recurrence residual of length $n$
+- name: $\widehat{\mathbf p}$
+  type: Stored search direction of length $n$
 algorithm: |-
   1. Initialize $\mathbf r=\mathbf b-\mathbf A\mathbf x_0$, $\mathbf p=\mathbf r$, and a retained residual self-product.
   2. Allocate capacity for $k$ saved residuals.

@@ -5,7 +5,9 @@ dot:
   title: Real dot product by products followed by summation
   input:
     - {name: '$\mathbf{x},\mathbf{y}$', type: Two initialized contiguous vectors of length $n$}
-  output: One scalar word with decoded real value $d$.
+  output:
+  - name: $d$
+    type: One scalar word decoded as a real number
   cost: These scalar-operation counts are the budget of the linked sequential summation profile. A caller supplying a different sum supplies its own cost model.
   operations:
     - {name: Multiply, count: '$n$', guarantee: Forms one machine product for each pair of input words.}
@@ -50,8 +52,16 @@ axpy:
   id: axpy-scalar-update
   label: Main guarantees
   title: In-place scaled vector addition
-  input: An initialized scalar $\alpha$ and initialized contiguous vectors $\mathbf{x},\mathbf{y}$ of an admitted length $n$. The output is the last input, with the scalar and first vector in other buffers.
-  output: The overwritten vector with decoded entries $z_i$.
+  input:
+  - name: $\alpha$
+    type: Initialized scalar word in a separate buffer
+  - name: $\mathbf{x}$
+    type: Initialized contiguous input vector of admitted length $n$, separate from the output
+  - name: $\mathbf{y}$
+    type: Initialized contiguous destination vector of length $n$
+  output:
+  - name: $\mathbf{z}$
+    type: Decoded result vector in the overwritten $\mathbf{y}$ buffer
   cost: The sequential BLAS profile counts the two scalar instructions performed at each updated entry.
   operations:
     - {name: Multiply, count: '$n$', guarantee: Forms the product of the scalar and the original input word.}
@@ -90,8 +100,18 @@ gemm:
   id: gemm-subtract-product
   label: Main guarantees
   title: Untransposed Schur update with $\alpha=-1$ and $\beta=1$
-  input: Decoded matrices $\mathbf{A}\in\mathbb{R}^{m\times k}$, $\mathbf{B}\in\mathbb{R}^{k\times n}$ and $\mathbf{C}\in\mathbb{R}^{m\times n}$ at their supplied column-major offsets and strides. The destination must be readable. For a nonempty call all three buffers are live, the factors are readable and the destination leading dimension is at least $m$.
-  output: The destination words, decoded as $\widehat{\mathbf{C}}$. Any zero dimension returns the original memory before reading the factors.
+  input:
+  - name: $\mathbf A$
+    type: Column-major $m\times k$ factor at its supplied offset and stride
+  - name: $\mathbf B$
+    type: Column-major $k\times n$ factor at its supplied offset and stride
+  - name: $\mathbf C$
+    type: Readable column-major $m\times n$ destination at its supplied offset and stride
+    details: For a nonempty call all three buffers are live, the factors are readable and the destination leading dimension is at least $m$.
+  output:
+  - name: $\widehat{\mathbf C}$
+    type: Decoded matrix in the destination words
+    details: If any dimension is zero the routine returns the original memory before reading the factors.
   cost: The nonempty path packs its inputs, computes their scalar product matrix and subtracts it from the destination. The execution theorems give the stored result and its error.
   memory_notes: The factors and destination may share storage or overlap. The computation uses their values at entry. Only the active destination cells may change. Padding and tape position are preserved.
   models:
@@ -114,8 +134,16 @@ trsm:
   id: trsm-scalar-substitution
   label: Main guarantees
   title: Left triangular substitution with $\alpha=1$
-  input: A rational triangular factor of order $n$ and $r$ right-hand sides in column-major views, each with leading dimension at least $n$. The effective matrix $\mathbf{T}$ is unit lower or non-unit upper, directly or transposed.
-  output: The right-hand side overwritten by the computed columns of $\mathbf{X}$.
+  input:
+  - name: $\mathbf T$
+    type: Effective rational triangular coefficient matrix of order $n$
+    details: The stored factor is unit lower or non-unit upper, used directly or transposed.
+  - name: $\mathbf B$
+    type: Matrix of $r$ right-hand sides
+    details: Both column-major views have leading dimension at least $n$.
+  output:
+  - name: $\mathbf X$
+    type: Computed solution columns in the overwritten right-hand sides
   cost: Each substitution row subtracts products for preceding solved entries and divides only for a non-unit diagonal. The execution theorem specifies the returned memory for this traversal.
   memory_notes: Every RHS word is represented. When $r>0$, the stored coefficient triangle is readable and every non-unit pivot is nonzero. The implicit unit diagonal needs no stored word. Coefficient reads and active RHS writes are disjoint. Only the active RHS entries change.
   models:
@@ -138,12 +166,22 @@ DGETF2:
   id: getf2-pivoted-factorization
   label: Main guarantees
   title: Unblocked LU with partial pivoting
-  input: A physically valid column-major rational matrix and pivot-log storage at their caller-supplied offsets. Updating BLAS calls satisfy their individual contracts and the pivot query chooses the first absolute maximum in the active column.
+  input:
+  - name: $\mathbf A$
+    type: Rational matrix in a valid column-major view at the supplied offset
+  - name: Pivot log
+    type: Caller-provided storage at the supplied offset
   cost: LU uses a pivot search, row exchange, multiplier formation and a rank-one update at each applicable stage. The execution proofs follow the source branches for a zero pivot and the safe-minimum test.
   models:
     exact:
-      output: The packed matrix after the first iteration, its one-based pivot and the resulting status.
-      assumptions: Start after argument validation and the safe-minimum query on a nonempty rectangular matrix with initial `INFO = 0`. The updating BLAS calls use their exact rational contracts.
+      output:
+      - name: Packed matrix
+        type: Active matrix after the first iteration
+      - name: Pivot
+        type: One-based row index chosen in the first column
+      - name: Status
+        type: Resulting INFO word
+      assumptions: The pivot query selects the first absolute maximum in the active column. Start after argument validation and the safe-minimum query on a nonempty rectangular matrix with initial `INFO = 0`. The updating BLAS calls use their exact rational contracts.
       accuracy: |
         **First iteration in exact arithmetic.** Let $\mathbf{C}$ be the input with the first row exchanged with the first maximizing pivot row. If $c_{11}\ne0$, the top row is preserved, the multipliers are $\ell_{i1}=c_{i1}/c_{11}$, and the trailing entries are
 
@@ -153,8 +191,14 @@ DGETF2:
       memory_notes: The first iteration updates the active matrix, the first pivot entry and `INFO`. Physical padding is preserved.
       sources: [decl:NLAlib.Fortran.Lu.first_iteration_of_blas]
     standard:
-      output: The entire returned packed factorization, chronological pivot log and `INFO`. The status identifies the first zero computed pivot, or is zero if there is none.
-      assumptions: Let $s=\min(m,n)$ and $u\ge0$. The layout and loop indices fit the signed integer model, the safe-minimum query returns its specified positive value, and the executed LU operations satisfy their relative rounding bounds. Empty, rectangular and singular inputs are included.
+      output:
+      - name: Packed factors
+        type: Entire returned LU factorization in the matrix view
+      - name: Pivot log
+        type: One-based pivot rows in chronological order
+      - name: Status
+        type: First zero computed pivot index, or zero if all pivots are nonzero
+      assumptions: The pivot query selects the first absolute maximum in the active column and updating BLAS calls satisfy their contracts. Let $s=\min(m,n)$ and $u\ge0$. The layout and loop indices fit the signed integer model, the safe-minimum query returns its specified positive value, and the executed LU operations satisfy their relative rounding bounds. Empty, rectangular and singular inputs are included.
       accuracy: |
         **Entire returned factorization in the standard model.** Let $\mathbf{Q}$ apply the recorded row swaps and decode $\mathbf{L},\mathbf{U}$ from the returned array. The checked componentwise bound is
 
@@ -168,8 +212,18 @@ DGETRS:
   id: getrs-factor-and-solve
   label: Main guarantees
   title: Solve with the returned LU factors and pivots
-  input: A successful square DGETF2 factorization of $\mathbf{A}$, its physical pivot log, and $r$ right-hand sides $\mathbf{B}$. The transpose flag selects $\mathbf{A}$ or, for either real transpose flag, $\mathbf{A}^{\mathsf{T}}$.
-  output: The matrix $\mathbf{X}$ decoded from the overwritten right-hand sides.
+  input:
+  - name: LU factors
+    type: Successful square DGETF2 factorization of $\mathbf A$
+  - name: Pivot log
+    type: Physical pivot entries returned with the factorization
+  - name: $\mathbf B$
+    type: Matrix of $r$ right-hand sides
+  - name: Transpose flag
+    type: Selects $\mathbf A$ or, for either real transpose flag, $\mathbf A^{\mathsf T}$
+  output:
+  - name: $\mathbf X$
+    type: Matrix decoded from the overwritten right-hand sides
   cost: For nonempty dimensions the generated solve runs the row-swap helper and two triangular solve calls. The normal and transposed modes use these calls in different orders.
   memory_notes: The successful composition passes the returned factor and pivot buffers through to DGETRS. Only the active RHS is overwritten in its array, and its padding is preserved. Both return statuses are zero.
   models:
@@ -205,8 +259,17 @@ DLASWP:
   title: Row exchanges in pivot-log order
   models:
     storage:
-      input: A column-major $m$-by-$n$ matrix, a valid nonempty pivot-row interval and a signed pivot increment. For nonzero increment the one-based pivot words at the required strided addresses must be valid.
-      output: The updated matrix in its original caller buffer.
+      input:
+      - name: $\mathbf A$
+        type: Column-major $m\times n$ matrix
+      - name: Row interval
+        type: Valid nonempty range of pivot rows
+      - name: Pivot log and increment
+        type: One-based pivot words with a signed increment
+        details: When the increment is nonzero, the words at the required strided addresses must be valid.
+      output:
+      - name: $\mathbf A'$
+        type: Updated matrix in its original caller buffer
       assumptions: The active matrix is initialized, the view and leading dimension are valid, and the strided addresses and loop counters fit the integer model. The separate zero-increment theorem permits any contents in the pivot vector.
       accuracy: |
         If $\pi(i)$ is the original row that ends at position $i$, every active column satisfies
@@ -224,8 +287,18 @@ DTRTRS:
   title: Singular exit at the first zero diagonal
   models:
     storage:
-      input: A triangular array of order $n$, a non-unit diagonal flag, and a represented diagonal prefix through one-based index $k$. The number of right-hand sides may be zero.
-      output: The caller’s original memory with `INFO` set to $k$.
+      input:
+      - name: Triangular array
+        type: Order $n$, with represented diagonal prefix through one-based index $k$
+      - name: Diagonal flag
+        type: Non-unit diagonal
+      - name: Right-hand sides
+        type: Caller RHS array with possibly zero columns
+      output:
+      - name: Status
+        type: INFO set to $k$
+      - name: Caller memory
+        type: All other caller words retain their entry values
       assumptions: The triangle and real transpose flags are valid, $n$ fits the signed integer model, and the leading dimensions are at least $n$. Require $1\le k\le n$, all preceding diagonal entries nonzero, and $a_{kk}=0$.
       accuracy: The entire generated routine returns on the singular branch with the first zero diagonal index in `INFO`. The RHS needs no initialization on this branch.
       cost: The routine examines the diagonal prefix through $k$ and returns before the triangular BLAS solve.

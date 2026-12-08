@@ -22,11 +22,28 @@ arithmetic_models:
 id: row-update
 label: Main theorem
 title: Applying one adjacent-row rotation
-input: |-
-  A stored complex $n\times n$ matrix $A$, an index $k$ with $k+1<n$, and two complex coefficient word pairs $c,s$.
-output: The updated matrix in its original buffer. Coefficients and tape position are preserved.
+input:
+- name: $\mathbf{A}$
+  type: Stored complex $n\times n$ matrix
+- name: $k$
+  type: Index of the first rotated row, with $k+1<n$
+- name: $c,s$
+  type: Two complex rotation coefficients, each stored as a word pair
+output:
+- name: $\mathbf{A}$
+  type: Updated matrix in its original buffer
+  details: The coefficient words and tape position are preserved.
 algorithm: |-
-  For each column, form both new entries before storing either: $x\gets ca+sb$ and $y\gets-\bar s a+\bar c b$ for the old entries $a,b$.
+  ```text
+  allocate T[10]
+  for j = 0,...,n-1:
+      save both results in T using real scalar instructions:
+          x_new = c*A[k,j] + s*A[k+1,j]
+          y_new = -conjugate(s)*A[k,j] + conjugate(c)*A[k+1,j]
+      write x_new, y_new to rows k,k+1 of column j
+  release T
+  return A
+  ```
 algorithm_sources:
 - decl:NLAlib.rotateRowsRoutine
 - decl:NLAlib.rotateRowsWithScratch
@@ -35,7 +52,7 @@ models:
     assumptions: |-
       Supply valid matrix and coefficient views on an exact real scalar machine. The matrix is disjoint from each coefficient view; the two views may overlap.
     accuracy: |-
-      The stored result is exactly $G(c,s)A$. Unitarity additionally needs normalized coefficients. This kernel takes its coefficients as input.
+      The stored result is exactly $\mathbf{G}(c,s)\mathbf{A}$. Unitarity additionally needs normalized coefficients. This kernel takes its coefficients as input.
     cost: One pass across the columns; the source certifies the stored result and write footprint.
     operations:
     - name: Adjacent pair update
@@ -60,17 +77,6 @@ models:
 This is a **component kernel**. The caller provides a square complex $n\times n$ matrix, adjacent row index $k$ with $k+1<n$, and two already-stored complex coefficients $c,s$. It does not choose coefficients, loop over QR columns, or return factors $Q,R$.
 
 Complex entries use two real words, in column-major order: the pair at matrix entry $(i,j)$ begins at offset $2(jn+i)$. The matrix must be spatially disjoint from each two-word coefficient view; the coefficient views may overlap each other. The routine overwrites only the matrix, allocating and releasing one ten-word scratch block.
-
-```text
-allocate T[10]
-for j = 0,...,n-1:
-    save both results in T using real scalar instructions:
-        x_new = c*A[k,j] + s*A[k+1,j]
-        y_new = -conjugate(s)*A[k,j] + conjugate(c)*A[k+1,j]
-    write x_new, y_new to rows k,k+1 of column j
-release T
-return A
-```
 
 The displayed complex expressions describe the exact model. The source disclosure gives the actual real multiplication, addition, negation and copy order used on a machine; both outputs are formed before either input is overwritten.
 

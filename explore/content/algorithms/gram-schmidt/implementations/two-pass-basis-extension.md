@@ -40,12 +40,27 @@ This implementation extends a stored basis $\mathbf{Q}$ ($k$ columns of length $
 id: block-extension
 label: Main theorem
 title: Guarded two-pass basis extension
-input: |-
-  An $n\times k$ basis, $\ell$ new columns of length $n$, a threshold $\tau$ and the declared block and coefficient buffers.
-output: |-
-  Extension columns and their coefficients. A dropped column occupies its original slot as zeros.
+input:
+- name: $\mathbf Q$
+  type: Stored $n\times k$ basis
+- name: $\mathbf W$
+  type: Writable block of $\ell$ new columns of length $n$
+- name: $\tau$
+  type: Deflation threshold
+- name: Output storage
+  type: Supplied extension and coefficient buffers
+output:
+- name: $\mathbf W$
+  type: Residual columns after both projection passes, stored in place
+- name: Extension block
+  type: $\ell$ columns of length $n$
+  details: A dropped column occupies its original slot as zeros.
+- name: Coefficients
+  type: Stored coefficients from the two passes and normalization
 algorithm: |-
-  Apply two classical passes against the old and accepted-or-zero new columns, accumulate both sets of coefficients, then compare the residual norm against the scaled input norm.
+  1. For each new column $j=0,\ldots,\ell-1$, save its original norm $s$ and zero the extension rows of its coefficient column. Use the $k+j$ old and previously processed basis columns, including zero slots.
+  2. Run two classical Gram–Schmidt passes on the current column. In each pass compute all projection coefficients from the column at pass entry, then subtract those projections in order. Sum the two sets of coefficients into the output column.
+  3. Compute the residual norm $t$. If $t\le\operatorname{fl}(\tau s)$, write a zero extension column. Otherwise write the residual divided by $t$ and set the diagonal coefficient to $t$. Continue with the next column.
 algorithm_sources:
 - decl:NLAlib.CGS2.cgs2ExtendRoutine
 cost: |-

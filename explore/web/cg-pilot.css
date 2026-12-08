@@ -63,7 +63,7 @@
   border: 0;
   font-size: .85rem;
 }
-.explorer-disclosure > summary { color: var(--explorer-muted); }
+.explorer-disclosure > summary { color: var(--explorer-muted); overflow-wrap: anywhere; }
 .explorer-disclosure[open] > summary { color: var(--explorer-accent); }
 .explorer-disclosure-body { padding-top: .5rem; }
 .explorer-disclosure pre { max-height: 28rem; overflow-y: auto; background: #ededed; }
@@ -154,6 +154,8 @@
 .theorem-field-body > :first-child, [data-theorem-model] > :first-child { margin-top: 0; }
 .theorem-field-body > :last-child, [data-theorem-model] > :last-child { margin-bottom: 0; }
 .theorem-field-body .math { overflow-wrap: anywhere; }
+.theorem-viewer math [mathvariant="bold"] { font-weight: bold; font-style: normal; text-transform: none; }
+.theorem-viewer math[display="block"] { margin-block: .65em; }
 .theorem-field-body .math.display { display: block; overflow-x: auto; }
 .theorem-table { overflow-x: auto; }
 .theorem-table table { width: 100%; border-collapse: collapse; font-size: .95rem; }
@@ -191,6 +193,7 @@
 }
 .theorem-cost-amount { text-align: right; }
 .theorem-cost-notes {
+  overflow-x: auto;
   margin-block: .2rem .5rem;
   margin-inline: var(--cost-indent) .6rem;
   font-size: .9rem;
@@ -199,7 +202,7 @@
 .theorem-cost-notes > :first-child { margin-block-start: 0; }
 .theorem-cost-notes > :last-child { margin-block-end: 0; }
 .theorem-cost-entry { padding-inline-start: calc(var(--cost-depth, 0) * .8rem); }
-.theorem-cost-breakdown .math { display: inline-block; max-width: 100%; overflow-x: auto; vertical-align: middle; }
+.theorem-cost-amount .math { display: inline-block; max-width: 100%; overflow-x: auto; vertical-align: middle; }
 @media (max-width: 560px) {
   .cg-pilot { --explorer-card-space: .9rem; }
   .explorer-card { padding-inline: .9rem; }

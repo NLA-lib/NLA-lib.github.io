@@ -34,11 +34,18 @@ The checked program overwrites an $n\times m$ input matrix with the mathematical
 id: in-place-basis
 label: Main theorem
 title: In-place modified Gram–Schmidt basis
-input: An $n\times m$ real or complex matrix in a writable buffer.
-output: |-
-  The same buffer holds the mathematical Gram–Schmidt columns, including zero columns for dependent residuals.
+input:
+- name: $\mathbf{A}$
+  type: Writable $n\times m$ real or complex matrix
+output:
+- name: $\mathbf{Q}$
+  type: Gram–Schmidt columns in the overwritten matrix buffer
+  details: A dependent residual gives a zero column.
 algorithm: |-
-  Project each new column successively against previous stored columns. Test its squared norm; normalize a nonzero residual and preserve a zero residual.
+  1. For $j=1,\ldots,m$, let $\mathbf{v}$ denote the current contents of column $j$.
+     1. For $i=1,\ldots,j-1$, compute $a\gets \mathbf{q}_i^{\mathsf{H}}\mathbf{v}$ and overwrite $\mathbf{v}\gets \mathbf{v}-a\mathbf{q}_i$ before computing the next dot product.
+     2. Compute $s\gets \mathbf{v}^{\mathsf{H}}\mathbf{v}$. If its real part is positive, divide the column by $\sqrt{s}$. Otherwise leave the zero residual in place.
+  2. Return the overwritten matrix.
 algorithm_sources:
 - decl:NLAlib.MGS.factorRoutine
 models:

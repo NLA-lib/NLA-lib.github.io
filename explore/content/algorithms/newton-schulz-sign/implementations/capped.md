@@ -26,11 +26,36 @@ search_aliases: [SIGN, capped matrix sign, Newton–Schulz sign]
 id: stored-sign
 label: Main theorem
 title: Capped Newton–Schulz matrix sign
-input: |-
-  A stored complex $n\times n$ matrix, tolerance and scale words, a nonnegative loop cap and a separate output block.
-output: The stored capped sign iterate $\widehat X$.
+input:
+- name: $\mathbf{A}$
+  type: Stored complex $n\times n$ matrix
+- name: $\varepsilon,b$
+  type: Tolerance and scale, stored in that order
+- name: Iteration cap
+  type: Nonnegative integer
+- name: Output block
+  type: Separate writable $n\times n$ complex buffer
+output:
+- name: $\widehat{\mathbf{X}}$
+  type: Stored $n\times n$ capped sign iterate
 algorithm: |-
-  Scale and complete the Hermitian matrix, test the stopping criterion, and update by capped Newton–Schulz rounds. Hermitian transformations expand to scalar instructions; multiplication is a dense primitive.
+  ```text
+  allocate t[5], W[2*n*n], V[2*n*n]
+  den = rounded_index_literal(4*n)
+  eta = epsilon / den; lo = -eta; one = literal(1)
+  X = HermitianScale(A, b)
+  W = matmul(X, X)
+  V = HermitianShift(W, one)
+  failed = any real or imaginary word of V lies outside [lo, eta]
+  repeat at most cap times while failed:
+      V = -HermitianShift(W, literal(3))
+      W = matmul(X, V)
+      X = HermitianAverage(W, literal(4))
+      W = matmul(X, X)
+      V = HermitianShift(W, one)
+      failed = any word of V lies outside [lo, eta]
+  release scratch; return X
+  ```
 algorithm_sources:
 - decl:NLAlib.Sign.signRoutine
 - decl:NLAlib.Sign.round
@@ -54,8 +79,8 @@ models:
       For every cap the program stores the exact word result of the capped recurrence, releases scratch, and preserves the tape position.
   guarded:
     assumptions: |-
-      For Hermitian $A$ with spectral gap $a>0$, $\|A\|_2\le b$ and $0<\varepsilon\le1/2$, require the [guarded accuracy hypotheses](#section-accuracy) on precision, range, floor and the cap at least $N(a/(2b),\varepsilon/(16n))$.
-    accuracy: The same counted output obeys $\|\widehat X-\operatorname{sign}(A)\|_2\le\varepsilon$.
+      For Hermitian $\mathbf{A}$ with spectral gap $a>0$, $\|\mathbf{A}\|_2\le b$ and $0<\varepsilon\le1/2$, require the [guarded accuracy hypotheses](#section-accuracy) on precision, range, floor and the cap at least $N(a/(2b),\varepsilon/(16n))$.
+    accuracy: The same counted output obeys $\|\widehat{\mathbf{X}}-\operatorname{sign}(\mathbf{A})\|_2\le\varepsilon$.
     sources:
     - decl:NLAlib.Sign.accepts_signProgram_of_isArithAccurate
     finite_execution:
@@ -76,24 +101,6 @@ operations:
 ## Algorithm
 
 The routine reads a complex $n\times n$ matrix $A$ and two scalar words, tolerance $\varepsilon$ followed by scale $b$, and writes an $n\times n$ matrix $X$. Complex entries use interleaved real and imaginary words in column-major order; entry $(i,j)$ begins at offset $2(jn+i)$. The output block is disjoint from both inputs; the input views may overlap each other. The cap is a natural size argument, fixed independently of the stored values.
-
-```text
-allocate t[5], W[2*n*n], V[2*n*n]
-den = rounded_index_literal(4*n)
-eta = epsilon / den; lo = -eta; one = literal(1)
-X = HermitianScale(A, b)
-W = matmul(X, X)
-V = HermitianShift(W, one)
-failed = any real or imaginary word of V lies outside [lo, eta]
-repeat at most cap times while failed:
-    V = -HermitianShift(W, literal(3))
-    W = matmul(X, V)
-    X = HermitianAverage(W, literal(4))
-    W = matmul(X, X)
-    V = HermitianShift(W, one)
-    failed = any word of V lies outside [lo, eta]
-release scratch; return X
-```
 
 Every displayed scalar arithmetic operation is evaluated by the machine. `HermitianShift` subtracts its scalar from diagonal real parts, writes the literal-zero word to diagonal imaginary parts, and completes the lower triangle from the upper. `HermitianScale` divides the upper triangle by its scalar and completes it. `HermitianAverage(Y,d)` forms the upper triangle of $(Y+Y^{\mathsf H})/d$ and completes it. These transformations expand into scalar instructions; **matrix multiplication remains a supplied primitive**.
 

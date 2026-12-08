@@ -193,6 +193,10 @@ def load_pages(directory, overrides=None):
                     model['title'] = model_title(model['arithmetic'], model.get('program'))
                 elif not isinstance(model.get('title'), str) or not model['title'].strip() or 'program' in model:
                     raise ValueError(f'{file}: invalid or duplicate arithmetic model')
+                if 'requires_program' in model and not (
+                        isinstance(model['requires_program'], str) and
+                        re.fullmatch(r"NLAlib(?:\.[\w']+)+", model['requires_program'])):
+                    raise ValueError(f'{file}: requires_program needs a qualified library declaration')
                 ids.add(model['id'])
             # Retired ids keep selecting the model that replaced them.
             aliases = [alias for model in models for alias in model.get('aliases', [])]
@@ -357,10 +361,10 @@ class Explorer:
                            if page.kind == 'implementation' else '') + '</a>')
         return ''.join(items) or '<p>No entries have been added yet.</p>'
 
-    @staticmethod
-    def model_names(page, before='', after=''):
+    def model_names(self, page, before='', after=''):
         """The names of the models an implementation page presents, for lists of programs."""
-        names = [html.escape(model['title']) for model in page.meta.get('arithmetic_models', [])]
+        names = [html.escape(model['title']) for model in page.meta.get('arithmetic_models', [])
+                 if theorem_viewer.model_available(model, self.records['declarations'])]
         return before + '; '.join(names) + after if names else ''
 
     def status(self, page):
@@ -573,7 +577,8 @@ class Explorer:
                     sid = shared.uid if shared else str(uuid.uuid5(uuid.NAMESPACE_URL, 'https://nla-lib.org/inline/' + match[0].strip()))
                     opts = dict(token.split('=', 1) for token in shlex.split(match[4]))
                     members[sid] = {'id': sid, 'kind': match[1], 'title': opts.get('name') or match[3] or 'Definition', 'url': self.statement_url(sid)}
-                for kind, key in theorem_viewer.source_refs(page.body, self.records['declarations']):
+                for kind, key in theorem_viewer.source_refs(page.body, self.records['declarations'],
+                                                          page.meta.get('arithmetic_models', [])):
                     if kind == 'result':
                         record = self.records['results'][key]
                         sid = self.result_statement_ids[key]
@@ -742,7 +747,50 @@ class Explorer:
             evidence += '<p><a href="' + self.statement_url(uid) + '">Read the statement</a></p>'
         return declaration, evidence
 
+    def operation_models(self):
+        registry = self.api / 'operation-models.json'
+        if not registry.is_file():
+            return '<p>This library snapshot predates the preferred-model registry.</p>'
+        catalog = json.loads(registry.read_text())
+
+        def source(name):
+            record = self.records['declarations'][name]
+            return ('<a href="' + html.escape(record['url'], quote=True) + '"><code>' +
+                    html.escape(name.removeprefix('NLAlib.').removeprefix('Ops.')) + '</code></a>')
+
+        def groups(names):
+            return '<ul>' + ''.join('<li>' + source(name) + ' · ' +
+                ', '.join('<code>' + html.escape(member) + '</code>' for member in catalog['members'][name]) +
+                '</li>' for name in names) + '</ul>'
+
+        profiles = []
+        for key, profile in catalog['profiles'].items():
+            profiles.append('<dt id="profile-' + html.escape(key, quote=True) + '">' +
+                            html.escape(profile['title']) + '</dt><dd>' + html.escape(profile['meaning']) +
+                            ' ' + ' · '.join(map(source, profile['sources'])) +
+                            disclosure('<h4>Operations</h4>' + groups(profile['operations']) +
+                                       '<h4>Queries</h4>' + groups(profile['queries']),
+                                       'Allowed operations and queries') + '</dd>')
+        dense = catalog['dense']
+        kernels = []
+        for key, kernel in dense['kernels'].items():
+            kernels.append('<tr><th scope="row">' + html.escape(kernel['title']) + '<br><code>MatrixOp.' +
+                           html.escape(key) + '</code></th><td>' + html.escape(kernel['interface']) +
+                           ' ' + source(kernel['functional']) + '</td><td>' +
+                           html.escape(kernel['accuracy_meaning']) + ' ' + source(kernel['accuracy']) + '</td></tr>')
+        return ('<dl>' + ''.join(profiles) + '</dl><h3>Preferred dense kernels and assumptions</h3>'
+                '<p>The functional contract identifies the supplied routine. A theorem that needs a numerical '
+                'error law states that hypothesis separately. The library checks this list against ' +
+                source(dense['signature']) + '.</p><div class="theorem-table"><table><thead><tr>'
+                '<th scope="col">Kernel</th><th scope="col">Functional contract</th>'
+                '<th scope="col">Optional numerical assumption</th></tr></thead><tbody>' +
+                ''.join(kernels) + '</tbody></table></div><p>Work and scratch are priced at each call’s actual '
+                'dimensions. A theorem using a cubic price states that bound explicitly. ' +
+                source(dense['resources']) + ' · ' + source(dense['cost_example']) + '</p>')
+
     def generated(self, slot, page, viewer_sources=()):
+        if slot == 'operation-models':
+            return self.operation_models()
         if slot == 'software':
             return self.software.home()
         if slot == 'implementation-source':
@@ -1174,7 +1222,8 @@ class Explorer:
         page_statements, used_by = {}, {}
         for page in self.pages.values():
             ids = dict.fromkeys(item.uid for item in page.statement_imports.values())
-            for kind, key in theorem_viewer.source_refs(page.body, self.records['declarations']):
+            for kind, key in theorem_viewer.source_refs(page.body, self.records['declarations'],
+                                                      page.meta.get('arithmetic_models', [])):
                 uid = self.viewer_statement_id(kind, key)
                 if uid in self.shared_uids:
                     ids[uid] = None
