@@ -3,7 +3,7 @@
   "documents": {
     "algorithms/conjugate-gradient/index.md": {"matrices": ["A"], "vectors": ["x", "b", "v"]},
     "statements/cg-optimality.md": {"matrices": ["A"], "vectors": ["x", "y", "r"]},
-    "algorithms/spectral-subdivision/implementations/colbrook.md": {"matrices": ["A", "B", "D", "G", "I", "P", "Q", "R", "S", "T", "U", "X", "Y"]},
+    "algorithms/spectral-subdivision/implementations/colbrook.md": {"matrices": ["A", "B", "D", "F", "G", "I", "P", "Q", "S", "T", "U", "X", "Y"]},
     "tasks/quadrature.md": {"matrices": ["A"], "vectors": ["b"]},
     "tasks/linear-systems.md": {"matrices": ["A"], "vectors": ["x", "b"]},
     "tasks/least-squares.md": {"matrices": ["A"], "vectors": ["x", "b"]},

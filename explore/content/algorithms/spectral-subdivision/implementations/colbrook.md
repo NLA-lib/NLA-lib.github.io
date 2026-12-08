@@ -44,7 +44,7 @@ algorithm: |-
   2. For levels $d=0,\ldots,L-1$, use the real axis when $d$ is even and the imaginary axis when $d$ is odd. Halve that axis's half-width to obtain $h$. Set $\mathbf{B}\gets\mathbf{I}$. Snapshot the current blocks and process their nonsingletons in decreasing order, breaking size ties by larger starting row.
      1. For each such diagonal block $\mathbf{D}$ of order $m$ with center coordinate $s$, perform the following split.
         1. Set $\mathbf{Y}\gets\mathbf{D}-s\mathbf{I}$ for a real cut or $\mathbf{Y}\gets-i\mathbf{D}-s\mathbf{I}$ for an imaginary cut.
-        2. Repeat $c$ times. Compute $(\mathbf{U},\mathbf{R})\gets\operatorname{qr}(\mathbf{Y})$. Call the checked right triangular solve for $\mathbf{X}\mathbf{R}=\mathbf{I}$ and take the failure exit on a nonzero status. Set $\mathbf{Y}\gets(\mathbf{Y}+\operatorname{mul}(\mathbf{X},\mathbf{U}^{\mathsf{H}}))/2$.
+        2. Repeat $c$ times. Compute $(\mathbf{U},\mathbf{F})\gets\operatorname{qr}(\mathbf{Y})$. Call the checked right triangular solve for $\mathbf{X}\mathbf{F}=\mathbf{I}$ and take the failure exit on a nonzero status. Set $\mathbf{Y}\gets(\mathbf{Y}+\operatorname{mul}(\mathbf{X},\mathbf{U}^{\mathsf{H}}))/2$.
         3. Form $\mathbf{P}\gets(\mathbf{I}-\mathbf{Y})/2$. Sum the real diagonal entries. Scan $r=0,\ldots,m$, retaining the last $r$ whose computed trace difference lies between the stored values of $-1/3$ and $1/3$. Take the failure exit if none passes.
         4. If $0<r<m$, draw $2mr$ Gaussian words as an $m\times r$ complex sketch $\mathbf{G}$. Compute $\operatorname{qr}(\operatorname{mul}(\mathbf{P},\mathbf{G}))$ and copy its full $m\times m$ basis into the corresponding diagonal block of $\mathbf{B}$. For $r=0$ or $r=m$ keep the identity there. Record the nonempty children in row order, with sizes $r,m-r$, coordinates $s-h,s+h$, and the other coordinate inherited.
      2. After processing the snapshot, set $\mathbf{S}\gets\operatorname{mul}(\operatorname{mul}(\mathbf{B}^{\mathsf{H}},\mathbf{S}),\mathbf{B})$ and $\mathbf{Q}\gets\operatorname{mul}(\mathbf{Q},\mathbf{B})$. Zero entries below each new diagonal block. If all blocks are singletons, take the successful exit.
@@ -99,7 +99,7 @@ models:
 
         For automatic scaling, first round the input entries and compute their rounded Frobenius norm $x$. At $x=0$ return $(\mathbf I,\mathbf 0)$. Otherwise take $\alpha=2^{\lfloor\log_2 x\rfloor+2}$ and $\varepsilon=\delta/[64(\lfloor\sqrt n\rfloor+1)]$. Use the same schedule and machine bounds evaluated at this internal tolerance. The norm pass takes at most $120n^2$ instructions. Run the normalized solver on the stored matrix in these units and restore $\mathbf T$ by the same exponent shift.
       absent: |-
-        Write $\ell(x)=\max(0,\lceil\log_2 x\rceil)$, $i=\ell(1/\delta)$, $j=\ell(1/p)$ and $B=1+\ell(n)+i+j=O(b)$. The level and Newton caps satisfy $L\le1480B$ and $c\le3344B$. [Cap bounds](/explore/library/declarations/NLAlib.SpectralSubdivision.schedule_caps_le/)
+        Write $\ell(x)=\max(0,\lceil\log_2 x\rceil)$, $i=\ell(1/\delta)$, $j=\ell(1/p)$ and $b_0=1+\ell(n)+i+j=O(b)$. The level and Newton caps satisfy $L\le1480b_0$ and $c\le3344b_0$. [Cap bounds](/explore/library/declarations/NLAlib.SpectralSubdivision.schedule_caps_le/)
 
         1. **Perturbation.** Set $\widehat\delta=2^{-i}$, $\beta=2^{-j}/8$ and $v=n\lceil\sqrt{\max\{19,\ell(8n^3/\beta)\}}\rceil$. This gives $\gamma=\widehat\delta\,2^{-\ell(16v)}$.
         2. **Grid.** Set $t=2^{\lceil\ell(9n^3/(\gamma^2\beta))/2\rceil}$ and $\eta=2^{-\lceil\ell(576t^8n^8/(\beta\gamma^8))/6\rceil}$. Then $H=\ell(64/\eta)$ gives $L=2H$ and $g=8\cdot2^{-H}$.
@@ -164,7 +164,7 @@ models:
           name: Right upper triangular solve
           count: $O(n^3 b^2)$
           guarantee: |-
-            One call solves $\mathbf{X}\mathbf{R}=\mathbf{B}$ for $r$ right-hand sides of length $m$ at a price of at most $C_{\rm trsm}(1+\max(r,m)^3)$. At block order $m$, each Newton step makes one call with $r=m$. The status word signals success or a rejected solve.
+            One call solves $\mathbf{X}\mathbf{F}=\mathbf{B}$ for $r$ right-hand sides of length $m$ at a price of at most $C_{\rm trsm}(1+\max(r,m)^3)$. At block order $m$, each Newton step makes one call with $r=m$. The status word signals success or a rejected solve.
 
             At most $Lc\lfloor n/2\rfloor$ calls occur. Summing the cubic block-size bounds gives total work at most $C_{\rm trsm}Lc(\lfloor n/2\rfloor+2n^3)$. [Accuracy contract](/explore/library/declarations/NLAlib.IsTrsmErr/)
       - if_declaration: NLAlib.Ops.matrixTrsmFn
@@ -194,7 +194,7 @@ models:
         absent:
           name: Direct scalar arithmetic
           count: $O(n^3 b^2)$
-          guarantee: Each direct add, subtract, multiply, divide, negate or square root costs one. The dense signature supplies multiplication and full QR. The Newton step solves $\mathbf{X}\mathbf{R}=\mathbf{I}$ by checked row substitution. This costs $O(m^3)$ real operations at block order $m$. Arithmetic inside multiplication and QR is charged in the two kernel rows.
+          guarantee: Each direct add, subtract, multiply, divide, negate or square root costs one. The dense signature supplies multiplication and full QR. The Newton step solves $\mathbf{X}\mathbf{F}=\mathbf{I}$ by checked row substitution. This costs $O(m^3)$ real operations at block order $m$. Arithmetic inside multiplication and QR is charged in the two kernel rows.
           operations:
           - name: Addition
             count: $O(n^3 b^2)$
@@ -268,9 +268,9 @@ models:
       **Linked operations**
 
       - **Matrix multiplication** uses `packedMultiply`. For each output entry accumulate the complex row–column products in increasing inner-index order in a fresh matrix, then copy the result to its destination.
-      - **Full QR** uses `fullGivensQR`. Copy the input to $\mathbf{R}$ and initialize a square $\mathbf{U}\gets\mathbf{I}$. In each column, eliminate entries below the diagonal from bottom to top. For adjacent entries $a,e$, form the real radius $\rho=\sqrt{|a|^2+|e|^2}$. Use $(u,v)=(1,0)$ if the computed radius is zero and $(u,v)=(\overline{a}/\rho,\overline{e}/\rho)$ otherwise. On each remaining column replace the two entries $(x,y)$ by $(ux+vy,-\overline{v}x+\overline{u}y)$. Write the eliminated entry as zero and multiply the two corresponding columns of $\mathbf{U}$ on the right by the adjoint rotation. Return $(\mathbf{U},\mathbf{R})$.
+      - **Full QR** uses `fullGivensQR`. Copy the input to $\mathbf{F}$ and initialize a square $\mathbf{U}\gets\mathbf{I}$. In each column, eliminate entries below the diagonal from bottom to top. For adjacent entries $a,e$, form the real radius $\rho=\sqrt{|a|^2+|e|^2}$. Use $(u,v)=(1,0)$ if the computed radius is zero and $(u,v)=(\overline{a}/\rho,\overline{e}/\rho)$ otherwise. On each remaining column replace the two entries $(x,y)$ by $(ux+vy,-\overline{v}x+\overline{u}y)$. Write the eliminated entry as zero and multiply the two corresponding columns of $\mathbf{U}$ on the right by the adjoint rotation. Return $(\mathbf{U},\mathbf{F})$.
 
-      - **Checked right triangular solve.** Solve each row in increasing column order, subtracting the previously solved entries times the corresponding column of $\mathbf{R}$ and dividing by the diagonal. A zero pivot sets the failure flag.
+      - **Checked right triangular solve.** Solve each row in increasing column order, subtracting the previously solved entries times the corresponding column of $\mathbf{F}$ and dividing by the diagonal. A zero pivot sets the failure flag.
 
       The link table forwards scalar, index and sample instructions to the backend. [Link table](/explore/library/declarations/NLAlib.SpectralSubdivision.scalarTable/) · [Multiplication](/explore/library/declarations/NLAlib.SpectralSubdivision.packedMultiply/) · [Full QR](/explore/library/declarations/NLAlib.SpectralSubdivision.fullGivensQR/)
     algorithm_sources:
