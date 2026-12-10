@@ -1,7 +1,7 @@
 ---
 kind: implementation
 id: capped
-algorithm: newton-schulz-sign
+algorithm: matrix-sign-newton-schulz
 title: Capped Hermitian Newton–Schulz iteration
 summary: A stored scalar program with a matrix multiplication primitive, explicit stopping tests, and a conditional spectral-norm accuracy theorem.
 status: ready
@@ -16,8 +16,12 @@ implementation_declarations:
 - NLAlib.Sign.test
 arithmetic_models:
 - id: word
+  guarantees: >-
+    Scalar operations and matrix multiplication return their supplied word functions. Comparisons order decoded values, index literals designate their indices, and the decoded zero and one are distinct.
   title: Functional scalar operations and matrix multiplication
 - id: guarded
+  guarantees: >-
+    Within the admitted range, scalar operations and the matrix product meet the finite-range error laws of `FloatMachine.IsArithAccurate`. The model specifies unit roundoff $u$, floor, upper range $\Omega$ and product error factor $\mu(n)$. [Arithmetic assumptions](#section-model-of-arithmetic)
   title: Finite range arithmetic and matrix product error
 search_aliases: [SIGN, capped matrix sign, Newton–Schulz sign]
 ---
@@ -89,6 +93,7 @@ models:
         For the bounded execution, require the finite primitive contracts, a successful index and word admission check, and limits covering the certified resident payload and unit instruction count. Under those launch conditions the bounded program returns a matrix with the same spectral-norm guarantee. Its weighted work and its supplied storage plus peak scratch satisfy the displayed bounds on that run.
 operations:
 - name: Matrix multiplications
+  primitive: matrix-multiply
   count: $2t+1$
   guarantee: |-
     One initial multiplication and two per executed update. The realized update count $t$ is at most the supplied cap.

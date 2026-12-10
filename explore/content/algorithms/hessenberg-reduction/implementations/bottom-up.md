@@ -14,6 +14,8 @@ implementation_declarations:
 - NLAlib.rotateRows
 arithmetic_models:
 - id: standard
+  guarantees: >-
+    Scalar results satisfy $|\widehat t-t|\le u|t|$ with unit roundoff $u$. Comparisons on decoded words and admitted index literals are exact. Natural literals are exact through the supplied bound.
   arithmetic: standard
   program: stored-scalar
 ---

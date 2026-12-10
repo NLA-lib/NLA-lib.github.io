@@ -16,9 +16,13 @@ implementation_declarations:
 - NLAlib.Ops.Examples.cgsProj
 arithmetic_models:
 - id: relative
+  guarantees: >-
+    Negation is exact after decoding. At admitted vector lengths, dot, AXPY, norm and division by a scalar satisfy their supplied level-one error bounds. Copy preserves each word.
   arithmetic: relative-error
   program: relative-blas
 - id: standard
+  guarantees: >-
+    Scalar results satisfy $|\widehat t-t|\le u|t|$ with unit roundoff $u$. Negation is exact. Vector operations use the scalar kernels with sequential or pairwise summation selected for the certificate.
   arithmetic: standard
   program: stored-scalar
 search_aliases:
@@ -97,7 +101,7 @@ operations:
   count: $p(p-1)/2$ each
   guarantee: Each projection uses a dot product, negation and vector update in the outer algorithm.
 - name: Copies, norms and divisions
-  count: $2p,\ p,\ p$
+  count: $2p$ vector copies, $p$ norms, $p$ vector divisions
   guarantee: |-
     Copies and divisions operate on length-$n$ vectors. A scalar linking theorem expands its chosen kernel.
 ::: end-implementation-theorem

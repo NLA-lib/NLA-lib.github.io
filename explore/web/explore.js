@@ -12,6 +12,32 @@
       throw new Error('Search snapshot differs from this page. Reload to use one release.');
     return data;
   };
+  const picker = document.querySelector('.model-guarantee-picker');
+  if (picker && location.pathname.endsWith('/matrix-vector-oracle/') && location.hash === '#pairwise-matvec-oracle') {
+    location.replace('../level-one-blas/#pairwise-blas');
+    return;
+  }
+  if (picker) {
+    const choices = Array.from(picker.querySelectorAll('a'));
+    const select = () => {
+      const selected = choices.find(link => link.hash === location.hash) || choices[0];
+      for (const link of choices) {
+        document.getElementById(link.hash.slice(1)).hidden = link !== selected;
+        if (link === selected) link.setAttribute('aria-current', 'true');
+        else link.removeAttribute('aria-current');
+      }
+    };
+    picker.addEventListener('click', event => {
+      const link = event.target.closest('a');
+      if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+      event.preventDefault();
+      if (location.hash !== link.hash) history.pushState(null, '', link.hash);
+      select();
+    });
+    window.addEventListener('hashchange', select);
+    window.addEventListener('popstate', select);
+    select();
+  }
   const params = new URLSearchParams(location.search);
   if (location.hash.startsWith('#open/')) {
     try {

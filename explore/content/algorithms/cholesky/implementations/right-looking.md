@@ -14,6 +14,8 @@ arithmetic_models:
   arithmetic: standard
   program: stored-scalar
 - id: finite-range
+  guarantees: >-
+    For a safe exact scalar result $t$, the returned word $z$ satisfies $|\operatorname{dec}(z)-t|\le u|t|+\tau$. A guarded instruction can reject an unsafe target. The zero literal decodes exactly, and all targets of magnitude at most $\Omega$ must be safe.
   title: Guarded finite range with additive underflow
 implementation_declarations:
 - NLAlib.Cholesky.rightLooking
@@ -78,6 +80,7 @@ cost: |-
 operations:
 - name: All charged instructions
   count: $\leq W(N)$
+  unit: instructions
   guarantee: The source-tree polynomial above bounds the complete instruction budget, not just the arithmetic calls.
   operations:
   - name: Scalar arithmetic and copies

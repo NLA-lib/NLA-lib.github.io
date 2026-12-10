@@ -16,8 +16,12 @@ implementation_declarations:
 - NLAlib.Krylov.GolubKahan.Band.linkTable
 arithmetic_models:
 - id: exact
+  guarantees: >-
+    The two product maps return the exact forward and adjoint actions. Basis extension meets the exact extension contract. Each draw copies the next tape word.
   arithmetic: exact
 - id: rounded
+  guarantees: >-
+    The forward and adjoint products have error at most $\delta\|\mathbf v\|_2$ and $\delta^\prime\|\mathbf v\|_2$, respectively. Basis extension meets its rounded contract at the admitted dimensions, with parameters $(\eta_0,\mu,\varepsilon)$. Each draw copies the next tape word.
   title: Rounded extension and products
 library_algorithm: block-golub-kahan
 library_results: false
@@ -72,17 +76,26 @@ assumptions: Supply five live output buffers with distinct indices and sufficien
   by zero basis columns. Product and basis-extension contracts are those of the selected model.
 cost: Counts are for the abstract driver. Extension is one primitive call with model-supplied work and workspace,
   not a unit-cost arithmetic operation. Full work and span additionally charge structural instructions.
+other_work:
+  count: $2q+1$ basis extensions + $n\ell$ tape reads + structural work
+  guarantee: Each extension is priced at its current basis dimensions. The model supplies the structural instruction weights.
 operations:
 - name: Tape draw
+  primitive: tape-draw
   count: $n\ell$
   guarantee: Copies the next scalar word from the tape. A tape alone does not assert a Gaussian law.
 - name: Forward product
+  primitive: matvec
+  oracle: forward matvecs
   count: $q\ell$
   guarantee: Returns one forward product satisfying the selected error contract.
 - name: Adjoint product
+  primitive: adjoint-product
+  oracle: adjoint matvecs
   count: $q\ell$
   guarantee: Returns one transpose product satisfying the selected error contract.
 - name: Basis extension
+  primitive: basis-extension
   count: $2q+1$
   guarantee: Extends against all stored columns, using the exact or rounded extension contract. Its work and workspace
     depend on both row count and current basis width.

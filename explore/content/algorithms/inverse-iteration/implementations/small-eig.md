@@ -10,6 +10,8 @@ sections_collapsed: true
 library_algorithm: small-eig
 arithmetic_models:
 - id: standard
+  guarantees: >-
+    Scalar results satisfy $|\widehat t-t|\le u|t|$ with unit roundoff $u$. Index conversion, comparisons and natural literals through $n+1$ are exact. The disk sampler uses two independent uniform tape entries. Gaussian draws return the exact word on an independent standard-normal stream.
   arithmetic: standard
 search_aliases:
 - SmallEig
@@ -81,6 +83,7 @@ models:
 operations:
 - name: Instrumented program
   count: $\le80557\,N^4(T+1)^2$
+  unit: instructions
   guarantee: |-
     Each instruction, including loop control and random draws, has unit cost. The larger headline bound includes the program frame.
 ::: end-implementation-theorem

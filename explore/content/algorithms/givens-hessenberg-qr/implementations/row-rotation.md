@@ -57,6 +57,7 @@ models:
     operations:
     - name: Adjacent pair update
       count: $n$
+      unit: pair updates
       guarantee: Applies the given complex rotation using real scalar arithmetic.
     storage:
     - name: Real words

@@ -9,6 +9,11 @@ search_aliases:
 - QR algorithm
 - Banks Garza-Vargas Srivastava
 status: ready
+implementation_groups:
+- title: Hessenberg input
+  implementations: [shifted-qr, rounded-shifted-qr]
+- title: General dense input
+  implementations: [dense-schur, dense-eigendecomposition]
 theory:
 - spectral-theory
 - perturbation-theory
@@ -27,7 +32,7 @@ source_guides:
 
 Banks, Garza-Vargas and Srivastava (BGS) choose shifts that drive a subdiagonal entry of a Hessenberg matrix toward zero. A small entry lets the solver split the matrix into two smaller eigenvalue problems.
 
-## Programs
+## Implementations
 
 {{ generated:implementations }}
 

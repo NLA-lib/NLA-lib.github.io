@@ -1,14 +1,14 @@
 /* Shared-site typography plus the Markdown explorer's shell and search. */
-:root { --ink: #1d1d1d; --faint: #6b6b6b; --rule: #d6d6d6; --corner-radius: 5px; --mono: 'DejaVu Sans Mono', Menlo, Consolas, monospace; }
+:root { --ink: #1d1d1d; --faint: #6b6b6b; --rule: #d6d6d6; --corner-radius: 5px; --explorer-card-rule: 5px; --mono: 'DejaVu Sans Mono', Menlo, Consolas, monospace; }
 html { font-size: 17px; }
 body { hyphens: manual; }
 h2 { padding-top: 1em; font-size: 24px; font-style: italic; }
 h3 { font-size: 19px; font-weight: 600; margin: 1.4em 0 .4em; }
 a:hover .katex, a:hover code { color: inherit; }
 code, pre { font-family: var(--mono); font-size: 82%; }
+.explore-pages #contentContainer { max-width: 900px; }
 .explore-pages main { margin-top: 1.5rem; }
 .explore-pages :is(h1, h2, h3, code) { overflow-wrap: anywhere; }
-.explore-pages p { max-width: 78ch; }
 .explore-pages input, .explore-pages select, .explore-pages button { font: inherit; padding: .4rem .6rem; border: 1px solid var(--rule); border-radius: var(--corner-radius); background: white; color: var(--ink); }
 .explore-pages button { cursor: pointer; }
 .explore-pages input { min-width: 0; max-width: 100%; box-sizing: border-box; }
@@ -109,7 +109,7 @@ code, pre { font-family: var(--mono); font-size: 82%; }
 
 .reference-authors,.reference-publisher,.reference-year,.reference-publication{font-style:normal}.reference-title{font-weight:400}cite.reference-title,.reference-journal{font-style:italic}span.reference-title{font-style:normal}.reference-volume{font-weight:600}.reference-identifiers,.reference-bibtex,.reference-actions{font-size:.85rem}.reference-identifiers{overflow-wrap:anywhere}.reference-bibtex{margin-left:.5rem}.reference-actions{display:inline-flex;gap:.7rem;margin-left:.7rem}.reference-actions button,.page-heading>.editor-footer-link{border:0;background:none;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer}.statement-references li{margin-bottom:1.2rem;line-height:1.6}.reference-locator{white-space:normal}
 
-.explore-pages .explorer-card{border-radius:var(--corner-radius);border-left-width:5px}
+.explore-pages .explorer-card{border-radius:var(--corner-radius);border-left-width:var(--explorer-card-rule)}
 
 .explore-pages a:hover{background:transparent;color:inherit;text-decoration:underline}
 .explore-pages .search-line button:hover,.explore-pages .search-line button:focus-visible,.explore-pages .page-tools>summary:hover,.explore-pages .page-tools>summary:focus-visible{background:#e9e9e9}

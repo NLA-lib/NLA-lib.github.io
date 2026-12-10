@@ -6,7 +6,7 @@ from rendering import inline_title, prose_html
 
 BASE = '/explore/algorithms/conjugate-gradient/'
 CG = 'NLAlib/Krylov/CG/'
-MODELS_URL = '/explore/arithmetic-models/'
+MODELS_URL = '/explore/theory/computational-models/'
 
 
 def mathematics(text, vectors='AbxvPQHM'):
@@ -144,7 +144,7 @@ def rounded_results(key, sources, get):
         evidence = [get('Solve.lean', 'runs_solve'), get('Stability.lean', 'Output.stable')]
     else:
         description = r'Scalar operations have unit roundoff $u$, and dot products are summed sequentially. Their error coefficient is $$d_n=(1+u)^n-1.$$'
-        bounds = r'Choose $0\le E\le10^{-2}$ large enough for the scalar, dot-product, vector-update and matvec error budgets. The named standard profile uses the common accuracy conditions documented on the arithmetic-models page.'
+        bounds = r'Choose $0\le E\le10^{-2}$ large enough for the scalar, dot-product, vector-update and matvec error budgets. The named standard profile uses the common accuracy conditions documented on the Operation models page.'
         evidence = [get('Standard.lean', 'runs_solve_of_model')]
     # The rounded solver differs from the listing in its initialization only.
     start = (r' The program certified in this model starts from $x_0=0$: its initialization copies $b$ into $r$ and $p$ '

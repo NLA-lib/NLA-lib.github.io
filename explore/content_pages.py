@@ -41,6 +41,41 @@ MD = MarkdownIt('commonmark', {'html': False}).enable('table')
 NAVIGATION = [('algorithms', 'Algorithms'), ('theory', 'Theory'), ('software', 'Software')]
 
 
+MODEL_FAMILY_NAMES = {
+    'LevelTwoOp': 'Dense matrix–vector operations', 'ProductOp': 'Dense matrix operations', 'FactorOp': 'Factorizations', 'SpectralOp': 'Spectral oracles',
+    'LogOp': 'Logarithm', 'ExpOp': 'Exponential',
+    'BasicOp': 'Basic arithmetic', 'BinaryOp': 'Binary arithmetic', 'ElementaryOp': 'Elementary functions',
+    'ScalarOp': 'Scalar arithmetic', 'Blas1Op': 'Level-one vector operations', 'SampleOp': 'Tape reads',
+    'IndexOp': 'Stored indices', 'CmpTst': 'Comparisons', 'IdxTst': 'Index queries', 'MatrixOp': 'Matrix kernels',
+    'OperatorOp': 'Oracle calls', 'StoredOperatorOp': 'Stored matrix operations', 'StarOp': 'Conjugation',
+}
+
+
+def model_link(key, profiles):
+    return '<a href="/explore/operation-models/' + html.escape(key, quote=True) + '/">' + html.escape(profiles[key]['title']) + '</a>'
+
+
+def explorer_link_card(title, url, summary, note='', *, model_link=False, identifier=None):
+    label = inline_title(mathematics(title))
+    href = html.escape(url, quote=True)
+    if identifier is not None:
+        # Secondary links in the note must remain outside the primary anchor.
+        return ('<article class="explorer-card explorer-link-card" id="' + html.escape(identifier, quote=True) +
+                '"><h3 class="explorer-card-title"><a href="' + href + '">' + label + '</a></h3>' +
+                summary + note + '</article>')
+    return ('<a class="explorer-card explorer-link-card" href="' + href + '" aria-label="' +
+            html.escape(title, quote=True) + '"' + (' data-model-link' if model_link else '') +
+            '><h3 class="explorer-card-title">' + label + '</h3>' + summary + note + '</a>')
+
+
+def model_imports(profile, profiles, *, card_note=False):
+    if 'imports' not in profile:
+        return ''
+    links = ', '.join(model_link(parent, profiles) for parent in profile['imports'])
+    opening = '<p class="explorer-card-note">' if card_note else '<p>'
+    return opening + '<strong>Imports</strong> · ' + (links or 'None') + '</p>'
+
+
 def navigation(active=''):
     return '<nav class="menu" aria-label="Primary">' + ''.join('<a href="/explore/' + key + '/"' + (' aria-current="page"' if key == active else '') + '>' + title + '</a>' for key, title in NAVIGATION) + '</nav>'
 
@@ -74,7 +109,7 @@ class StatementLinks(HTMLParser):
                 raw = raw[:-1] + ' id="' + identifier + '">'
             href = ('?model=' + model if model else '') + '#' + identifier
             context = {'href': href, 'label': attrs.get('aria-label', 'statement'), 'inserted': False,
-                       'viewer': 'theorem-viewer' in attrs.get('class', '').split()}
+                       'viewer': 'theorem-result' in attrs.get('class', '').split()}
         self.output.append(raw)
         if tag not in {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr'}:
             self.stack.append((tag, model, context, 'explorer-disclosure-body' in attrs.get('class', '').split()))
@@ -164,6 +199,10 @@ def load_pages(directory, overrides=None):
             raise ValueError(f'{file}: invalid kind or id')
         if meta['kind'] == 'implementation' and not meta.get('algorithm'):
             raise ValueError(f'{file}: implementation requires algorithm')
+        if 'requires_certificate' in meta and (
+                meta['kind'] != 'implementation' or not isinstance(meta['requires_certificate'], str)
+                or not re.fullmatch(r"NLAlib(?:\.[\w']+)+", meta['requires_certificate'])):
+            raise ValueError(f'{file}: requires_certificate needs a qualified implementation theorem')
         if meta.get('status', 'outline') not in {'ready', 'outline', 'placeholder'}:
             raise ValueError(f'{file}: invalid status')
         if not isinstance(meta.get('sections_collapsed', False), bool):
@@ -197,6 +236,16 @@ def load_pages(directory, overrides=None):
                         isinstance(model['requires_program'], str) and
                         re.fullmatch(r"NLAlib(?:\.[\w']+)+", model['requires_program'])):
                     raise ValueError(f'{file}: requires_program needs a qualified library declaration')
+                if 'custom_model' in model and model['custom_model'] is not True:
+                    raise ValueError(f'{file}: custom_model must be true when specified')
+                if 'library_model' in model:
+                    library_model = model['library_model']
+                    if (model.get('custom_model') or not isinstance(library_model, dict)
+                            or set(library_model) not in ({'declaration', 'program', 'check'},
+                                                          {'declaration', 'program', 'run'})
+                            or any(not isinstance(name, str) or not re.fullmatch(r"NLAlib(?:\.[\w']+)+", name)
+                                   for name in library_model.values())):
+                        raise ValueError(f'{file}: library_model needs a declaration, program and check')
                 ids.add(model['id'])
             # Retired ids keep selecting the model that replaced them.
             aliases = [alias for model in models for alias in model.get('aliases', [])]
@@ -249,6 +298,21 @@ def load_pages(directory, overrides=None):
                 if task.meta['id'] not in algorithm.meta['tasks']:
                     algorithm.meta['tasks'].append(task.meta['id'])
     for page in pages.values():
+        if 'implementation_groups' in page.meta:
+            groups = page.meta['implementation_groups']
+            if page.kind != 'algorithm' or not isinstance(groups, list):
+                raise ValueError(f'{page.source}: implementation_groups must be a list on an algorithm')
+            seen = set()
+            for group in groups:
+                if (not isinstance(group, dict) or not isinstance(group.get('title'), str) or
+                        not group['title'].strip() or not isinstance(group.get('implementations'), list)
+                        or not group['implementations']):
+                    raise ValueError(f'{page.source}: each implementation group needs a title and implementation IDs')
+                for identifier in group['implementations']:
+                    key = f'implementation:{page.meta["id"]}/{identifier}'
+                    if key not in pages or key in seen:
+                        raise ValueError(f'{page.source}: invalid grouped implementation {identifier}')
+                    seen.add(key)
         for relation, kind in RELATIONS.items():
             values = page.meta.get(relation, [])
             if not isinstance(values, list):
@@ -297,6 +361,20 @@ class Explorer:
         for kind in ['algorithms', 'tasks', 'results', 'declarations', 'modules', 'guides']:
             records = [json.loads(p.read_text())['record'] for p in (self.api / kind).glob('*.json')]
             self.records[kind] = {record['id']: record for record in records}
+        registry = self.api / 'operation-models.json'
+        if registry.is_file():
+            profiles = json.loads(registry.read_text())['profiles']
+            primary_sources = [profile['sources'][0] for profile in profiles.values()]
+            for key, profile in profiles.items():
+                for name in profile['sources']:
+                    if name in self.records['declarations']:
+                        record = self.records['declarations'][name]
+                        record['registered_operation_model'] = True
+                        if name == profile['sources'][0] and primary_sources.count(name) == 1:
+                            record['operation_model_profile'] = (key, profile.get('summary', ''))
+        self.pages = {key: page for key, page in self.pages.items()
+                      if 'requires_certificate' not in page.meta or
+                      self.records['declarations'].get(page.meta['requires_certificate'], {}).get('kind') == 'theorem'}
         self.shared_statements = load_statements(content)
         self.shared_uids = {item.uid: item for item in self.shared_statements.values()}
         self.shared_blocks = {item.block: item for item in self.shared_statements.values()}
@@ -353,12 +431,10 @@ class Explorer:
         pages = list(pages)
         for page in pages if preserve_order else sorted(pages, key=lambda p: (p.meta.get('order', 100), p.meta['title'])):
             summary = re.sub(r'<a\b[^>]*>(.*?)</a>', r'\1', markdown((summaries or {}).get(page.meta['id'], page.meta.get('summary', ''))), flags=re.S)
-            items.append('<a class="explorer-card explorer-link-card" href="' + page.url + '" aria-label="' +
-                html.escape(page.meta['title'], quote=True) + '"' +
-                (' data-model-link' if page.kind in {'family', 'algorithm', 'implementation'} else '') +
-                '><h3 class="explorer-card-title">' + inline_title(mathematics(page.meta['title'])) + '</h3>' +
-                summary + (self.model_names(page, '<p class="explorer-card-note">Models: ', '</p>')
-                           if page.kind == 'implementation' else '') + '</a>')
+            note = (self.model_names(page, '<p class="explorer-card-note">Models: ', '</p>')
+                    if page.kind == 'implementation' else '')
+            items.append(explorer_link_card(page.meta['title'], page.url, summary, note,
+                                            model_link=page.kind in {'family', 'algorithm', 'implementation'}))
         return ''.join(items) or '<p>No entries have been added yet.</p>'
 
     def model_names(self, page, before='', after=''):
@@ -366,6 +442,37 @@ class Explorer:
         names = [html.escape(model['title']) for model in page.meta.get('arithmetic_models', [])
                  if theorem_viewer.model_available(model, self.records['declarations'])]
         return before + '; '.join(names) + after if names else ''
+
+    def implementation_groups(self, algorithm):
+        siblings = {p.meta['id']: p for p in self.pages.values() if p.kind == 'implementation'
+                    and p.meta['algorithm'] == algorithm.meta['id']}
+        groups = [(group['title'], [siblings.pop(i) for i in group['implementations'] if i in siblings])
+                  for group in algorithm.meta.get('implementation_groups', [])]
+        groups = [(title, members) for title, members in groups if members]
+        if siblings:
+            groups.append(('Other implementations' if groups else '',
+                           sorted(siblings.values(), key=lambda p: (p.meta.get('order', 100), p.meta['title']))))
+        return groups
+
+    def related_implementations(self, page):
+        if page.kind != 'implementation':
+            return ''
+        algorithm = self.pages['algorithm:' + page.meta['algorithm']]
+        groups = self.implementation_groups(algorithm)
+        groups.sort(key=lambda group: page not in group[1])
+        links = []
+        for peer in (p for _, members in groups for p in members):
+            if peer is page or self.status(peer) == 'placeholder':
+                continue
+            models = peer.meta.get('arithmetic_models', [])
+            available = [m['id'] for m in models if theorem_viewer.model_available(m, self.records['declarations'])]
+            if models and not available:
+                continue
+            links.append('<li><a href="' + peer.url + '" data-peer-models="' + ' '.join(available) + '">' +
+                         inline_title(mathematics(peer.meta['title'])) + '</a></li>')
+        return ('<nav class="related-implementations" aria-labelledby="related-implementations">'
+                '<h2 id="related-implementations">Related implementations</h2><ul>' +
+                ''.join(links) + '</ul></nav>') if links else ''
 
     def status(self, page):
         if page.meta.get('renderer') == 'cg' and page.meta.get('source_variant') not in self.cg:
@@ -753,40 +860,117 @@ class Explorer:
             return '<p>This library snapshot predates the preferred-model registry.</p>'
         catalog = json.loads(registry.read_text())
 
-        def source(name):
-            record = self.records['declarations'][name]
-            return ('<a href="' + html.escape(record['url'], quote=True) + '"><code>' +
-                    html.escape(name.removeprefix('NLAlib.').removeprefix('Ops.')) + '</code></a>')
+        profiles = catalog['profiles']
+        interfaces = catalog.get('interfaces', {})
+        by_profile = {variant: key for key, interface in interfaces.items() for variant in interface['guarantees']}
+        shown = set()
+        sections = []
+        for group in catalog.get('profile_groups', [{'profiles': list(profiles)}]):
+            if group.get('title'):
+                sections.append('<h1 class="model-section-title">' + html.escape(group['title']) + '</h1>')
+            for key in group['profiles']:
+                if key in by_profile:
+                    family = by_profile[key]
+                    if family in shown:
+                        continue
+                    shown.add(family)
+                    interface = interfaces[family]
+                    labels = ', '.join(html.escape(label) for label in interface['guarantees'].values())
+                    sections.append(explorer_link_card(
+                        interface['title'], BASE + 'operation-models/' + family + '/',
+                        markdown(interface['summary']), '<p class="explorer-card-note">Guarantees · ' +
+                        labels + '</p>', identifier='profile-' + family))
+                    continue
+                profile = profiles[key]
+                sections.append(explorer_link_card(
+                    profile['title'], BASE + 'operation-models/' + key + '/',
+                    markdown(profile.get('summary', profile['meaning'])),
+                    model_imports(profile, profiles, card_note=True), identifier='profile-' + key))
+        return ''.join(sections)
 
-        def groups(names):
-            return '<ul>' + ''.join('<li>' + source(name) + ' · ' +
-                ', '.join('<code>' + html.escape(member) + '</code>' for member in catalog['members'][name]) +
-                '</li>' for name in names) + '</ul>'
+    def write_operation_model_pages(self):
+        registry = self.api / 'operation-models.json'
+        if not registry.is_file():
+            return
+        catalog = json.loads(registry.read_text())
+        profiles = catalog['profiles']
+        interfaces = catalog.get('interfaces', {})
+        by_profile = {variant: key for key, interface in interfaces.items() for variant in interface['guarantees']}
+        panels = {}
+        breadcrumb = '<p class="eyebrow"><a href="/explore/operation-models/">Operation models</a></p>'
+        for key, profile in profiles.items():
+            esc = html.escape
+            body = [markdown(profile.get('summary', profile['meaning'])), model_imports(profile, profiles),
+                    '<h1 class="model-section-title">Accuracy and rounding</h1>']
+            body.append(markdown(profile.get('accuracy_parameters') or profile['meaning']))
+            owned = {}
+            for parent in profile.get('imports', []):
+                for family in profiles[parent]['operations'] + profiles[parent]['queries']:
+                    owned[family] = parent
+            families = profile['operations'] + profile['queries']
+            for inherited in (False, True):
+                selected = [name for name in families if (name in owned) == inherited]
+                if not selected:
+                    continue
+                heading = 'Inherited operations' if inherited else 'New operations' if owned else 'Operations'
+                body.append('<h1 class="model-section-title">' + heading + '</h1>')
+                for family in selected:
+                    short = family.split('.')[-1]
+                    title = MODEL_FAMILY_NAMES.get(short, short)
+                    body.append('<h2 class="model-family-title">' + esc(title) + '</h2>')
+                    if inherited:
+                        body.append('<p>From ' + model_link(owned[family], profiles) + '</p>')
+                    contracts = catalog.get('operation_contracts', {}).get(profile.get('contracts', {}).get(family), {})
+                    prices = catalog.get('call_prices', {}).get(profile.get('prices', {}).get(family), {})
+                    if not contracts:
+                        body.append('<p>See the <a href="' + esc(self.records['declarations'][family]['url']) +
+                                    '">Lean operation family</a> for this snapshot.</p>')
+                        continue
+                    for member in catalog['members'][family]:
+                        row = contracts[member]
+                        price = prices.get(member, prices.get('default'))
+                        body.append('<section class="explorer-card model-operation"><h3 class="explorer-card-title">' + esc(row['name']) +
+                                    '</h3><p class="model-call-price">Work per call · ' +
+                                    inline_title(price) + '</p>' + markdown(row['guarantee']) + '</section>')
+            if profile.get('accounting'):
+                body.append('<h1 class="model-section-title">Work accounting</h1>' + markdown(profile['accounting']))
+            body.append('<h1 class="model-section-title">Library definitions</h1>' + self.reference_list('declarations', profile['sources']))
+            content = ''.join(body)
+            if key in by_profile:
+                family = by_profile[key]
+                panels[key] = content
+                url = BASE + 'operation-models/' + family + '/#' + key
+                self.write('operation-models/' + key, profile['title'],
+                           '<p><a href="' + esc(url) + '">Open the selected guarantee</a></p>'
+                           '<script>location.replace(' + json.dumps(url) + ')</script>', 'theory', breadcrumb)
+            else:
+                self.write('operation-models/' + key, profile['title'], content, 'theory', breadcrumb)
+        for key, interface in interfaces.items():
+            choices = interface['guarantees']
+            links = ''.join('<a href="#' + esc(option) + '">' + esc(label) + '</a>'
+                            for option, label in choices.items())
+            control = '<nav class="model-guarantee-picker" aria-label="Guarantee"><strong>Guarantee</strong>' + links + '</nav>'
+            contents = ''.join('<section data-guarantee-panel id="' + esc(option) + '"><h2 class="model-family-title">' +
+                               esc(label) + '</h2>' + panels[option] + '</section>' for option, label in choices.items())
+            self.write('operation-models/' + key, interface['title'],
+                       markdown(interface['summary']) + control + contents, 'theory', breadcrumb)
 
-        profiles = []
-        for key, profile in catalog['profiles'].items():
-            profiles.append('<dt id="profile-' + html.escape(key, quote=True) + '">' +
-                            html.escape(profile['title']) + '</dt><dd>' + html.escape(profile['meaning']) +
-                            ' ' + ' · '.join(map(source, profile['sources'])) +
-                            disclosure('<h4>Operations</h4>' + groups(profile['operations']) +
-                                       '<h4>Queries</h4>' + groups(profile['queries']),
-                                       'Allowed operations and queries') + '</dd>')
-        dense = catalog['dense']
-        kernels = []
-        for key, kernel in dense['kernels'].items():
-            kernels.append('<tr><th scope="row">' + html.escape(kernel['title']) + '<br><code>MatrixOp.' +
-                           html.escape(key) + '</code></th><td>' + html.escape(kernel['interface']) +
-                           ' ' + source(kernel['functional']) + '</td><td>' +
-                           html.escape(kernel['accuracy_meaning']) + ' ' + source(kernel['accuracy']) + '</td></tr>')
-        return ('<dl>' + ''.join(profiles) + '</dl><h3>Preferred dense kernels and assumptions</h3>'
-                '<p>The functional contract identifies the supplied routine. A theorem that needs a numerical '
-                'error law states that hypothesis separately. The library checks this list against ' +
-                source(dense['signature']) + '.</p><div class="theorem-table"><table><thead><tr>'
-                '<th scope="col">Kernel</th><th scope="col">Functional contract</th>'
-                '<th scope="col">Optional numerical assumption</th></tr></thead><tbody>' +
-                ''.join(kernels) + '</tbody></table></div><p>Work and scratch are priced at each call’s actual '
-                'dimensions. A theorem using a cubic price states that bound explicitly. ' +
-                source(dense['resources']) + ' · ' + source(dense['cost_example']) + '</p>')
+        moved = {
+            'pairwise-matvec-oracle': ('pairwise-blas', 'level-one-blas/#pairwise-blas'),
+        }
+        for old, (profile, destination) in moved.items():
+            if profile in profiles:
+                url = BASE + 'operation-models/' + destination
+                self.write('operation-models/' + old, 'Operation model moved',
+                           '<p><a href="' + url + '">Open the operation model</a></p>'
+                           '<script>location.replace(' + json.dumps(url) + ')</script>', 'theory', breadcrumb)
+
+        for retired in ('four-operation', 'binary-word-arithmetic', 'binary-floating-point',
+                        'sampled-binary', 'elementary-functions'):
+            if retired not in profiles:
+                self.write('operation-models/' + retired, 'Operation model retired',
+                           '<p><a href="/explore/operation-models/">Browse current operation models</a></p>'
+                           '<script>location.replace("/explore/operation-models/")</script>', 'theory', breadcrumb)
 
     def generated(self, slot, page, viewer_sources=()):
         if slot == 'operation-models':
@@ -816,13 +1000,12 @@ class Explorer:
             models = page.meta.get('arithmetic_models')
             if not models:
                 raise ValueError(f'{page.source}: arithmetic-model-selector requires arithmetic_models')
-            notes = '<a href="' + BASE + 'arithmetic-models/">Definitions of the arithmetic models</a>'
-            siblings = [p for p in self.pages.values() if p.kind == 'implementation' and p is not page
-                        and p.meta['algorithm'] == page.meta['algorithm'] and self.status(p) != 'placeholder']
-            if siblings:
-                notes += ' · Other programs of this algorithm: ' + ', '.join(
-                    self.link(p) + self.model_names(p, ' (', ')') for p in
-                    sorted(siblings, key=lambda p: (p.meta.get('order', 100), p.meta['title'])))
+            viewer = theorem_viewer.BLOCK.search(page.body)
+            if viewer:
+                definition = theorem_viewer.theorem_data(viewer['body'], self.records['declarations'])
+                target = html.escape(definition['id'], quote=True) + '-operation-model'
+                return '<p><a href="#' + target + '">Operation model and contracts</a></p>'
+            notes = '<a href="' + BASE + 'operation-models/">Operation models</a>'
             return arithmetic_model_picker(models, notes)
         if slot == 'task-groups':
             if page.kind != 'task':
@@ -864,8 +1047,9 @@ class Explorer:
                               [p for p in self.pages.values() if p.kind == 'family' and
                                (page.kind != 'task' or page.meta['id'] in p.meta.get('tasks', []))])
         if slot == 'implementations':
-            matches = [p for p in self.pages.values() if p.kind == 'implementation' and p.meta['algorithm'] == page.meta['id']]
-            return self.cards(matches) if matches else ''
+            return ''.join(('<h3 class="implementation-group-title">' + html.escape(title) + '</h3>'
+                            if title else '') + self.cards(members, preserve_order=True)
+                           for title, members in self.implementation_groups(page))
         if slot == 'mathematical-method':
             return self.cards([self.pages['algorithm:' + page.meta['algorithm']]])
         if slot == 'theory':
@@ -902,6 +1086,8 @@ class Explorer:
                 components = expanded
             matches = [p for p in self.pages.values() if p.kind == 'algorithm'
                        and p.meta['id'] in components - {page.meta['id']}]
+            matches.extend(p for p in self.pages.values() if p.kind == 'implementation'
+                           and components.intersection(p.meta.get('uses', [])))
             return self.cards(matches) if matches else ''
         if slot == 'components':
             matches = self.associated(page, 'uses')
@@ -980,8 +1166,8 @@ class Explorer:
         def viewer_block(match):
             if page.kind != 'implementation':
                 raise ValueError(f'{page.source}: implementation theorem requires an implementation page')
-            rendered, identifier, sources = theorem_viewer.render(match[1], page, markdown, self.viewer_evidence,
-                                                                  self.records['declarations'])
+            rendered, identifier, sources = theorem_viewer.render(match['body'], page, markdown, self.viewer_evidence,
+                                                                  self.records['declarations'], optional_result=match['kind'] == 'implementation')
             if identifier in viewers:
                 raise ValueError(f'{page.source}: duplicate implementation theorem id {identifier}')
             viewers.add(identifier)
@@ -1011,7 +1197,7 @@ class Explorer:
             raise ValueError(f'{page.source}: every arithmetic model needs a model block')
         if (selectors or seen or models and not viewers) and selectors != 1:
             raise ValueError(f'{page.source}: arithmetic models need exactly one selector')
-        if re.search(r'^::: (?:model|end-model|implementation-theorem|end-implementation-theorem)\b', text, re.M):
+        if re.search(r'^::: (?:model|end-model|implementation(?:-theorem)?|end-implementation(?:-theorem)?)\b', text, re.M):
             raise ValueError(f'{page.source}: malformed arithmetic model block')
         if re.search(r'\{\{\s*generated:|^::: (theorem|definition)', text, re.M):
             raise ValueError(f'{page.source}: malformed generated marker or statement block')
@@ -1031,7 +1217,7 @@ class Explorer:
                     '</summary><div class="explorer-section-body">' + section_body + '</div></details>'
         else:
             rendered = markdown(text)
-        return re.sub(r'<p>EXPLORERGENERATEDBLOCK(\d+)END</p>', lambda m: slots[int(m[1])], rendered)
+        return re.sub(r'<p>EXPLORERGENERATEDBLOCK(\d+)END</p>', lambda m: slots[int(m[1])], rendered) + self.related_implementations(page)
 
     def write(self, path, title, body, active='', breadcrumb=''):
         body = statement_links(body)
@@ -1257,9 +1443,10 @@ class Explorer:
                                    lambda m: m[1] + '?v=' + digest + '"', self.template)
         self.search_and_registry()
         self.render_library()
+        self.write_operation_model_pages()
         for page in self.pages.values():
             active = ('software' if page.key == 'index:software' else
-                      'theory' if page.kind == 'theory' or page.key in {'index:theory', 'index:arithmetic-models'} else
+                      'theory' if page.kind == 'theory' or page.key in {'index:theory', 'index:operation-models'} else
                       'library' if page.key == 'index:library' else '' if page.kind == 'home' or page.key in {'index:search', 'index:api-reference'} else 'algorithms')
             body = rendered[page.key]
             if page.kind == 'implementation':
@@ -1270,7 +1457,21 @@ class Explorer:
                 body = '<p class="content-status">Placeholder · page structure only</p>' + body
             self.write(page.path, page.meta['title'], body, active)
         # Keep existing bookmarks, including their arithmetic-model query strings.
-        redirects = {'families/cg-type-methods': BASE + 'families/galerkin-methods/'}
+        redirects = {'families/cg-type-methods': BASE + 'families/galerkin-methods/',
+                     'arithmetic-models': BASE + 'operation-models/'}
+        shah_path = 'algorithms/hermitian-spectral-bisection/implementations/'
+        for retired in ('shah-eigh-binary-scaling', 'shah-eigh-exact-setup'):
+            redirects[shah_path + retired] = BASE + shah_path + 'shah-eigh-automatic-scaling/'
+        for old, new, old_impl, new_impl in (
+            ('newton-schulz-sign', 'matrix-sign-newton-schulz', 'capped', 'capped'),
+            ('spectral-bisection', 'hermitian-spectral-bisection', 'shah', 'shah-eigh'),
+            ('shah-hermitian-diagonalization', 'hermitian-spectral-bisection', 'eigh', 'shah-eigh'),
+            ('spectral-subdivision', 'complex-schur-spectral-subdivision', 'colbrook', 'colbrook-schur'),
+            ('colbrook-schur-decomposition', 'complex-schur-spectral-subdivision', 'schur', 'colbrook-schur'),
+        ):
+            redirects['algorithms/' + old] = BASE + 'algorithms/' + new + '/'
+            for section in ('implementations', 'variants'):
+                redirects[f'algorithms/{old}/{section}/{old_impl}'] = BASE + f'algorithms/{new}/implementations/{new_impl}/'
         for page in self.pages.values():
             if page.kind == 'implementation':
                 redirects['algorithms/' + page.meta['algorithm'] + '/variants/' + page.meta['id']] = page.url
@@ -1284,7 +1485,7 @@ class Explorer:
         for old, new in redirects.items():
             if new not in {page.url for page in self.pages.values()}:
                 continue
-            self.write(old, 'Page moved', '<p><a href="' + new + '">Continue to the implementation</a>.</p>' +
+            self.write(old, 'Page moved', '<p><a href="' + new + '">Continue to the current page</a>.</p>' +
                        '<script>location.replace(' + json.dumps(new) + '+location.search+location.hash)</script>' +
                        '<noscript><meta http-equiv="refresh" content="0;url=' + new + '"></noscript>')
         self.render_statement_pages()

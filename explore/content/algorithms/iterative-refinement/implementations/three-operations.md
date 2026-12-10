@@ -56,13 +56,19 @@ cost: |
   Each call and structural instruction has unit weight. The work and sequential span are at most $25k+15$; the scalar work inside the two oracles is outside this bound.
 operations:
 - name: Residual
+  contract: true
   count: $k$
+  unit: residual calls
   guarantee: '$\|\mathbf b-\mathbf A\mathbf x-\mathbf r\|\le\zeta\|\mathbf b-\mathbf A\mathbf x\|+\eta(\|\mathbf b\|+\|\mathbf A\|_2\|\mathbf x\|)$.'
 - name: Correction solve
+  contract: true
   count: $k$
+  unit: solve calls
   guarantee: '$\|\mathbf A^{-1}\mathbf r-\mathbf d\|\le\theta\|\mathbf A^{-1}\mathbf r\|$.'
 - name: Update
+  contract: true
   count: $k$
+  unit: update calls
   guarantee: '$\|\mathbf x+\mathbf d-\mathbf x^\prime\|\le\varepsilon\|\mathbf x+\mathbf d\|$.'
 storage:
 - name: Abstract cell

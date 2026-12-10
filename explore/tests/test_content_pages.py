@@ -51,6 +51,28 @@ class MarkdownExplorerTests(unittest.TestCase):
     def page(self, path, body='Some authored prose.', **meta):
         (self.content / path).write_text('---\n' + yaml.safe_dump(meta) + '---\n' + body)
 
+    def test_related_implementations_follow_the_page_and_use_the_algorithm_groups(self):
+        self.page('ordinary.md', kind='implementation', id='ordinary', algorithm='lanczos', title='Ordinary', status='ready')
+        group = {'title': 'Radius selection', 'implementations': ['ordinary', 'automatic']}
+        self.page('lanczos.md', '{{ generated:implementations }}', kind='algorithm', id='lanczos',
+                  title='Lanczos', implementation_groups=[group])
+        self.page('automatic.md', kind='implementation', id='automatic', algorithm='lanczos', title='Automatic')
+        explorer = Explorer(self.site, self.content)
+        algorithm = explorer.pages['algorithm:lanczos']
+        self.assertIn('<h3 class="implementation-group-title">Radius selection</h3>', explorer.render_body(algorithm))
+        for identifier in group['implementations']:
+            page = explorer.pages['implementation:lanczos/' + identifier]
+            nav = explorer.related_implementations(page)
+            self.assertIn('Related implementations', nav)
+            self.assertNotIn('href="' + page.url + '"', nav)
+            self.assertTrue(explorer.render_body(page).endswith(nav))
+            sibling, = set(group['implementations']) - {identifier}
+            self.assertIn('/implementations/' + sibling + '/', nav)
+        group['implementations'].append('missing')
+        self.page('lanczos.md', kind='algorithm', id='lanczos', title='Lanczos', implementation_groups=[group])
+        with self.assertRaisesRegex(ValueError, 'invalid grouped implementation missing'):
+            Explorer(self.site, self.content)
+
     def test_overlapping_tasks_share_one_algorithm_and_compositions_link_back(self):
         explorer = Explorer(self.site, self.content)
         explorer.build()
@@ -63,6 +85,26 @@ class MarkdownExplorerTests(unittest.TestCase):
         self.assertIn('/algorithms/lanczos-fa/', page)
         self.assertIn('Placeholder', (self.site / 'algorithms/lanczos/implementations/ordinary/index.html').read_text())
         self.assertIn(canonical, (self.site / 'theory/spectral/index.html').read_text())
+
+    def test_implementation_listing_waits_for_required_certificate(self):
+        self.page('lanczos.md', '{{ generated:implementations }}', kind='algorithm', id='lanczos',
+                  title='Lanczos', implementation_groups=[
+                      {'title': 'Radius selection', 'implementations': ['ordinary', 'automatic']}])
+        name = 'NLAlib.Lanczos.automatic_success'
+        self.page('automatic.md', kind='implementation', id='automatic', algorithm='lanczos',
+                  title='Automatic', requires_certificate=name)
+        key = 'implementation:lanczos/automatic'
+        explorer = Explorer(self.site, self.content)
+        self.assertNotIn(key, explorer.pages)
+        self.assertNotIn('/implementations/automatic/',
+                         explorer.render_body(explorer.pages['algorithm:lanczos']))
+
+        record = {'record': {'id': name, 'kind': 'theorem', 'module': 'NLAlib.Lanczos'}}
+        (self.api / 'declarations' / (name + '.json')).write_text(json.dumps(record))
+        explorer = Explorer(self.site, self.content)
+        self.assertIn(key, explorer.pages)
+        self.assertIn('/implementations/automatic/',
+                      explorer.render_body(explorer.pages['algorithm:lanczos']))
 
     def test_authored_statement_uses_exact_library_evidence_and_rebuild_is_idempotent(self):
         body = '::: theorem result:bound name="Readable bound"\nThe editable bound is $n\\le n$.\n:::'
@@ -261,8 +303,7 @@ Rounded-model explanation.
         self.assertNotIn('<select id="computation-model"', single)
         # A program page names its algorithm above its own title.
         self.assertIn('<p class="eyebrow">Implementation of <a href="/explore/algorithms/lanczos/" data-model-link>Lanczos</a></p>', single)
-        self.assertIn('Other programs of this algorithm: <a href="/explore/algorithms/lanczos/implementations/stored/" data-model-link>'
-                      'Stored Lanczos</a> (Exact arithmetic · BLAS + matvec; Standard rounding · stored scalar)', single)
+        self.assertIn('data-peer-models="exact stored-scalar">Stored Lanczos</a>', single)
         several = (self.site / 'algorithms/lanczos/implementations/stored/index.html').read_text()
         # Retired ids travel with the option; the page script maps them to the model.
         self.assertIn('<option value="exact">Exact arithmetic · BLAS + matvec</option>'
@@ -340,39 +381,46 @@ models:
         explorer = Explorer(self.site, self.content)
         page = explorer.pages['implementation:lanczos/ordinary']
         body = statement_links(explorer.render_body(page))
-        self.assertIn('<article class="explorer-card cg-result theorem-viewer" id="recurrence"', body)
-        self.assertIn('<h3 id="recurrence-title">Main theorem</h3>'
-                      '<p class="theorem-subtitle explorer-statement-label" id="recurrence-subtitle">The recurrence</p>', body)
-        self.assertIn('<h3 id="residual-title">Theorem</h3>'
-                      '<p class="theorem-subtitle explorer-statement-label" id="residual-subtitle">The recurrence</p>', body)
+        self.assertIn('<article class="explorer-card cg-result theorem-result" id="recurrence"', body)
+        self.assertIn('<p class="result-kind" id="recurrence-title">Main theorem</p>'
+                      '<h3 class="result-title" id="recurrence-subtitle">The recurrence</h3>', body)
+        self.assertIn('<p class="result-kind" id="residual-title">Theorem</p>'
+                      '<h3 class="result-title" id="residual-subtitle">The recurrence</h3>', body)
         self.assertIn('id="model-recurrence" data-theorem-picker', body)
         self.assertIn('id="model-residual" data-theorem-picker', body)
-        self.assertIn('</p></header><div class="theorem-model-control"><fieldset hidden id="model-recurrence"', body)
+        self.assertIn('<div class="theorem-model-control"><fieldset hidden id="model-recurrence"', body)
         self.assertIn('<input class="visually-hidden" type="radio" name="model-recurrence" value="exact" checked><span>Exact arithmetic</span>', body)
         self.assertIn('<input class="visually-hidden" type="radio" name="model-recurrence" value="standard"><span>Standard rounding</span>', body)
-        self.assertIn('<details class="theorem-field theorem-algorithm" id="recurrence-algorithm">', body)
-        algorithm = body[body.index('id="recurrence-algorithm"'):body.index('id="recurrence-accuracy"')]
-        self.assertRegex(algorithm, r'(?s)<h4>Algorithm</h4>.*<h5>Input</h5>.*<h5>Output</h5>.*<h5>Pseudocode</h5>')
-        guarantee = body[body.index('id="recurrence-accuracy"'):body.index('id="recurrence-cost"')]
-        self.assertIn('id="recurrence-accuracy" open><summary><h4>Guarantee</h4>', guarantee)
+        self.assertIn('<details class="theorem-field theorem-algorithm" id="recurrence-algorithm" open>', body)
+        algorithm = body[body.index('id="recurrence-algorithm"'):body.index('<details class="theorem-field theorem-cost"')]
+        self.assertRegex(algorithm, r'(?s)<h2>Algorithm</h2>.*class="theorem-interface".*>Input</h3>.*>Output</h3>.*>Pseudocode</h3>')
+        self.assertNotIn('<details class="theorem-field ', algorithm)
+        positions = [body.index(' id="' + anchor + '"') for anchor in (
+            'recurrence-algorithm', 'recurrence-cost', 'recurrence-results', 'recurrence', 'recurrence-accuracy')]
+        self.assertEqual(positions, sorted(positions))
+        article = body[body.index('<article'):body.index('</article>')]
+        self.assertNotIn('theorem-algorithm', article)
+        self.assertNotIn('theorem-cost', article)
+        guarantee = body[body.index('id="recurrence-accuracy"'):body.index('id="recurrence-sources"')]
+        self.assertIn('id="recurrence-accuracy">', guarantee)
         self.assertRegex(guarantee, r'(?s)id="recurrence-assumptions"><p>Separated buffers\.</p>.*Exact result\.')
-        self.assertNotIn('<h4>Assumptions</h4>', body)
+        self.assertNotIn('<h3>Assumptions</h3>', body)
         self.assertIn('<summary>Lean implementation</summary>', body)
-        self.assertIn('<table aria-label="Input"><thead><tr><th scope="col">Name</th><th scope="col">Description</th>', body)
+        self.assertIn('<table aria-label="Input"><thead class="visually-hidden"><tr><th scope="col">Name</th><th scope="col">Description</th>', body)
         self.assertIn('<table aria-label="Output">', body)
         self.assertIn('<td><details><summary><span>Starting vector</span></summary>', body)
         self.assertIn('data-theorem-model="exact"><p class="theorem-model-name">Exact arithmetic', body)
-        self.assertIn('id="recurrence-cost" open><summary><h4>Costs</h4>', body)
-        self.assertIn('id="recurrence-operation-counts" open><summary><h5>Operation counts</h5>', body)
+        self.assertIn('id="recurrence-cost" open><summary><h2>Costs</h2>', body)
+        self.assertIn('id="recurrence-operation-counts" open><summary><h3>Operations</h3>', body)
         self.assertIn('<table aria-label="Operation costs"><thead><tr><th scope="col">Operation</th><th scope="col">Count</th>', body)
         self.assertIn('<details class="theorem-cost-disclosure"><summary><em class="theorem-cost-name">Arithmetic</em>', body)
         self.assertIn('style="--cost-depth:1"><summary><span class="theorem-cost-name">Addition</span>', body)
-        self.assertIn('id="recurrence-memory" open><summary><h5>Memory</h5>', body)
+        self.assertIn('id="recurrence-memory" open><summary><h3>Memory</h3>', body)
         self.assertIn('<th scope="col">Storage format</th><th scope="col">Storage bound</th>', body)
-        self.assertIn('<details class="theorem-cost-disclosure"><summary><em class="theorem-cost-name">Binary32</em>', body)
-        self.assertIn('<details class="theorem-cost-disclosure"><summary><em class="theorem-cost-name">Binary64</em>', body)
-        self.assertIn('style="--cost-depth:1">Scratch</div>', body)
-        self.assertIn(r'<tfoot><tr><th scope="row">Peak memory</th><td><span class="math">\leq 4n+8</span> bytes', body)
+        self.assertIn('<details class="theorem-cost-disclosure" style="--cost-depth:1"><summary><em class="theorem-cost-name">Binary32</em>', body)
+        self.assertIn('<details class="theorem-cost-disclosure" style="--cost-depth:1"><summary><em class="theorem-cost-name">Binary64</em>', body)
+        self.assertIn('style="--cost-depth:2">Scratch</div>', body)
+        self.assertIn(r'<em class="theorem-cost-name">Peak memory</em><span class="theorem-cost-amount"><span class="math">\leq 4n+8</span> bytes', body)
         self.assertIn('href="#recurrence"', body)
         self.assertNotIn('data-cg-model', body)
         self.assertNotIn('explorer-result-reference', body)
@@ -385,6 +433,35 @@ models:
             page.body = invalid
             with self.subTest(error=error), self.assertRaisesRegex(ValueError, error):
                 explorer.render_body(page)
+
+    def test_program_can_publish_its_interface_and_costs_without_a_result(self):
+        program = {
+            'id': 'exposed-cap',
+            'input': [{'name': '$k$', 'type': 'Supplied iteration cap'}],
+            'computed_parameters': [{'name': '$j$', 'type': 'Index computed internally'}],
+            'output': [{'name': '$x$', 'type': 'Final iterate'}],
+            'algorithm': 'Run the loop up to the supplied cap.',
+            'algorithm_sources': ['decl:N.bound'],
+            'models': {'exact': {'cost': 'At most $k$ calls.'}, 'standard': {'cost': 'At most $2k$ instructions.'}},
+            'cost_sources': ['decl:N.bound'],
+        }
+        self.page('ordinary.md', '::: implementation\n' + yaml.safe_dump(program) + '::: end-implementation\n',
+                  kind='implementation', id='ordinary', algorithm='lanczos', title='Ordinary Lanczos',
+                  arithmetic_models=[{'id': 'exact', 'arithmetic': 'exact'}, {'id': 'standard', 'arithmetic': 'standard'}])
+        explorer = Explorer(self.site, self.content)
+        page = explorer.pages['implementation:lanczos/ordinary']
+        body = explorer.render_body(page)
+        self.assertIn('<section class="theorem-input" id="exposed-cap-input"', body)
+        self.assertIn('Computed internally', body)
+        self.assertIn('Cost evidence', body)
+        self.assertIn('data-theorem-picker', body)
+        self.assertIn('data-theorem-model="standard"', body)
+        self.assertNotIn('implementation-results', body)
+        self.assertNotIn('theorem-result', body)
+        page.body = page.body.replace('::: implementation\n', '::: implementation-theorem\n').replace(
+            '::: end-implementation\n', '::: end-implementation-theorem\n')
+        with self.assertRaisesRegex(ValueError, 'result needs a title'):
+            explorer.render_body(page)
 
     def test_arithmetic_model_choices_reject_missing_or_unknown_statements(self):
         models = [{'id': 'exact', 'title': 'Exact arithmetic'}, {'id': 'rounded', 'title': 'Rounded arithmetic'}]

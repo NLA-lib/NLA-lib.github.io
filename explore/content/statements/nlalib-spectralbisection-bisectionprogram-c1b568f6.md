@@ -18,5 +18,5 @@ Round the computed trace of $\mathbf{P}_+$ and clamp it to the node dimension to
 
 **Reconstruct.** At the depth boundary, store identity bases and zero values. Traverse upward, combining child bases and restoring shifts. Copy the root basis and values to the output buffers and release scratch storage.
 
-All instructions, including computation of one-half and the trace, use the supplied word arithmetic. Reaching either cap produces a defined output. The [precision theorem](/explore/algorithms/spectral-bisection/implementations/shah/#precision) gives sufficient conditions for numerical accuracy.
+All instructions, including computation of one-half and the trace, use the supplied word arithmetic. Reaching either cap produces a defined output. The [precision theorem](/explore/algorithms/hermitian-spectral-bisection/implementations/shah-eigh/#precision) gives sufficient conditions for numerical accuracy.
 :::

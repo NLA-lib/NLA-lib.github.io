@@ -2,7 +2,7 @@
 uid: 45261674-026d-5c57-acba-bd77f1479b5f
 kind: algorithm
 id: matrix-sign-newton
-title: Newton matrix-sign iteration
+title: Newton iteration for the matrix sign
 summary: Use inverse averaging to compute a matrix sign.
 status: outline
 library_algorithm: matrix-sign-newton
@@ -21,6 +21,10 @@ search_aliases:
 ## Results
 
 {{ generated:results }}
+
+## Used by other algorithms
+
+{{ generated:applications }}
 
 ## Mathematical background
 

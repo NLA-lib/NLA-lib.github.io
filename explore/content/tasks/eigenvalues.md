@@ -16,8 +16,8 @@ groups:
   title: Spectral divide-and-conquer
   summary: Split the spectrum into invariant subspaces to compute a Hermitian diagonalization or a general complex Schur form.
   algorithms:
-  - spectral-bisection
-  - spectral-subdivision
+  - hermitian-spectral-bisection
+  - complex-schur-spectral-subdivision
 - id: krylov
   title: Krylov factorizations
   summary: Shared basis constructions used to extract Ritz eigenvalues and vectors; the factorizations also serve linear solves, matrix functions, and quadrature.

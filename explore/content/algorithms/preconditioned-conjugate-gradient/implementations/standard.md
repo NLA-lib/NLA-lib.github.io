@@ -68,24 +68,45 @@ accuracy: The run succeeds and stores the exact PCG state at horizon $k$, in par
   A,\mathbf C,\mathbf b,\mathbf x_0,k).$$ The inverse preconditioner is supplied, not constructed by the routine.
 cost: Counts include initialization. The full instruction manifest additionally charges structural instructions
   at the declared weights.
+other_work:
+  count: $O(k+1)$ scalar and control instructions
+  guarantee: Scalar operations, tests and control take a constant number of instructions per round and at initialization. At linear work per vector call, all work outside the oracles is $O((n+1)(k+1))$ work units.
 operations:
 - name: System matrix–vector product
+  primitive: matvec
+  contract: true
+  oracle: system matvecs
   count: $\leq k+1$
   guarantee: Returns $\mathbf A\mathbf v$ exactly.
 - name: Inverse-preconditioner product
+  primitive: inverse-preconditioner-product
+  contract: true
+  oracle: preconditioner calls
   count: $\leq k+1$
   guarantee: Returns $\mathbf C\mathbf v$ exactly, with its own work and workspace charge.
-- name: Dot product
-  count: $\leq 3k$
-  guarantee: Returns an exact length-$n$ inner product.
-- name: Scaled vector addition
-  count: $\leq 3k+1$
-  guarantee: Updates the destination by the exact scaled source.
-- name: Vector copy
-  count: $\leq 2k+2$
-  guarantee: Copies words exactly.
+- name: Vector operations
+  count: $\leq 8k+3$
+  call_unit: vector calls
+  guarantee: One call acts on length-$n$ vectors. The bound adds the dot products, AXPYs and vector copies, including initialization.
+  operations:
+  - name: Dot product
+    primitive: dot-product
+    contract: true
+    count: $\leq 3k$
+    guarantee: Returns an exact length-$n$ inner product.
+  - name: Scaled vector addition
+    primitive: axpy
+    contract: true
+    count: $\leq 3k+1$
+    guarantee: Updates the destination by the exact scaled source.
+  - name: Vector copy
+    primitive: vector-copy
+    contract: true
+    count: $\leq 2k+2$
+    guarantee: Copies words exactly.
 - name: Scalar arithmetic
   count: $O(k+1)$
+  unit: instructions
   guarantee: Exact scalar division, negation and the minus-one literal.
 storage:
 - name: Abstract cell

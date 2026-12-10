@@ -14,8 +14,12 @@ implementation_declarations:
 - NLAlib.Krylov.Lanczos.Reorth.cgsPass
 arithmetic_models:
 - id: exact
+  guarantees: >-
+    The dot, AXPY, norm and scaling operations return exact vector or scalar values. The scalar arithmetic and comparisons are exact.
   arithmetic: exact
 - id: standard
+  guarantees: >-
+    Scalar results satisfy $|\widehat t-t|\le u|t|$ with unit roundoff $u$. Comparisons are exact. Norm estimation and vector updates satisfy the relative-error bounds of the rounded extension model.
   arithmetic: standard
   program: relative-blas
 result_ids:
@@ -94,6 +98,7 @@ operations:
   guarantee: |-
     For input column $j$, both classical passes visit the old basis and preceding new columns.
 - name: Norms
+  primitive: norm
   count: 2 per input column
   guarantee: Measure the original column and the twice-projected residual before the threshold test.
 ::: end-implementation-theorem

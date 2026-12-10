@@ -6,13 +6,15 @@
   const retired = new Map(picker ? Array.from(picker.options).flatMap(option =>
     (option.dataset.aliases || '').split(' ').filter(Boolean).map(alias => [alias, option.value])) : []);
   const primaryViewer = document.querySelector('.theorem-viewer');
-  const primaryParam = primaryViewer && 'model.' + primaryViewer.id;
+  const primaryParam = primaryViewer && 'model.' + primaryViewer.dataset.resultId;
   const theoremModels = Array.from(document.querySelectorAll('[data-theorem-picker]'), (fieldset) => {
     const viewer = fieldset.closest('.theorem-viewer');
-    const name = 'model.' + viewer.id;
+    const resultId = viewer.dataset.resultId;
+    const name = 'model.' + resultId;
     const choices = Array.from(fieldset.querySelectorAll('input[type="radio"]'));
     const panels = viewer.querySelectorAll('[data-theorem-model]');
-    const permalink = viewer.querySelector('.statement-permalink');
+    const corollaries = document.querySelectorAll('[data-corollary-for="' + CSS.escape(resultId) + '"]');
+    const permalink = document.getElementById(resultId).querySelector('.statement-permalink');
     fieldset.hidden = false;
     viewer.querySelector('[data-theorem-fallback]').hidden = true;
     for (const label of viewer.querySelectorAll('.theorem-model-name')) label.hidden = true;
@@ -26,14 +28,20 @@
     });
 
     return (url) => {
+      const target = fragmentTarget()?.closest('[data-corollary-for]');
+      const corollaryModel = target?.dataset.corollaryFor === resultId ? target.dataset.corollaryModel : null;
       const asked = url.searchParams.get(name) ?? (viewer === primaryViewer ?
-        url.searchParams.get('model') || fragmentTarget()?.closest('[data-cg-model]')?.dataset.cgModel : null);
+        url.searchParams.get('model') || fragmentTarget()?.closest('[data-cg-model]')?.dataset.cgModel : null) ?? corollaryModel;
       const selected = choices.find(choice => choice.value === asked ||
         (choice.dataset.aliases || '').split(' ').includes(asked)) || choices[0];
       selected.checked = true;
       for (const panel of panels) panel.hidden = panel.dataset.theoremModel !== selected.value;
       const query = new URLSearchParams([[name, selected.value]]);
-      permalink.href = '?' + query + '#' + viewer.id;
+      if (permalink) permalink.href = '?' + query + '#' + resultId;
+      for (const card of corollaries) {
+        card.hidden = !!card.dataset.corollaryModel && card.dataset.corollaryModel !== selected.value;
+        card.querySelector('.statement-permalink').href = '?' + query + '#' + card.id;
+      }
     };
   });
   document.addEventListener('click', async (event) => {
@@ -90,13 +98,21 @@
     for (const update of theoremModels) update(url);
     const targetModel = fragmentTarget()?.closest('[data-cg-model]')?.dataset.cgModel;
     const requested = (primaryParam && url.searchParams.get(primaryParam)) || url.searchParams.get('model');
+    const viewerModel = primaryViewer?.querySelector('[data-theorem-picker] input:checked')?.value ||
+      primaryViewer?.querySelector('[data-single-model]')?.dataset.singleModel;
     const asked = retired.get(requested) || requested;
-    const value = models.includes(asked) ? asked : (targetModel || models[0]);
+    const value = viewerModel || (models.includes(asked) ? asked : (targetModel || models[0]));
+    for (const link of document.querySelectorAll('[data-peer-models]')) {
+      const target = new URL(link.href);
+      if (value && link.dataset.peerModels.split(' ').includes(value)) target.searchParams.set('model', value);
+      else target.searchParams.delete('model');
+      link.href = target.pathname + target.search;
+    }
     if (picker) {
       picker.value = value;
-      for (const section of document.querySelectorAll('[data-cg-model]')) section.hidden = section.dataset.cgModel !== value;
       document.getElementById('model-status').textContent = 'Showing ' + picker.selectedOptions[0].textContent;
     }
+    if (value) for (const section of document.querySelectorAll('[data-cg-model]')) section.hidden = section.dataset.cgModel !== value;
     if (value) for (const link of document.querySelectorAll('[data-model-link]')) {
       const target = new URL(link.href);
       target.searchParams.set('model', value);

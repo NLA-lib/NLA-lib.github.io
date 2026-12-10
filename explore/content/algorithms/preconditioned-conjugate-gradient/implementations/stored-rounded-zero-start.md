@@ -22,6 +22,8 @@ implementation_declarations:
 - NLAlib.Krylov.CG.HSPCG.step
 arithmetic_models:
 - id: standard
+  guarantees: >-
+    Scalar results satisfy $|\widehat t-t|\le u|t|$ with unit roundoff $u$. Comparisons agree with decoded values. The matrix actions and vector operations execute the stored scalar loops with their sequential reduction rules.
   arithmetic: standard
   program: stored-scalar
 search_aliases:
@@ -98,6 +100,7 @@ cost: The unit-instruction bound applies to both work and sequential span.
 operations:
 - name: Total unit-cost instructions
   count: $O(n^2k+n^2+nk+k+n+1)$
+  unit: instructions
   guarantee: At most $66n^2k+33n^2+228nk+390k+73n+181$ instructions, including scalar operations, comparisons, indexing,
     addressing, loops and allocation.
 storage:

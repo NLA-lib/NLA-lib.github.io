@@ -12,6 +12,8 @@ library_algorithm: shifted-qr
 library_results: false
 arithmetic_models:
 - id: exact
+  guarantees: >-
+    Scalar arithmetic is exact. The supplied Ritz and local eigenvalue routines meet the contracts at the prescribed tolerances. [Ritz and local eigenvalue contracts](#section-operation-model-and-spectral-primitives)
   arithmetic: exact
 search_aliases:
 - Exact arithmetic (BGS I)
@@ -32,7 +34,9 @@ input:
 - name: $\mathbf{H}$
   type: Complex upper Hessenberg matrix of order $N$
 - name: Parameters
-  type: Five parameter words
+  type: Five stored reals $[B,\theta,\alpha,\gamma,\delta]$ for conditioning, Ritz optimality, promising shifts, contraction and tolerance.
+- name: Integer sizes
+  type: Order $N$, depth $m$, shift degree $k=2^m$, iteration cap $F$, and grid cap $M$.
 - name: Output storage
   type: Space for $N$ complex values
 output:
@@ -66,14 +70,9 @@ models:
       Assume the [admitted input inequalities](#section-input-assumptions) on conditioning, separation, tolerance, shift degree $k=2^m$, loop cap $F$ and grid size $M$. The model provides exact scalar operations, Ritz and local eigenvalue contracts, with priced work and workspace.
     accuracy: |-
       The output is the spectrum of $\mathbf{H}+\mathbf{E}$ with $\|\mathbf{E}\|_2\le(N-1)\delta\|\mathbf{H}\|_{\rm F}$. Each output is within $B(N-1)\delta\|\mathbf{H}\|_{\rm F}/2$ of some input eigenvalue (a directed forward bound).
-    cost: |-
-      Work and span are each at most $17205\,b^{14}(1+K(b^5))$, where $b=N+m+k+F+M+1$ and $K$ takes the maximum supplied cost over kernel shapes of arity at most two.
-    storage:
-    - name: Real words
-      count: $2N^2+5+2N$ supplied
-      details: |-
-        The full resident manifest adds program scratch and the supplied spectral primitive workspace.
     sources:
+    - decl:NLAlib.ShiftedQR.exactDeflation_scratch_le
+    - decl:NLAlib.ShiftedQR.exactDeflation_unitInstructionBound
     - decl:NLAlib.ShiftedQR.countedDeflationAlgorithm
     - decl:NLAlib.ShiftedQR.exactPolynomialWork_eq
     - decl:NLAlib.ShiftedQR.forwardDeflationAlgorithm
@@ -81,11 +80,317 @@ models:
       source: decl:NLAlib.ShiftedQR.countedDeflationAlgorithm_work_le_and_forwardOutput
       statement: |-
         For a bounded machine, the exact primitive contracts must also hold for finite execution. The input must pass index and word admission, and the certified payload and unit instruction budgets must fit. Under those launch conditions the finite executor returns the same backward and forward guarantees, with the resident payload, work and span bounded on that execution.
-operations:
-- name: Ritz selection and terminal eigensolves
-  count: Order at most $k$
-  guarantee: |-
-    Each primitive has supplied work and workspace. The Ritz operation views the active matrix and returns candidates for its trailing block.
+    operation_measure: work
+    cost: $b=N+m+k+F+M+1$. $K(s)$ bounds the price of either spectral kernel through dimension $s$.
+    model_note: Unit-cost scalar, index, comparison and control instructions. Spectral calls have separate user-supplied prices.
+    work_breakdown_note: |-
+      Put $b=N+m+k+F+M+1$ and $J=17205b^{14}$. The kernel-price envelope $K(s)$ is the maximum price for either spectral primitive over dimension lists of length at most two with entries at most $s$. The verified weighted bound is $J[1+K(b^5)]$ ops. The shape counts below use the independent unit-price bound $J$. Each listed primitive count is bounded by the same joint instruction budget.
+    operations:
+    - name: Total work
+      total: true
+      count: $O(b^{14}[1+K(b^5)])$
+      unit: ops
+      guarantee: Whole-program work on each execution.
+      operations: &bgs-exact
+      - name: Ritz candidate selection
+        primitive: ritz-selection
+        charge: kernel
+        count: $\sum_{d,k} c_{d,k}$
+        unit: calls
+        guarantee: Return the requested candidates satisfying the prescribed optimality condition on the trailing block.
+        contract: true
+        calls:
+          shape: An order-$d$ Hessenberg matrix and requested degree $k$.
+          multiplicity: $c_{d,k}$ counts visits with this shape, with $\sum_{d,k}c_{d,k}\le J$.
+          price: $T_{\rm Ritz}(d,k)$ ops.
+          aggregate_work: $\sum_{d,k}c_{d,k}T_{\rm Ritz}(d,k)$ ops.
+      - name: Terminal eigenvalues
+        primitive: terminal-eigenvalues
+        charge: kernel
+        count: $\sum_d e_d$
+        unit: calls
+        guarantee: Return the spectrum of the supplied block, with algebraic multiplicity.
+        contract: true
+        calls:
+          shape: A complex $d\times d$ terminal block, with $d\le k$.
+          multiplicity: $e_d$ counts terminal calls of order $d$, with $\sum_d e_d\le J$.
+          price: $T_{\rm eig}(d)$ ops.
+          aggregate_work: $\sum_d e_d T_{\rm eig}(d)$ ops.
+      - name: Scalar arithmetic and words
+        charge: instructions
+        count: $\le J$
+        unit: ops
+        guarantee: These instructions share the whole-program count $J$.
+        operations:
+        - name: Addition
+          primitive: addition
+          count: $\le J$
+          unit: calls
+          guarantee: For $t=x+y$, return $t$.
+          contract: true
+          work_per_call: 1 op
+        - name: Subtraction
+          primitive: subtraction
+          count: $\le J$
+          unit: calls
+          guarantee: For $t=x-y$, return $t$.
+          contract: true
+          work_per_call: 1 op
+        - name: Multiplication
+          primitive: multiplication
+          count: $\le J$
+          unit: calls
+          guarantee: For $t=xy$, return $t$.
+          contract: true
+          work_per_call: 1 op
+        - name: Division
+          primitive: division
+          count: $\le J$
+          unit: calls
+          guarantee: For $t=x/y$ with a nonzero divisor, return $t$.
+          contract: true
+          work_per_call: 1 op
+        - name: Square root
+          primitive: square-root
+          count: $\le J$
+          unit: calls
+          guarantee: For $t=\sqrt{x}$ with $x\ge0$, return $t$.
+          contract: true
+          work_per_call: 1 op
+        - name: Negation
+          primitive: negation
+          count: $\le J$
+          unit: calls
+          guarantee: Return $-x$ exactly.
+          contract: true
+          work_per_call: 1 op
+        - name: Scalar copy
+          primitive: scalar-copy
+          count: $\le J$
+          unit: calls
+          guarantee: Preserve the stored word.
+          contract: true
+          work_per_call: 1 op
+        - name: Scalar literal
+          primitive: scalar-literal
+          count: $\le J$
+          unit: calls
+          guarantee: Return the exact rational literal.
+          contract: true
+          work_per_call: 1 op
+      - name: Indices and comparisons
+        charge: instructions
+        count: $\le J$
+        unit: ops
+        guarantee: These instructions share the whole-program count $J$.
+        operations:
+        - name: Index literal
+          primitive: index-literal
+          count: $\le J$
+          unit: calls
+          guarantee: Write the admitted dimension as a word.
+          contract: true
+          work_per_call: 1 op
+        - name: Index copy
+          primitive: index-copy
+          count: $\le J$
+          unit: calls
+          guarantee: Copy the stored index.
+          contract: true
+          work_per_call: 1 op
+        - name: Index to scalar
+          primitive: index-to-scalar
+          unused: true
+          count: $0$
+          unit: calls
+          guarantee: Convert a bounded dimension to a scalar word.
+          contract: true
+          work_per_call: 1 op
+        - name: Less than
+          primitive: less-than
+          unused: true
+          count: $0$
+          unit: calls
+          guarantee: Compare two decoded words using $<$.
+          contract: true
+          work_per_call: 1 op
+        - name: Less than or equal
+          primitive: less-than-or-equal
+          count: $\le J$
+          unit: calls
+          guarantee: Compare two decoded words using $\le$.
+          contract: true
+          work_per_call: 1 op
+        - name: Equality
+          primitive: equality
+          unused: true
+          count: $0$
+          unit: calls
+          guarantee: Test equality of the decoded words.
+          contract: true
+          work_per_call: 1 op
+        - name: Zero test
+          primitive: zero-test
+          count: $\le J$
+          unit: calls
+          guarantee: Test equality to zero.
+          contract: true
+          work_per_call: 1 op
+        - name: Positive test
+          primitive: positive-test
+          count: $\le J$
+          unit: calls
+          guarantee: Test positivity.
+          contract: true
+          work_per_call: 1 op
+        - name: Read unsigned index
+          primitive: read-unsigned-index
+          count: $\le J$
+          unit: calls
+          guarantee: Read a representable nonnegative integer.
+          contract: true
+          work_per_call: 1 op
+        - name: Floor scalar to index
+          primitive: floor-scalar-to-index
+          unused: true
+          count: $0$
+          unit: calls
+          guarantee: Read the floor of a nonnegative scalar within the admitted range.
+          contract: true
+          work_per_call: 1 op
+      - name: Bookkeeping
+        charge: instructions
+        count: $\le J$
+        unit: ops
+        guarantee: These instructions share the whole-program count $J$.
+        operations:
+        - name: Read index variable
+          primitive: read-index-variable
+          count: $\le J$
+          unit: calls
+          guarantee: Read an index variable.
+          contract: true
+          work_per_call: 1 op
+        - name: Read index constant
+          primitive: read-index-constant
+          count: $\le J$
+          unit: calls
+          guarantee: Read a natural literal.
+          contract: true
+          work_per_call: 1 op
+        - name: Index addition
+          primitive: index-addition
+          count: $\le J$
+          unit: calls
+          guarantee: Add the index operands.
+          contract: true
+          work_per_call: 1 op
+        - name: Index subtraction
+          primitive: index-subtraction
+          count: $\le J$
+          unit: calls
+          guarantee: Compute truncated natural subtraction.
+          contract: true
+          work_per_call: 1 op
+        - name: Index multiplication
+          primitive: index-multiplication
+          count: $\le J$
+          unit: calls
+          guarantee: Multiply the index operands.
+          contract: true
+          work_per_call: 1 op
+        - name: Index division
+          primitive: index-division
+          count: $\le J$
+          unit: calls
+          guarantee: Compute natural quotient.
+          contract: true
+          work_per_call: 1 op
+        - name: Resolve operand address
+          primitive: resolve-operand-address
+          count: $\le J$
+          unit: calls
+          guarantee: Resolve the buffer and offset of an operand.
+          contract: true
+          work_per_call: 1 op
+        - name: Skip
+          primitive: skip
+          count: $\le J$
+          unit: calls
+          guarantee: Execute an empty statement.
+          contract: true
+          work_per_call: 1 op
+        - name: Sequence
+          primitive: sequence
+          count: $\le J$
+          unit: calls
+          guarantee: Execute statements in sequence.
+          contract: true
+          work_per_call: 1 op
+        - name: Choose branch
+          primitive: choose-branch
+          count: $\le J$
+          unit: calls
+          guarantee: Select the prescribed branch.
+          contract: true
+          work_per_call: 1 op
+        - name: Loop control
+          primitive: loop-control
+          count: $\le J$
+          unit: calls
+          guarantee: Evaluate loop control.
+          contract: true
+          work_per_call: 1 op
+        - name: Loop iteration
+          primitive: loop-iteration
+          count: $\le J$
+          unit: calls
+          guarantee: Advance a loop iteration.
+          contract: true
+          work_per_call: 1 op
+        - name: Early loop exit
+          primitive: early-loop-exit
+          count: $\le J$
+          unit: calls
+          guarantee: Leave the capped loop.
+          contract: true
+          work_per_call: 1 op
+        - name: Bind index
+          primitive: bind-index
+          count: $\le J$
+          unit: calls
+          guarantee: Bind the result of an index query.
+          contract: true
+          work_per_call: 1 op
+        - name: Allocate buffer
+          primitive: allocate-buffer
+          count: $\le J$
+          unit: calls
+          guarantee: Allocate a scoped buffer.
+          contract: true
+          work_per_call: 1 op
+        - name: Release buffer
+          primitive: release-buffer
+          count: $\le J$
+          unit: calls
+          guarantee: Release the scoped buffer.
+          contract: true
+          work_per_call: 1 op
+        - name: Enter procedure frame
+          primitive: enter-procedure-frame
+          count: $\le J$
+          unit: calls
+          guarantee: Enter the callee environment.
+          contract: true
+          work_per_call: 1 op
+    peak_memory: $\le 2N^2+2N+5+102N^2(k+1)+E$ real-word cells
+    storage:
+    - name: Supplied storage
+      count: $2N^2+2N+5$ cells
+      details: Complex matrix, five parameter words and the complex eigenvalue output.
+    - name: Peak scratch
+      count: $\le 102N^2(k+1)+E$ cells
+      details: The program scopes its temporary matrices. $E$ bounds private workspace for any supported spectral call at its actual dimensions. Only one such call is active.
 ::: end-implementation-theorem
 
 ## Algorithm

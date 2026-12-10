@@ -534,9 +534,9 @@ Execution page under lu; preserves its parent method and arithmetic-specific sco
 
 Entry point or reference navigation. Curated status: ready.
 
-### Arithmetic models (index)
+### Operation models (index)
 
-[arithmetic-models.md](../../content/arithmetic-models.md) · `/explore/arithmetic-models/`
+[operation-models.md](../../content/operation-models.md) · `/explore/operation-models/`
 
 Entry point or reference navigation. Curated status: ready.
 

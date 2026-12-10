@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import subprocess
 from pathlib import Path
 import unittest
 from tempfile import TemporaryDirectory
@@ -9,7 +10,7 @@ from tempfile import TemporaryDirectory
 import yaml
 
 from content_pages import load_pages
-from theorem_viewer import BLOCK, render, source_refs, theorem_data
+from theorem_viewer import BLOCK, render, selector_model_label, source_refs, theorem_data, validate_inventory
 from statement_sources import STATEMENT
 
 
@@ -18,7 +19,7 @@ IMPLEMENTATIONS = {
     'hessenberg-reduction/bottom-up',
     'hessenberg-reduction/with-accumulator',
     'golub-kahan/full-reorthogonalization',
-    'newton-schulz-sign/capped',
+    'matrix-sign-newton-schulz/capped',
     'preconditioned-conjugate-gradient/stored-rounded-zero-start',
 }
 
@@ -28,8 +29,86 @@ class ExtendedImplementationTests(unittest.TestCase):
     def setUpClass(cls):
         cls.pages = load_pages(CONTENT)
 
+    def test_automatic_shah_resources_follow_the_selected_program(self):
+        page = self.pages['implementation:hermitian-spectral-bisection/shah-eigh-automatic-scaling']
+        data = theorem_data(BLOCK.search(page.body)['body'])
+        for key, variant in data['models'].items():
+            with self.subTest(model=key):
+                total, = variant['operations']
+                self.assertTrue(total['total'])
+                self.assertEqual(total['unit'], 'ops')
+                self.assertIn(r'\delta p', total['count'])
+                self.assertIn('cells', variant['peak_memory'])
+                self.assertIn('4n^2+n+2', variant['storage'][0]['count'])
+                self.assertEqual('E(n)' in variant['peak_memory'], key == 'supplied-kernels')
+                self.assertEqual('T(n)' in total['count'], key == 'supplied-kernels')
+
+    def test_automatic_shah_uses_partition_bounds_only_for_the_certified_model(self):
+        page = self.pages['implementation:hermitian-spectral-bisection/shah-eigh-automatic-scaling']
+        body = BLOCK.search(page.body)['body']
+        names = {
+            'classical-dense': 'NLAlib.SpectralBisection.RelativeAutomatic.run_partition_work',
+            'supplied-kernels': 'NLAlib.SpectralBisection.RelativeAutomatic.runDense_partition_work',
+        }
+        for available in (set(), {names['classical-dense']}, {names['supplied-kernels']}, set(names.values())):
+            models = theorem_data(body, available)['models']
+            for model, theorem in names.items():
+                with self.subTest(available=available, model=model):
+                    variant = models[model]
+                    total, = variant['operations']
+                    active = theorem in available
+                    self.assertEqual('decl:' + theorem in variant['cost_sources'], active)
+                    self.assertEqual(r'\frac{n}{\delta}' in total['count'], active)
+                    if active:
+                        self.assertIn(r'{n+\log_2(1/\delta)}{p}', total['count'])
+                        self.assertIn('H=158n^2', variant['work_breakdown_note'])
+                        self.assertIn('D+1', variant['work_breakdown_note'])
+                        self.assertIn('n^3' if model == 'classical-dense' else 'n^2+T(n)', total['count'])
+                        self.assertNotIn('n^4', total['count'])
+                        self.assertIn('completed run', variant['cost'])
+                        self.assertIn('exact', variant['work_breakdown_note'])
+                        self.assertIn('zero branch', variant['work_breakdown_note'])
+                        if model == 'supplied-kernels':
+                            kernel = next(row for row in total['operations'] if 'work_per_call' in row)
+                            self.assertIn('static call-count bound', kernel['count'])
+                            self.assertIn('T(i)+T(j)', variant['cost'])
+
+    def test_shah_model_selector_origin_follows_the_linked_program_check(self):
+        page = self.pages['implementation:hermitian-spectral-bisection/shah-eigh']
+        supplied, scalar = page.meta['arithmetic_models']
+        self.assertIn('aria-label="Custom model"', selector_model_label(supplied, {}))
+        self.assertEqual(selector_model_label(scalar, {}), 'Standard scalar arithmetic')
+        source = scalar['library_model']
+        declarations = {name: {} for name in source.values()}
+        conclusion = f'Ops.StdModel.checkCalls {source["program"]} Ops.StdModel.CallGroups.sampled'
+        declarations[source['check']] = {'kind': 'theorem', 'signature':
+            f'{source["check"]} : {conclusion} = true'}
+        self.assertIn('>Library</span>', selector_model_label(scalar, declarations))
+        for invalid in (f'{source["check"]} : {conclusion} = false',
+                        f'{source["check"]} (h : False) : {conclusion} = true'):
+            with self.subTest(signature=invalid):
+                declarations[source['check']]['signature'] = invalid
+                with self.assertRaisesRegex(ValueError, 'must certify standard scalar calls'):
+                    selector_model_label(scalar, declarations)
+
+    def test_automatic_driver_uses_relative_arithmetic(self):
+        page = self.pages['implementation:hermitian-spectral-bisection/shah-eigh-automatic-scaling']
+        scalar, kernels = page.meta['arithmetic_models']
+        self.assertEqual(scalar['library_model']['declaration'], 'NLAlib.Ops.StdModel')
+        self.assertEqual(scalar['library_model']['program'], scalar['requires_program'])
+        self.assertEqual(kernels['requires_program'], 'NLAlib.SpectralBisection.RelativeAutomatic.dense')
+        self.assertNotIn('BinaryPrograms', page.body)
+        for theorem in ('run_parameters_givensQR', 'runDense_parameters', 'ParameterPrecision', 'parameters',
+                        'run_admitted_givensQR', 'runDense_admitted', 'AdmittedRequest.certified', 'Request.enclose'):
+            self.assertIn('RelativeAutomatic.' + theorem, page.body)
+        self.assertNotIn('success probability are open', page.body)
+
+    def test_operation_models_page_lists_only_the_library_registry(self):
+        body = self.pages['index:operation-models'].body
+        self.assertEqual(re.findall(r'{{ generated:([^} ]+) }}', body), ['operation-models'])
+
     def test_finite_statement_and_source_follow_the_selected_extraction(self):
-        page = self.pages['implementation:newton-schulz-sign/capped']
+        page = self.pages['implementation:matrix-sign-newton-schulz/capped']
         data = {
             'id': 'sample', 'title': 'Sample', 'input': 'Input', 'output': 'Output',
             'assumptions': 'Hypotheses', 'accuracy': 'Base guarantee', 'cost': 'Cost',
@@ -60,10 +139,10 @@ class ExtendedImplementationTests(unittest.TestCase):
             render(body, page, lambda text: '<p>' + text + '</p>', evidence, {'Finite': {'kind': 'def'}})
 
     def test_colbrook_selector_uses_only_programs_in_the_extraction(self):
-        page = self.pages['implementation:spectral-subdivision/colbrook']
+        page = self.pages['implementation:complex-schur-spectral-subdivision/colbrook-schur']
         meta = page.meta['arithmetic_models']
         program = meta[1]['requires_program']
-        body = BLOCK.search(page.body)[1]
+        body = BLOCK.search(page.body)['body']
 
         def evidence(ref):
             return {'id': ref}, '<code>' + ref + '</code>'
@@ -74,11 +153,11 @@ class ExtendedImplementationTests(unittest.TestCase):
             with self.subTest(linked=available, bounded=bounded):
                 declarations = {dense_theorem: {'kind': 'theorem'}} if bounded else {}
                 if available:
-                    declarations.update({program: {'kind': 'def'}, linked_theorem: {'kind': 'theorem'}})
+                    declarations.update({program: {'kind': 'def', 'signature': program + ' : Ops.Program Op Tst 3 5'}, linked_theorem: {'kind': 'theorem'}})
                 output, _, _ = render(body, page, lambda s: '<p>' + s + '</p>', evidence, declarations)
                 self.assertEqual('value="scalar-linked"' in output, available)
                 self.assertEqual('is unavailable in this library snapshot' in output, not available)
-                self.assertIn('Library signature · Dense Ops', output)
+                self.assertIn('Adversarial relative arithmetic with supplied matrix kernels', output)
                 self.assertNotIn('output check accepts', output)
                 self.assertEqual('Real arithmetic' in output, available)
                 refs = list(source_refs(page.body, declarations, meta))
@@ -102,31 +181,32 @@ class ExtendedImplementationTests(unittest.TestCase):
                               evidence, {})
         self.assertIn('is unavailable in this library snapshot', output)
         self.assertNotIn('id="checked-subdivision-operation-counts"', output)
-        with self.assertRaisesRegex(ValueError, 'must name a program definition'):
+        with self.assertRaisesRegex(ValueError, r'must name an Ops\.Program definition'):
             render(body, page, lambda s: '<p>' + s + '</p>', evidence, {program: {'kind': 'theorem'}})
 
     def test_colbrook_displays_the_interface_and_worst_case_bounds(self):
-        page = self.pages['implementation:spectral-subdivision/colbrook']
-        body = BLOCK.search(page.body)[1]
+        page = self.pages['implementation:complex-schur-spectral-subdivision/colbrook-schur']
+        body = BLOCK.search(page.body)['body']
         theorem = theorem_data(body)
         dense = theorem['models']['dense-ops']
         self.assertNotIn('## Worked example', page.body)
         self.assertNotIn('diagnostic tape', body)
-        self.assertEqual(len(dense['output']), 3)
+        self.assertEqual([row['name'] for row in dense['output']], [r'$\mathbf Q,\mathbf T$', '$f$'])
         for row in dense['input'] + dense['output']:
             self.assertTrue(row['name'] and row['type'])
         output, _, _ = render(body, page, lambda s: '<p>' + s + '</p>',
                               lambda ref: ({'id': ref}, '<code>' + ref + '</code>'))
         for label in ('Input', 'Output'):
             self.assertIn('<table aria-label="' + label + '">', output)
-        self.assertIn('<th scope="col">Total work</th>', output)
-        self.assertIn('<h5>Operation costs</h5>', output)
+        self.assertIn('Work per call', output)
+        self.assertIn('<h3>Total work</h3>', output)
         total, = dense['operations']
         mul, qr, direct, overhead = total['operations']
         self.assertEqual(total['name'], 'Total work')
         self.assertEqual([row['name'] for row in direct['operations']],
                          ['Addition', 'Subtraction', 'Multiplication', 'Division', 'Negation', 'Square root'])
-        self.assertIn('theorem-cost-disclosure" open>', output)
+        self.assertIn('<div class="theorem-total-work"><p>', output)
+        self.assertIn('<details class="theorem-section-breakdown"><summary>Breakdown</summary>', output)
         self.assertEqual([mul['name'], qr['name']], ['Matrix multiplication', 'Full QR'])
         for kernel in (mul, qr):
             self.assertEqual(kernel['count'], r'$O(n^3 b^2)$')
@@ -136,66 +216,180 @@ class ExtendedImplementationTests(unittest.TestCase):
         scalar = theorem['models']['scalar-linked']
         self.assertIn('Linked operations', scalar['algorithm'])
         self.assertIn('decl:NLAlib.SpectralSubdivision.scalarTable', scalar['algorithm_sources'])
-        for variant, formats in ((dense, ['Scalar words', 'Unsigned index words', 'Kernel workspace']),
-                                 (scalar, ['Scalar words', 'Unsigned index words'])):
-            self.assertEqual([row['name'] for row in variant['peak_by_format']], formats)
-            self.assertNotIn('storage', variant)
-            self.assertNotIn('cost', variant)
-        self.assertIn('Peak live storage by type', output)
-        self.assertIn('Parameter definitions</summary>', output)
-        for term in (r'L=2H', r'c=\ell', r'\gamma=\widehat', r'g=8\cdot'):
-            self.assertIn(term, dense['parameter_definitions'])
+        for variant, formats in ((dense, ['Resident buffers', 'Program scratch', 'Supplied kernel workspace']),
+                                 (scalar, ['Resident buffers', 'Program scratch'])):
+            self.assertEqual([row['name'] for row in variant['storage']], formats)
+            self.assertIn('$b=', variant['cost'])
+        self.assertIn(r'36n^2+4n+21+E', dense['peak_memory'])
+        self.assertIn(r'52n^2+6n+105', scalar['peak_memory'])
+        self.assertIn('<h3>Peak memory</h3>', output)
         self.assertIn('Optional output certificate', page.body)
-        self.assertIn('checkedRun', page.body)
+        self.assertIn('checkOutput', page.body)
 
-    def test_colbrook_radius_guarantees_follow_the_model_and_snapshot(self):
-        page = self.pages['implementation:spectral-subdivision/colbrook']
-        body = BLOCK.search(page.body)[1]
-        radius = 'NLAlib.SpectralSubdivision.schurWithRadius_success'
-        relative = 'NLAlib.SpectralSubdivision.relativeSchur_success'
-        old = theorem_data(body)
-        self.assertIn('Worst-case work', old['title'])
-        self.assertNotIn(r'1-p', old['models']['dense-ops']['accuracy'])
-        self.assertNotIn('decl:' + radius, old['models']['dense-ops']['sources'])
-        current = theorem_data(body, {radius, relative})
-        dense = current['models']['dense-ops']
-        self.assertIn('decl:' + radius, dense['sources'])
-        self.assertIn('decl:' + relative, dense['sources'])
+    def test_colbrook_native_schedule_and_verified_givens(self):
+        page = self.pages['implementation:complex-schur-spectral-subdivision/colbrook-schur']
+        body = BLOCK.search(page.body)['body']
+        native = 'NLAlib.SpectralSubdivision.conservativeSchur_success'
+        givens = 'NLAlib.SpectralSubdivision.conservativeSchur_givens_success'
+        old = theorem_data(body)['models']['dense-ops']
+        self.assertNotIn(r'1-p', old['accuracy'])
+        self.assertNotIn('decl:' + native, old['sources'])
+        current = theorem_data(body, {native, givens})['models']
+        dense = current['dense-ops']
+        self.assertIn('decl:' + native, dense['sources'])
+        self.assertIn('decl:' + givens, dense['sources'])
         self.assertIn(r'1-p', dense['accuracy'])
-        self.assertIn(r'\delta R', dense['accuracy'])
-        self.assertIn(r'\delta\|\mathbf A\|_2', dense['accuracy'])
-        self.assertTrue(any(row['name'] == '$R$' for row in dense['input']))
+        self.assertIn(r'\mathbf A_0', dense['accuracy'])
+        self.assertIn(r'b=\lceil\log_2(64n/(\delta p))\rceil', dense['assumptions'])
         self.assertIn('L=204b', dense['assumptions'])
         self.assertIn('c=110b', dense['assumptions'])
-        self.assertIn('accuracy contracts', current['models']['scalar-linked']['accuracy'])
-        self.assertNotIn('open claim', page.body)
-        scalar = current['models']['scalar-linked']
-        self.assertFalse(any(row['name'] == '$R$' for row in scalar['input']))
-        self.assertNotIn('parameter_definitions', scalar)
+        self.assertFalse(any(row['name'] == '$R$' for row in dense['input']))
+        self.assertIn('2nLc+6nL+2L', dense['operations'][0]['operations'][1]['calls']['multiplicity'])
+        scalar = current['scalar-linked']
+        self.assertIn('fully linked scalar program remains open', scalar['accuracy'])
+        self.assertIn(r'\mu_{\rm qr}(d)', scalar['accuracy'])
+        self.assertEqual(scalar['input'], dense['input'])
+        scalar_theorem = 'NLAlib.SpectralSubdivision.conservativeSchur_scalar_success'
+        linked = theorem_data(body, {native, givens, scalar_theorem})['models']['scalar-linked']
+        self.assertIn(r'1-p', linked['accuracy'])
+        self.assertIn('product and checked-solve contracts are hypotheses', linked['accuracy'])
+        self.assertIn('decl:' + scalar_theorem, linked['sources'])
 
     def test_shah_separates_supplied_radius_and_automatic_scaling(self):
-        page = self.pages['implementation:spectral-bisection/shah']
-        body = BLOCK.search(page.body)[1]
+        page = self.pages['implementation:hermitian-spectral-bisection/shah-eigh']
+        body = BLOCK.search(page.body)['body']
         radius = 'NLAlib.SpectralBisection.bisectionWithRadius_success'
         relative = 'NLAlib.SpectralBisection.relativeBisection_success'
         current = theorem_data(body, {radius, relative})
         model = current['models']['float-machine']
+        partitioned = 'NLAlib.SpectralBisection.partitionedBisectionAlgorithm'
+        sharp = theorem_data(body, {partitioned})['models']
+        abstract_total, = sharp['float-machine']['operations']
+        self.assertIn('T(n)', abstract_total['count'])
+        self.assertIn('10^6', abstract_total['guarantee'])
+        self.assertIn('n^3', model['operations'][0]['count'])
+        self.assertIn('n^3', sharp['classical-dense']['operations'][0]['count'])
+        self.assertIn('(n+1)^2', sharp['float-machine']['work_breakdown_note'])
+        for variant in sharp.values():
+            self.assertIn('decl:' + partitioned, variant['cost_sources'])
         self.assertIn(r'2\delta R', current['accuracy'])
         self.assertIn(r'\delta/3', current['accuracy'])
-        self.assertIn(r'\delta\|\mathbf{A}\|_2', model['accuracy'])
+        inputs = [entry['name'] for entry in current['input']]
+        self.assertIn('$L,c$', inputs)
+        self.assertIn(r'$\beta$', inputs)
+        supplied_work = model['operations'][0]['count']
+        self.assertIn('L+1', supplied_work)
+        self.assertIn('c+1', supplied_work)
+        self.assertNotIn(r'\log', supplied_work)
+        self.assertNotIn('corollary', model)
+        group, = self.pages['algorithm:hermitian-spectral-bisection'].meta['implementation_groups']
+        self.assertEqual(group['implementations'], [page.meta['id'], 'shah-eigh-automatic-scaling'])
+        output = render(body, page, lambda text: '<p>' + text + '</p>',
+                        lambda ref: ({'id': ref}, '<code>' + ref + '</code>'), {radius, relative})[0]
+        statement = output.split('id="counted-diagonalization-accuracy"', 1)[1].split('id="counted-diagonalization-sources"', 1)[0]
+        self.assertNotIn('Automatic scaling', statement)
+        self.assertLess(statement.index('Newton–Schulz cap'), statement.index('With probability at least'))
+        for section in ('input', 'output', 'pseudocode'):
+            self.assertIn(f'<section class="theorem-{section}"', output)
+        self.assertIn('<h3>Operation contracts</h3>', output)
+        self.assertNotIn('relativeBisection_success', output)
         self.assertIn('decl:' + radius, model['sources'])
-        self.assertIn('decl:' + relative, model['sources'])
         old = theorem_data(body)['models']['float-machine']
         self.assertNotIn('accuracy', old)
         self.assertNotIn('decl:' + relative, old['sources'])
         total, = model['operations']
         self.assertEqual([row['name'] for row in total['operations'][:2]],
                          ['Matrix multiplication', 'Full QR'])
-        self.assertEqual(len(model['peak_by_format']), 1)
+        self.assertIn('machine-word cells', model['peak_memory'])
+        self.assertEqual([row['name'] for row in model['storage']], ['Input and output buffers', 'Peak scratch'])
+        contracts = output.split('id="counted-diagonalization-operation-guarantees"', 1)[1].split('id="counted-diagonalization-accuracy"', 1)[0]
+        self.assertIn(r'\mathbf{A}\mathbf{B}-\mathbf{C}', contracts)
+        self.assertLess(output.index('id="counted-diagonalization-operation-guarantees"'),
+                        output.index('id="counted-diagonalization-algorithm"'))
+        costs = output.split('id="counted-diagonalization-operation-counts"', 1)[1].split('id="counted-diagonalization-memory"', 1)[0]
+        self.assertIn('<h3>Total work</h3>', costs)
+        self.assertIn('<summary>Breakdown</summary>', costs)
+        self.assertIn('<summary><span>Addition</span>', costs)
+        self.assertIn('<strong>Work per call</strong> 1 op</p>', costs)
+        memory = output.split('id="counted-diagonalization-memory"', 1)[1].split('id="counted-diagonalization-cost-sources"', 1)[0]
+        self.assertIn('<h3>Peak memory</h3>', memory)
+        self.assertLess(memory.index('machine-word cells'), memory.index('<summary>Breakdown</summary>'))
+
+
+    def test_kernel_call_counts_and_weighted_work(self):
+        page = self.pages['implementation:hermitian-spectral-bisection/shah-eigh']
+        data = theorem_data(BLOCK.search(page.body)['body'])
+        def output():
+            return render(yaml.safe_dump(data), page, lambda text: '<p>' + text + '</p>',
+                          lambda ref: ({'id': ref}, '<code>' + ref + '</code>'))[0]
+
+        html = output()
+        self.assertNotIn('aria-label="Abstract calls by operand shape"', html)
+        total, = data['models']['float-machine']['operations']
+        prices = re.findall(r'<p><strong>Work per call</strong> (.*?)</p>', html)
+        for charge, symbol in zip(total['operations'][:2], (r'T_{\rm MM}', r'T_{\rm QR}')):
+            self.assertIn(symbol, charge['count'])
+            self.assertIn(charge['calls']['price'], prices)
+            self.assertIn(symbol, charge['calls']['price'])
+            self.assertIn(charge['calls']['multiplicity'], html.split('<summary>Breakdown</summary>', 1)[1])
+        self.assertNotIn('Use in this routine', html)
+        self.assertNotIn(r'w_{\rm MM}', html)
+        self.assertNotIn('$H=', html)
+        self.assertIn('<summary><span>Addition</span>', html)
+        self.assertIn('<span class="theorem-breakdown-count">$1$</span>', html)
+        for model in data['models'].values():
+            subtotal, = model['operations']
+            for entry in [subtotal, *subtotal['operations']]:
+                self.assertEqual(entry['unit'], 'ops')
+                self.assertNotIn('amounts', entry)
+        self.assertIn(r'\sum_i k_i^2\le n^2', total['guarantee'])
+        dense = data['models']['classical-dense']
+        self.assertNotIn('T_', dense['operations'][0]['count'])
+        self.assertNotIn('E(n)', dense['peak_memory'])
+        self.assertFalse(any('calls' in entry for entry in dense['operations'][0]['operations']))
+        total['unit'] = 'flops'
+        with self.assertRaisesRegex(ValueError, 'single total in ops'):
+            output()
+        total['unit'] = 'ops'
+        other = self.pages['implementation:complex-schur-spectral-subdivision/colbrook-schur']
+        other_html = render(BLOCK.search(other.body)['body'], other, lambda text: '<p>' + text + '</p>',
+                            lambda ref: ({'id': ref}, '<code>' + ref + '</code>'))[0]
+        self.assertIn(r't_{\rm mul}(a,e,d)', other_html)
+        self.assertIn(r'C_{\rm mul}', other_html)
+        self.assertIn('Work across calls', other_html)
+        kernel = total['operations'][1]
+        for key in ('shape', 'multiplicity', 'price'):
+            with self.subTest(key=key):
+                saved = kernel['calls'].pop(key)
+                with self.assertRaises(ValueError):
+                    output()
+                kernel['calls'][key] = saved
+        kernel['charge'] = 'instructions'
+        with self.assertRaisesRegex(ValueError, 'kernel charges'):
+            output()
+        kernel['charge'] = 'kernel'
+        total['operations'].reverse()
+        with self.assertRaisesRegex(ValueError, 'before instruction charges'):
+            output()
+
+        page = self.pages['implementation:lanczos/ordinary']
+        data = theorem_data(BLOCK.search(page.body)['body'])
+        axpy = data['models']['oracle-blas']['operations'][1]['operations'][1]
+        self.assertIn('One length-$n$ AXPY', output())
+        self.assertIn(axpy['count'], output())
+        self.assertIn(r'$\leq k$ matvec calls + ', output())
+        self.assertIn('>Other work</em>', output())
+
+        page = self.pages['implementation:conjugate-gradient/ordinary']
+        data = theorem_data(BLOCK.search(page.body)['body'])
+        cg = output()
+        self.assertIn(r'$\leq k$ matvec calls + $\leq 7k+3$ vector calls + $O(k+1)$ scalar and control instructions', cg)
+        self.assertIn(r'$\leq k+1$ matvec calls + $\leq 7k+4$ vector calls', cg)
+        self.assertIn(r'$\leq 3k$ AXPY calls', cg)
 
     def test_main_theorem_requires_named_interfaces_and_sourced_pseudocode(self):
-        page = self.pages['implementation:spectral-subdivision/colbrook']
-        original = yaml.safe_load(BLOCK.search(page.body)[1])
+        page = self.pages['implementation:complex-schur-spectral-subdivision/colbrook-schur']
+        original = yaml.safe_load(BLOCK.search(page.body)['body'])
         for field in ('input', 'output', 'algorithm', 'storage'):
             with self.subTest(field=field), self.assertRaisesRegex(ValueError, 'main theorem'):
                 data = original.copy()
@@ -227,18 +421,21 @@ class ExtendedImplementationTests(unittest.TestCase):
             if page.kind != 'implementation' or page.meta.get('status') != 'ready':
                 continue
             with self.subTest(page=page.key):
-                viewers = [yaml.safe_load(match[1]) for match in BLOCK.finditer(page.body)]
-                self.assertTrue(viewers, 'ready implementation needs a headline theorem')
-                self.assertEqual(viewers[0].get('label'), 'Main theorem')
-                preamble = page.body.split('::: implementation-theorem', 1)[0]
-                self.assertNotRegex(preamble, r'(?m)^## ')
+                blocks = list(BLOCK.finditer(page.body))
+                self.assertTrue(blocks, 'ready implementation needs a program description')
+                viewers = [yaml.safe_load(match['body']) for match in blocks]
+                self.assertNotRegex(page.body[:blocks[0].start()], r'(?m)^## ')
+                if blocks[0]['kind'] == 'implementation-theorem' or 'label' in viewers[0]:
+                    self.assertEqual(viewers[0].get('label'), 'Main theorem')
                 models = {model['id'] for model in page.meta['arithmetic_models']}
                 presented = {model for viewer in viewers for model in viewer.get('models', {})}
                 if len(models) > 1 or presented:
                     self.assertEqual(presented, models)
                 for viewer in viewers:
                     for variant in viewer.get('models', {}).values() or [{}]:
-                        self.assertTrue(variant.get('sources') or viewer.get('sources'))
+                        effective = viewer | variant
+                        field = 'sources' if 'label' in viewer or 'accuracy' in effective else 'algorithm_sources'
+                        self.assertTrue(effective.get(field))
 
 
 @unittest.skipUnless(os.environ.get('NLA_DENSE_DATA') and os.environ.get('NLA_DENSE_SOURCE'),
@@ -255,9 +452,26 @@ class ExtendedPublishedEvidenceTests(unittest.TestCase):
         cls.declarations = {d['name']: d for d in cls.data['decls']}
         cls.pages = load_pages(CONTENT)
 
+    def test_spectral_implementation_resources_are_visible_in_each_model(self):
+        families = {'hermitian-spectral-bisection', 'complex-schur-spectral-subdivision', 'qr-iteration'}
+        for page in self.pages.values():
+            if page.kind != 'implementation' or page.meta.get('algorithm') not in families:
+                continue
+            for block in BLOCK.finditer(page.body):
+                data = theorem_data(block['body'], self.declarations)
+                for model, variant in data['models'].items():
+                    with self.subTest(page=page.key, statement=data['id'], model=model):
+                        effective = {**data, **variant}
+                        total, = effective['operations']
+                        self.assertTrue(total['total'])
+                        self.assertEqual(total['unit'], 'ops')
+                        self.assertTrue(total['operations'])
+                        self.assertTrue(effective['peak_memory'])
+                        self.assertTrue(effective.get('storage') or effective.get('peak_by_format'))
+
     def test_colbrook_inventory_matches_the_library_constructors(self):
-        page = self.pages['implementation:spectral-subdivision/colbrook']
-        variants = theorem_data(BLOCK.search(page.body)[1], self.declarations)['models']
+        page = self.pages['implementation:complex-schur-spectral-subdivision/colbrook-schur']
+        variants = theorem_data(BLOCK.search(page.body)['body'], self.declarations)['models']
         groups = ('MatrixOp', 'ScalarOp', 'IndexOp', 'SampleOp', 'CmpTst', 'IdxTst', 'Bookkeeping')
         constructors = {}
         for name in groups:
@@ -295,15 +509,27 @@ class ExtendedPublishedEvidenceTests(unittest.TestCase):
                 return
             (api / 'operation-models.json').write_text(json.dumps(registry))
             output = Explorer.operation_models(explorer)
-        dense = registry['dense']
-        self.assertEqual(set(dense['kernels']), set(registry['members'][dense['signature']]))
-        self.assertIn('MatrixOp.qr', output)
-        self.assertIn('IsQRErr', output)
-        self.assertIn('Hermitian', output)
-        for profile in registry['profiles'].values():
-            self.assertIn(profile['title'], output)
-            for name in profile['sources'] + profile['operations'] + profile['queries']:
-                self.assertIn('/declarations/' + name + '/', output)
+            details = {}
+            explorer.write = lambda path, title, body, *args: details.update({path: body})
+            explorer.reference_list = lambda kind, sources: ' '.join(sources)
+            Explorer.write_operation_model_pages(explorer)
+        self.assertNotIn('<details', output)
+        for group in registry.get('profile_groups', []):
+            self.assertIn('<h1 class="model-section-title">' + group['title'] + '</h1>', output)
+        families = {option: family for family, interface in registry.get('interfaces', {}).items()
+                    for option in interface['guarantees']}
+        for key, profile in registry['profiles'].items():
+            path = 'operation-models/' + families.get(key, key)
+            self.assertIn('href="/explore/' + path + '/"', output)
+            detail = details[path]
+            if key in families:
+                self.assertIn('location.replace', details['operation-models/' + key])
+                detail = detail.split('data-guarantee-panel id="' + key + '"', 1)[1].split('data-guarantee-panel', 1)[0]
+            self.assertIn(profile['sources'][0], detail)
+            if 'contracts' in profile:
+                expected = sum(len(registry['members'][family]) for family in profile['contracts'])
+                self.assertEqual(detail.count('<section class="explorer-card model-operation">'), expected)
+                self.assertNotIn('<details', detail)
 
     def test_source_disclosures_and_statement_kinds(self):
         for identity in IMPLEMENTATIONS:

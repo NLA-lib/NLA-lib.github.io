@@ -42,6 +42,9 @@ of stored execution. State the bridge assumptions instead of inheriting accuracy
 related algorithm. A sufficient precision in bits is not a full bit-operation count: the
 latter also needs bit costs for arithmetic, kernels and sampling. Give actual cost formulas,
 parameter requirements and norms, rather than saying that a run meets its stated budget.
+Write operation-count bounds as explicit formulas in the relevant sizes and named caps
+when available. Use $\le$ for upper bounds and a bare expression for an exact count,
+including $0$ for unused operations.
 
 ## Coverage and presentation are separate reviews
 
@@ -108,6 +111,10 @@ not whether an algorithm or theorem exists in the library.
 
 ## Algorithm names and abbreviations
 
+Name a mathematical page for the procedure its implementations share. Use the task page to group related methods. For example, the Eigenvalues task groups Hermitian spectral bisection and complex Schur decomposition by spectral subdivision under spectral divide-and-conquer. Each method page explains one split and how the smaller solutions give the requested factorization.
+
+Nest a paper’s routine under the method it implements. Put the routine name and attribution in its title, and use a recognizable slug such as `shah-eigh` or `colbrook-schur`. Describe its kernel choices, parameters, stopping rules, and proved guarantees there. A different pivot rule or sign kernel can be described within the method page or its implementations. Give a variant its own mathematical page when it has a distinct mathematical procedure with a specification or analysis to present independently. Preserve established names as search aliases.
+
 Base method titles give the full name followed by the established abbreviation, such as
 Generalized Nyström (GN), Randomized subspace iteration (RSI), Randomized block Krylov
 iteration (RBKI), Nyström subspace iteration (NysSI), and Nyström block Krylov iteration
@@ -122,12 +129,16 @@ expand member abbreviations in their introductions.
 Algorithm names inside mathematics use lowercase sans-serif, for example `\mathsf{gn}`,
 `\mathsf{rsi}`, and `\mathsf{rbki}`. Formal Lean identifiers keep their source spelling.
 
+Name reusable components independently of the solvers that call them. The [Newton iteration for the matrix sign](algorithms/matrix-sign-newton/index.md) and [Newton–Schulz iteration for the matrix sign](algorithms/matrix-sign-newton-schulz/index.md) have general method pages. Put `uses` on the implementation page when the component is a choice made by that particular solver. Cite the paper in the statement of a paper-specific guarantee.
+
 ## Relationships and generated metadata
 
-The arithmetic-models page uses `{{ generated:operation-models }}` to present the library’s
-preferred profiles, allowed calls, queries and optional dense-kernel assumptions. Their source
-is `docs/ops-models.toml` in NLAlib. Extraction checks its references and the dense constructor
-list. The Explorer publishes the snapshot’s registry as `api/v1/operation-models.json`.
+The Operation models page lists library models by name with links to their Lean definitions.
+`{{ generated:operation-models }}` follows the groups and order in NLAlib’s `docs/ops-models.toml`.
+The complete model registry remains available at `api/v1/operation-models.json`.
+Implementation-specific models and their contracts appear on the implementation page. A program with a closed library
+signature can cite a compiled runner that uses the profile’s interpreter and resource
+model. Cite a separate numerical theorem for each schedule that has one.
 
 - **Task pages own placement.** The Algorithms entry point lists tasks. Each task
   defines its own ordered `groups` in front matter and renders them with
@@ -248,9 +259,23 @@ An unsourced theorem is rejected. Unknown result/declaration names, wrong statem
 kinds, missing relationships, duplicate routes, and unknown generated markers reject
 the build. Metadata associations never establish an execution or accuracy guarantee.
 
-## Structured implementation theorems
+## Structured implementations and results
 
-Lead each ready Ops implementation with a block labeled `Main theorem`, before the first section heading. Give it a title that names the mathematical conclusion. Select the model for which the implementation and the cited results apply. Fill the following four sections for that model.
+Lead a ready Ops implementation with a `::: implementation` block closed by `::: end-implementation`. Describe the actual program with `id`, `input`, `output`, `algorithm` and `algorithm_sources`. Give the model’s available cost bounds and cite their evidence in `cost_sources`. A program can be documented without an accuracy theorem. In that case omit the result label, assumptions, conclusion and theorem sources. The page shows the interface and available costs on their own.
+
+For a proved main result, add `label: Main theorem`, a title naming the conclusion, its hypotheses, accuracy statement and sources. Existing `::: implementation-theorem` blocks continue to require a result.
+
+Use `input` for caller-supplied data and controls. Give values chosen by the program in an optional `computed_parameters` table using the same named entries as inputs. Put parameters used only to state a guarantee in the result. Express the primary cost in terms of exposed dimensions and controls, with prices from the selected model. Substitute a theorem’s recommended schedule only in the corresponding specialization. A wrapper that chooses its own caps gives their formulas in terms of its public inputs.
+
+### When a result qualifies as the Main theorem
+
+Choose the strongest proved conclusion a caller can use about the displayed routine in the selected model. Apply the following checks to each model separately.
+
+1. **Identify the run.** Cite the program for the pseudocode and the Lean declaration or declarations that connect its execution to the claimed conclusion. If the proof uses an abstract recurrence, a kernel contract or a linked implementation, identify the correspondence theorem or state the contract as a hypothesis.
+2. **Match the promise to the proof.** State what the caller supplies, how parameters are chosen, and exactly what follows about the returned objects. Preserve conditions such as successful execution or checker acceptance in the headline itself. A claim that a randomized routine succeeds with probability at least $1-p$ needs a bound for the returned answer under the original draw law, including failure exits.
+3. **Account for work and memory at those parameters.** Cite the evidence for each displayed bound and give its units and scope. Several Lean declarations can support the block when they apply to the same program, model and parameter choices. If only scratch is bounded, label the row “Peak scratch” and identify the missing caller storage. Apply the same rule to a partial work bound.
+
+A model with only a resource theorem can headline that resource bound. Give it a title that states what was proved. For example, on the [Colbrook implementation](algorithms/complex-schur-spectral-subdivision/implementations/colbrook-schur.md), the dense model has an accuracy guarantee under its kernel contracts. The linked scalar model can headline its proved work and storage. Promoting the same accuracy claim there also requires accuracy contracts for the linked multiplication, QR and solve routines.
 
 ### Algorithm
 
@@ -267,20 +292,41 @@ Write the statement in the order in which a caller can use it:
 2. **Choose the parameters.** Define the rounding precision, iteration caps, sample sizes and thresholds as functions of the inputs. For a long schedule, put intermediate definitions in the expandable `parameter_definitions` field and link the implementing declaration. Say which choices the caller makes before any randomness is drawn. State the remaining input, arithmetic and oracle hypotheses.
 3. **State the conclusion.** Name the returned objects, the error or residual bound, the norm, and the probability of the event when proved. For a randomized solver, state the probability over the original draw law and define success from the returned answer. Include every rejection, fallback or failure to return in the accounting. Put an optional checker in a separate certificate. When only checker soundness is proved, identify the missing success bound and headline the strongest result actually proved. Bind the headline to the program and model in its proof. For an exact deterministic routine, use its actual inputs, hypotheses and equality.
 
-Write the hypotheses and conclusion as a short paper theorem. Put the first two steps in `assumptions` and the conclusion in `accuracy`. Put long schedules in `parameter_definitions` and distinguish any open numerical target outside the theorem. The parameters here must be the ones used in Algorithm and Costs.
+The visible statement must stand on its own. Introduce each nonstandard symbol before its first use in the selected model. Give derived caps, tolerances and logarithmic factors by formula and identify which are chosen by the caller. State the run covered, the norm, the probability event and the output scaling where applicable. A cost section can be linked or read independently: repeat a short definition beside its first bound, or substitute it out. Reserve disclosures for derivations and longer schedules.
+
+Write the hypotheses and conclusion as a short paper theorem. Put the first two steps in `assumptions` and the conclusion in `accuracy`. Define the parameters and state the numerical hypotheses before the conclusion. Put long schedules in `parameter_definitions`, which renders inside the statement. Give a derived result its own card following the theorem. A `corollary` supplies its own `title`, `statement` and Lean `source`. Keep the model and snapshot conditions with the corollary. Use the mathematical title as the result heading, with the result kind above it. On the implementation page, Algorithm, Costs and Results are peer sections. Put inputs, outputs and pseudocode under Algorithm. Operation model groups the selector, model notes and operation contracts. Under Costs, show Total work and Peak memory as visible headlines. Put their details in separate Breakdown disclosures. Qualify a stage-specific peak with the stage name. Results holds the main theorem and any corollaries as separate cards. Each card gives its hypotheses, conclusion and evidence. The operation-model selector applies across the three sections. The parameters here must be the ones used in Algorithm and Costs.
+
+Algorithm is a single collapsible block. Group Input and Output together, then show Pseudocode in reading order. Operation contracts has its own disclosure below the model selector. Use `guarantees` on an arithmetic model for contracts shared across its results. Use a model variant’s `operation_guarantees` for a contract specific to one execution profile. A named model must provide per-operation contracts, an explicit model guarantee, or a standard arithmetic profile. List every base operation in the selected signature in both the work Breakdown and Operation contracts. List a primitive that the program never calls with a zero count and `unused: true`, and keep its contract visible. A composite routine expands to the primitives of the selected model. Set `operation_signature` on models using the registered Ops families to validate coverage, and use `use_group_bound: true` when only a joint bound on the group is available. Put a model-specific `contract` on each primitive in the cost tree, including any exactness, accuracy, range or sampling assumptions. Introduce each input and returned object, with its shape, before the first bound that uses it. Identify any auxiliary object whose existence the bound guarantees. Use `contract: true` when the existing guarantee is the primitive contract. Parent and child operations keep the same order in both views.
+
+### Related implementations
+
+Publish an implementation page only for an Ops program at the displayed input and output interface. The work and peak memory bounds cover the full call in the selected model. Keep mathematical drivers and accuracy wrappers outside the implementation listing until their full interface has resource evidence. Use optional named groups in the algorithm’s implementation list, ordered by the distinction a reader needs to choose a program. Each implementation page ends with links to its siblings, with members of its group first. Compatible models carry over when following a link.
+
+Use `requires_certificate` to include a page only in snapshots that contain its named Lean theorem. Use `requires_program` on a model to identify the corresponding `Ops.Program` declaration.
+
+```yaml
+implementation_groups:
+- title: Shah’s EIGH
+  implementations: [shah-eigh]
+```
 
 ### Costs
 
-Put **total worst-case work for the entire algorithm** in a table row. Use the parameter choices from Guarantee to express the headline in the input dimensions and requested accuracy wherever possible. Keep a failure budget, conditioning assumption or oracle price visible when the bound depends on it. If a cap remains free, state the bound in that cap. Put the pre-substitution formula or exact polynomial in the detail when it helps explain the headline.
+Use the [library cost convention](https://github.com/NLA-lib/NLAlib/blob/main/docs/contributing/programs.md#reporting-the-cost-of-a-routine). Identify the selected Ops program, its primitive signature and any link table. State model-wide prices once in Operation model. Put primitive behavior, accuracy, and sampling contracts under Operation contracts.
 
-- **Scalar arithmetic.** Report arithmetic work in big O, including the scalar work inside linked routines. Use an expandable arithmetic subtotal with child rows for the relevant primitives, each giving its whole-algorithm big-O count. Give draws, queries and bookkeeping their own groups when the model charges them. Exact constants and proved zero counts may appear in the detail.
-- **Dense operations.** Give **each abstract kernel its own child row under total work**. The closed row shows that kernel's **total work over all its calls** in the theorem's parameters. Opening it shows the operand shapes, the assumed work price for one call at those shapes, and the multiplicities or size bounds used to obtain the row total. For a kernel with price $w(s)$ at shape $s$, bound the sum of $w(s)$ over every call in the run. When block sizes depend on earlier splits, use the proved bounds on the sequence of shapes. Report arithmetic outside the kernels separately in big O. The headline total includes each contribution once.
+**Total work.** Keep the headline visible and use a single whole-program big-O bound in ops when the model has a common work unit. Express it in the displayed input dimensions and requests. Substitute parameters the program computes internally. A supplied kernel price or an independently supplied cap can appear in the headline. Absorb parameter arithmetic only when its work is bounded in the selected model. Include all executed phases, including preprocessing, parameter selection, and output conversion. Use an exact formula when it is the clearest statement, and put long bounds and their derivations in `work_breakdown_note`. Cite the work theorem and any bound needed to eliminate an internal parameter. When replacing a program or its arithmetic model, recheck both headlines against that entry point. Distinguish a static bound that prices every slot at maximum order from a run bound proved by summing the sizes actually visited. If only a phase has a closed bound, label that phase and state what is known for the whole program. For an automatic driver, cite the theorem that combines the measured setup and output work with the solver at its computed dimensions. Give the request-dependent bounds on those dimensions in the breakdown. When that theorem lands in different snapshots for different operation models, select the headline, its derivation and its source for each model using that model’s declaration.
 
-An `operations` table supplies the cost section on its own. Use a single total as the parent of its contributions. Nest scalar primitives under the arithmetic subtotal in either model. Charge a routine implemented in scalar instructions there, including any explicit triangular substitutions. Keep derivations and scope in the expanded entries. Each `operations` row uses `name` and `count` for its closed summary and `guarantee` for its expanded explanation. Set `operation_measure: work` for a table of weighted totals so the amount column reads “Total work”. Use nested `operations` for the arithmetic breakdown. Identify the source of a component bound. Where only an aggregate theorem is available, keep the proved aggregate and identify any component price or total that is still unspecified.
+**Oracle work.** Preserve oracle calls as counts when the oracle has an abstract price. For a matvec model, show operator calls plus other work. Give each surviving oracle its own count, including adjoint or preconditioner calls. Mark query rows with `oracle` and document how `other_work` is priced. Keep unlike units separate whenever the model supplies no common work unit.
+
+**Breakdown.** Start collapsed below Total work. Reuse the same primitive families, names, and order as Operation contracts for the selected model. For dense stored programs, list surviving matrix kernels first, then parameter arithmetic if present, scalar arithmetic and words, sampling, indices, comparisons, and bookkeeping. Give each primitive a visible whole-run count or count bound. Use `$\le$` for upper bounds and a bare number or formula for an exact count, including zero for an unused operation. Name and define any joint budget inherited by several operations. Count a joint budget once. Give matrix-call dimensions in `calls.shape` and the multiplicity in `calls.multiplicity`. When call sizes vary, use one row per primitive. Define its shape multiplicity in the disclosure and write its summed price in `calls.aggregate_work`. For QR, if $c_{m,n}$ calls have shape $m\times n$, the contribution is $\sum_{m,n}c_{m,n}T_{\rm QR}(m,n)$ ops. A run-level count bound does not imply that many calls at every size. Keep any further per-level estimate in the derivation.
+
+**Work per call.** A primitive disclosure gives just its price in the headline's work unit. A unit-price addition, draw, or bookkeeping instruction displays `1 op`. Use `work_per_call` for a separately priced primitive and `calls.price` for a supplied kernel. Define its price and dimensions at the generic call interface. Place real-flop accounting in a separate `flop_bound` when the count is supported, and specify which operations it counts. A linked kernel belongs to the primitive families that execute its body. Sum surviving kernel prices over the actual call shapes, using the level partition or another proved constraint when available.
+
+Set one `total: true` row with `unit: ops` for summed work. Identify each primitive with its registered `primitive` id wherever the catalog contains it. The weighted-work table uses `operation_measure: work` with `charge: kernel` for priced kernel rows and `charge: instructions` for instruction groups. An implementation's breakdown uses the same operation tree as its contracts.
 
 ### Memory
 
-Use `peak_by_format` for one row per storage type, with its contents and peak live amount in words or bytes. Count caller-owned buffers once, add simultaneously live scratch, and state any assumption on caller-supplied capacity. If an abstract kernel supplies only a workspace bound in bytes, give it a row and count the active call once. Charge scratch in a linked kernel to its actual word format. A short `memory_notes` sentence can give a combined byte bound and define word widths. Where only part of the footprint is known, give its scope explicitly.
+Keep **Peak memory** visible when the theorem supplies a total. Start its Breakdown collapsed. Set `peak_memory` to the bound including its units. For a stage-specific peak, supply `during` and `bound` so the stage is visible on the collapsed row. Expand it into resident buffers and peak scratch, or use `peak_by_format` for one child row per storage type, with its contents and peak live amount in words or bytes. Count caller-owned buffers once, add simultaneously live scratch, and state any assumption on caller-supplied capacity. If an abstract kernel supplies only a workspace bound in bytes, give it a row and count the active call once. Charge scratch in a linked kernel to its actual word format. A short `memory_notes` sentence can give a combined byte bound and define word widths. Where only part of the footprint is known, give its scope explicitly.
 
 ### Authoring skeleton
 
@@ -310,23 +356,36 @@ models:
       Fix <inputs, dimensions and applicable accuracy and probability requests>.
       Choose <parameters> by <formula or schedule>. Assume <remaining hypotheses>.
     accuracy: <returned objects, conclusion and applicable probability or acceptance condition>
+    work_breakdown_note: <explicit bound, derivation, and definitions for component counts>
     operation_measure: work
     operations:
-    - name: All operations
+    - name: Total work
       total: true
-      count: <whole-algorithm work after parameter selection>
+      count: <whole-program work in terms of the inputs and supplied model prices>
+      unit: ops
       guarantee: <which computations are included and how their costs add>
       operations:
       - name: <abstract kernel>
+        charge: kernel
+        primitive: matrix-multiply
+        calls:
+          shape: <operand dimensions>
+          multiplicity: <calls at this shape, or count per variable-size node>
+          price: <work per call in the selected model>
         count: <whole-algorithm work for this kernel>
+        unit: ops
         guarantee: <call shapes, assumed work per call and how the calls sum to this bound>
       - name: Scalar arithmetic
+        charge: instructions
         count: <whole-algorithm arithmetic in big O>
+        unit: ops
         guarantee: <scope of the arithmetic charge>
         operations:
         - name: <scalar primitive>
-          count: <whole-algorithm count in big O>
-          guarantee: <where this work is incurred>
+          primitive: <registered primitive id>
+          count: <whole-program call count or bound>
+          contract: <generic behavior or arithmetic guarantee>
+          guarantee: <basis for the count>
     peak_by_format:
     - name: <storage type>
       holds: <contents>
@@ -338,10 +397,16 @@ Omit the linked-operations list for an implementation with no replacements. Use 
 
 The `models` keys come from the page's `arithmetic_models`. Use `model_note` for a short identification of the signature or implementation beside the selector. When an implementation first appears in a later snapshot, identify its declaration with `requires_program` in the model's front matter. Where a library change affects an individual row or paragraph, `if_declaration` selects its `present` or optional `absent` value from the extraction. Use `finite_execution.source` and `finite_execution.statement` for a finite-execution theorem and its precise hypotheses and conclusion. A list supports several such guarantees in one model. Keep guarantees supported in every snapshot in `sources`. The selector affects its theorem, the Copy link action captures its selection, and all variants remain readable without JavaScript.
 
+Use a natural-language model title in the selector. Name linked kernel algorithms under Algorithm.
+For a checked standard scalar model, `library_model` names the Lean `declaration`, the linked
+`program` and the positive call `check`. The Library indicator appears when that evidence is
+in the snapshot. For a custom model, set `custom_model: true` and describe its extra primitives
+or supplied prices in `model_note`. The selector displays a warning icon beside its title.
+
 ## Programs and models of an implementation page
 
 An algorithm page is a named algorithm, with its attribution where the library cites one
-(Hessenberg shifted QR (BGS), Hermitian spectral bisection (Shah)). Its implementation pages are its
+(Hessenberg shifted QR (BGS), Hermitian spectral bisection). Its implementation pages are its
 certified programs. Title a program by what distinguishes it, for example "Exact arithmetic
 (BGS I)"; the page shows the algorithm above the title, and `search_aliases` keeps older names
 findable. A further algorithm of the same kind is a sibling algorithm page in the same task
@@ -395,12 +460,9 @@ an unknown id selects the first model. A written `title` instead
 of `arithmetic` is only for a model that the vocabulary does not describe; add a vocabulary
 entry when a second page needs it.
 
-**Offer a model only when the library has a reviewed statement** for that program in that
-model. Everything else goes once under `## Not yet presented`.
+Offer a model when the extracted library contains the program and supports its stated contracts. A program may have resource bounds before it has an accuracy theorem.
 
-**Order for page-wide selectors**: Algorithm (the listing, independent of the model), Model of arithmetic,
-Operations and Storage, Accuracy, Not yet presented. Put what holds for every model outside
-model blocks. Put what differs inside:
+The implementation viewer orders Operation model, Algorithm, Costs and Results. Additional authored sections can expand on the selected model. Put shared material outside model blocks and model-specific details inside them.
 
 ```markdown
 ::: model exact
@@ -500,3 +562,5 @@ Place a standalone `{{ statement:cg-chebyshev-bound }}` in any page to include t
 statement. Its text, Lean evidence link, and permanent editor identity are shared;
 the connecting exposition remains in the containing page. Existing inline blocks
 are supported for compatibility, including explanatory definitions.
+
+Library operation models publish a one- or two-sentence summary, their closed operation and query families, call guarantees, accuracy parameters and work per call in the library registry. Define each accuracy parameter, identify who supplies it, and state how derived coefficients depend on it. Keep routine tolerances and failure probabilities with the routine. A selector referencing a registered model takes its summary from that same entry. List direct model imports explicitly. An import preserves the parent’s operations, contracts and prices. Sharing an operation family alone is insufficient. Each model has a permanent detail page. Document every operation and query with its own guarantee and price. For a rounded operation, give the rounding rule or error bound and the domain on which it holds. Give the price on its own line and the mathematical contract below. Use KaTeX for definitions and bounds, and define every symbolic work function with its arguments and units. Group profiles with the same operations, queries and prices on one interface page. Give each numerical guarantee a distinct selector value and linkable fragment. State the cell type and the decoding separately from the arithmetic law.

@@ -1,0 +1,287 @@
+# One call at the primitive interface. Caller counts and theorem prices belong to the routine.
+
+[matrix-multiply]
+count_unit = 'matrix products'
+definition = 'Multiply an $m\times k$ matrix by a $k\times n$ matrix to produce an $m\times n$ matrix.'
+per_call = 'In classical dense real arithmetic with $k\ge1$, the dot products use $mkn$ multiplications and $mn(k-1)$ additions.'
+
+[full-qr]
+count_unit = 'QR factorizations'
+definition = 'Factor an $m\times r$ matrix as $\mathbf{A}=\mathbf{Q}\mathbf{R}$ with a full $m\times m$ orthogonal or unitary $\mathbf{Q}$ and an $m\times r$ upper trapezoidal $\mathbf{R}$.'
+per_call = 'For $1\le r\le m$, dense Householder reduction and formation of the full $\mathbf{Q}$ take $O(m^2 r)$ arithmetic operations. A square call takes $O(m^3)$.'
+
+[right-upper-triangular-solve]
+count_unit = 'triangular solves'
+definition = 'Given an $m\times m$ nonsingular upper triangular $U$ and an $r\times m$ matrix $B$, solve $XU=B$ for $X$.'
+per_call = 'One solve with $r$ right-hand sides of length $m$. Classical substitution uses $O(rm^2)$ arithmetic operations.'
+
+[matvec]
+count_unit = 'matvec calls'
+definition = 'Apply a specified $m\times n$ linear operator to one length-$n$ vector, returning a length-$m$ vector.'
+per_call = 'One operator application. The operator model supplies the work per application for these dimensions.'
+
+[adjoint-product]
+count_unit = 'adjoint matvec calls'
+definition = 'Apply the adjoint of an $m\times n$ operator to a length-$m$ vector, returning a length-$n$ vector.'
+per_call = 'One adjoint-oracle application, charged at its declared price.'
+
+[inverse-preconditioner-product]
+count_unit = 'preconditioner calls'
+definition = 'Apply the supplied inverse preconditioner to a residual vector.'
+per_call = 'One preconditioner application at the vector length. Its work depends on the supplied preconditioner.'
+
+[dot-product]
+count_unit = 'dot products'
+definition = 'Reduce the pairwise products of two length-$n$ vectors to one scalar, conjugating the first vector for a Hermitian inner product.'
+per_call = 'One length-$n$ dot product. For real vectors and $n\ge1$, the usual evaluation uses $n$ multiplications and $n-1$ additions.'
+
+[axpy]
+count_unit = 'AXPY calls'
+definition = 'Update a length-$n$ vector by $y\gets y+\alpha x$.'
+per_call = 'One length-$n$ AXPY. For real data the usual evaluation uses $n$ multiplications and $n$ additions.'
+
+[vector-copy]
+count_unit = 'vector copies'
+definition = 'Copy the entries of one length-$n$ vector into another.'
+per_call = 'One vector copy, moving $n$ entries with zero arithmetic flops.'
+
+[componentwise-division]
+count_unit = 'vector divisions'
+definition = 'Divide each of the $n$ vector entries by a scalar.'
+per_call = 'One length-$n$ vector call. Direct real arithmetic uses $n$ divisions.'
+
+[basis-extension]
+count_unit = 'basis extensions'
+definition = 'Extend a stored basis with a block of candidate vectors and return the extension coefficients.'
+per_call = 'One extension call, priced by the row count, current basis width and incoming block width.'
+
+[addition]
+count_unit = 'additions'
+count_only = true
+definition = 'Add two scalar operands.'
+per_call = 'One scalar addition at the selected precision, charged at the arithmetic model’s instruction weight.'
+
+[subtraction]
+count_unit = 'subtractions'
+count_only = true
+definition = 'Subtract the second scalar from the first.'
+per_call = 'One scalar subtraction at the selected precision, charged at the arithmetic model’s instruction weight.'
+
+[negation]
+count_unit = 'sign changes'
+count_only = true
+definition = 'Change the sign of a scalar.'
+per_call = 'One scalar negation at the selected precision, charged at the arithmetic model’s instruction weight.'
+
+[multiplication]
+count_unit = 'multiplications'
+count_only = true
+definition = 'Multiply two scalars.'
+per_call = 'One scalar multiplication at the selected precision, charged at the arithmetic model’s instruction weight.'
+
+[division]
+count_unit = 'divisions'
+count_only = true
+definition = 'Divide one scalar by another.'
+per_call = 'One scalar division at the selected precision, charged at the arithmetic model’s instruction weight.'
+
+[square-root]
+count_unit = 'square roots'
+count_only = true
+definition = 'Take the square root of a scalar.'
+per_call = 'One scalar square root at the selected precision, charged at the arithmetic model’s instruction weight.'
+
+[scalar-literal]
+count_unit = 'instructions'
+definition = 'Write a literal scalar to a word.'
+per_call = 'One modeled instruction, charged at its declared work weight (one unit under unit instruction pricing).'
+
+[zero-literal]
+count_unit = 'instructions'
+definition = 'Write a scalar zero.'
+per_call = 'One modeled instruction, charged at its declared work weight (one unit under unit instruction pricing).'
+
+[scalar-copy]
+count_unit = 'instructions'
+definition = 'Copy one stored scalar word.'
+per_call = 'One modeled instruction, charged at its declared work weight (one unit under unit instruction pricing).'
+
+[index-literal]
+count_unit = 'instructions'
+definition = 'Write a literal unsigned index.'
+per_call = 'One modeled instruction, charged at its declared work weight (one unit under unit instruction pricing).'
+
+[index-copy]
+count_unit = 'instructions'
+definition = 'Copy one index word.'
+per_call = 'One modeled instruction, charged at its declared work weight (one unit under unit instruction pricing).'
+
+[index-to-scalar]
+count_unit = 'instructions'
+definition = 'Convert an index to a scalar word.'
+per_call = 'One modeled instruction, charged at its declared work weight (one unit under unit instruction pricing).'
+
+[less-than]
+count_unit = 'comparisons'
+definition = 'Test whether one operand is strictly smaller than another.'
+per_call = 'One modeled instruction, charged at its declared work weight (one unit under unit instruction pricing).'
+
+[less-than-or-equal]
+count_unit = 'comparisons'
+definition = 'Test whether one operand is at most another.'
+per_call = 'One modeled instruction, charged at its declared work weight (one unit under unit instruction pricing).'
+
+[equality]
+count_unit = 'comparisons'
+definition = 'Test equality of two operands.'
+per_call = 'One modeled instruction, charged at its declared work weight (one unit under unit instruction pricing).'
+
+[zero-test]
+count_unit = 'tests'
+definition = 'Test whether a scalar is zero.'
+per_call = 'One modeled instruction, charged at its declared work weight (one unit under unit instruction pricing).'
+
+[positive-test]
+count_unit = 'tests'
+definition = 'Test whether a scalar is positive.'
+per_call = 'One modeled instruction, charged at its declared work weight (one unit under unit instruction pricing).'
+
+[read-unsigned-index]
+count_unit = 'instructions'
+definition = 'Read a stored unsigned index.'
+per_call = 'One modeled instruction, charged at its declared work weight (one unit under unit instruction pricing).'
+
+[floor-scalar-to-index]
+count_unit = 'instructions'
+definition = 'Convert a scalar to an index by taking its floor on the admitted range.'
+per_call = 'One modeled instruction, charged at its declared work weight (one unit under unit instruction pricing).'
+
+[read-index-variable]
+count_unit = 'instructions'
+definition = 'Read the current value of a bound index.'
+per_call = 'One modeled instruction, charged at its declared work weight (one unit under unit instruction pricing).'
+
+[read-index-constant]
+count_unit = 'instructions'
+definition = 'Evaluate a constant index.'
+per_call = 'One modeled instruction, charged at its declared work weight (one unit under unit instruction pricing).'
+
+[index-addition]
+count_unit = 'instructions'
+definition = 'Add two indices.'
+per_call = 'One modeled instruction, charged at its declared work weight (one unit under unit instruction pricing).'
+
+[index-subtraction]
+count_unit = 'instructions'
+definition = 'Subtract two indices in index arithmetic.'
+per_call = 'One modeled instruction, charged at its declared work weight (one unit under unit instruction pricing).'
+
+[index-multiplication]
+count_unit = 'instructions'
+definition = 'Multiply two indices.'
+per_call = 'One modeled instruction, charged at its declared work weight (one unit under unit instruction pricing).'
+
+[index-division]
+count_unit = 'instructions'
+definition = 'Compute the integer quotient of two indices.'
+per_call = 'One modeled instruction, charged at its declared work weight (one unit under unit instruction pricing).'
+
+[resolve-operand-address]
+count_unit = 'instructions'
+definition = 'Resolve an operand reference to its storage location.'
+per_call = 'One modeled instruction, charged at its declared work weight (one unit under unit instruction pricing).'
+
+[skip]
+count_unit = 'instructions'
+definition = 'Execute an empty instruction.'
+per_call = 'One modeled instruction, charged at its declared work weight (one unit under unit instruction pricing).'
+
+[sequence]
+count_unit = 'instructions'
+definition = 'Sequence two program statements.'
+per_call = 'One modeled instruction, charged at its declared work weight (one unit under unit instruction pricing).'
+
+[choose-branch]
+count_unit = 'instructions'
+definition = 'Select a branch using the computed condition.'
+per_call = 'One modeled instruction, charged at its declared work weight (one unit under unit instruction pricing).'
+
+[loop-control]
+count_unit = 'instructions'
+definition = 'Execute the control instruction for a loop.'
+per_call = 'One modeled instruction, charged at its declared work weight (one unit under unit instruction pricing).'
+
+[loop-iteration]
+count_unit = 'instructions'
+definition = 'Begin a loop iteration.'
+per_call = 'One modeled instruction, charged at its declared work weight (one unit under unit instruction pricing).'
+
+[early-loop-exit]
+count_unit = 'instructions'
+definition = 'Exit the current loop early.'
+per_call = 'One modeled instruction, charged at its declared work weight (one unit under unit instruction pricing).'
+
+[bind-index]
+count_unit = 'instructions'
+definition = 'Bind the result of an index query.'
+per_call = 'One modeled instruction, charged at its declared work weight (one unit under unit instruction pricing).'
+
+[allocate-buffer]
+count_unit = 'instructions'
+definition = 'Open a scoped temporary buffer.'
+per_call = 'One modeled instruction, charged at its declared work weight (one unit under unit instruction pricing).'
+
+[release-buffer]
+count_unit = 'instructions'
+definition = 'Release a scoped temporary buffer.'
+per_call = 'One modeled instruction, charged at its declared work weight (one unit under unit instruction pricing).'
+
+[enter-procedure-frame]
+count_unit = 'instructions'
+definition = 'Enter a subroutine frame.'
+per_call = 'One modeled instruction, charged at its declared work weight (one unit under unit instruction pricing).'
+
+[gaussian-draws]
+count_unit = 'draws'
+definition = 'Read one Gaussian sample word from its stream.'
+per_call = 'One sample read at the model’s sampler price.'
+
+[uniform-draws]
+count_unit = 'draws'
+definition = 'Read one uniform sample word from its stream.'
+per_call = 'One sample read at the model’s sampler price.'
+
+[tape-draw]
+count_unit = 'draws'
+definition = 'Consume one scalar sample from the supplied tape.'
+per_call = 'One sample read at the model’s sampler price.'
+
+[norm]
+count_unit = 'norm evaluations'
+definition = 'Compute the Euclidean norm of a vector of length $n$.'
+per_call = 'One vector norm. The direct real sum-of-squares evaluation for $n\ge1$ uses $n$ multiplications, $n-1$ additions and one square root.'
+
+[entry-copy]
+count_unit = 'entry copies'
+definition = 'Copy one stored entry to its destination.'
+per_call = 'One entry moved, with zero arithmetic flops. The storage format determines how many words move.'
+
+[sample]
+count_unit = 'samples'
+definition = 'Draw one scalar from the specified sampling stream.'
+per_call = 'One sampler call at the price of the selected distribution.'
+
+[ritz-selection]
+count_unit = 'calls'
+definition = 'Read a complex Hessenberg matrix of order $d$ and return $k$ Ritz candidates for its trailing block.'
+per_call = '$T_{\rm Ritz}(d,k)$ ops.'
+
+[terminal-eigenvalues]
+count_unit = 'calls'
+definition = 'Read a complex block of order $d$ and return its $d$ eigenvalues with algebraic multiplicity.'
+per_call = '$T_{\rm eig}(d)$ ops.'
+
+[polar-disk-sample]
+count_unit = 'calls'
+definition = 'Use the prescribed tape window to generate a complex perturbation in the supplied disk.'
+per_call = '1 op.'

@@ -15,9 +15,13 @@ implementation_declarations:
 - NLAlib.LU.rookAdvance
 arithmetic_models:
 - id: exact
+  guarantees: >-
+    Scalar arithmetic is exact after decoding, and comparisons agree with the decoded ordering. Stored index literals, index copies and bounded index queries return their specified natural values.
   arithmetic: exact
   program: stored-scalar
 - id: standard
+  guarantees: >-
+    Scalar results satisfy $|\widehat t-t|\le u|t|$ with unit roundoff $u$. Comparisons of decoded words are exact. Natural literals are exact through the declared literal bound. Stored index literals, index copies and bounded index queries return their specified natural values.
   arithmetic: standard
   program: stored-scalar
 ---
@@ -104,6 +108,7 @@ cost: |-
 operations:
 - name: All charged instructions
   count: $\leq W(N)$
+  unit: instructions
   guarantee: The source-tree polynomial above bounds the complete instruction budget, not just the arithmetic calls.
   operations:
   - name: Scalar arithmetic and copies
@@ -203,6 +208,7 @@ cost: The returned execution state contains the observed instruction log, charge
 operations:
 - name: Checked instruction log
   count: $\leq L_{\mathrm{instructions}}$
+  unit: instructions
   guarantee: The cap includes source indexing, address formation, control and allocation, as well as scalar operations
     and unsigned stores/loads/copies.
 - name: Unsigned pivot stores, loads and copies

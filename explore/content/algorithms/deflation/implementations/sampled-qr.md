@@ -11,8 +11,12 @@ library_algorithm: deflate
 library_results: false
 arithmetic_models:
 - id: word
+  guarantees: >-
+    Each sample reads the next tape word. Matrix multiplication and full QR implement the supplied word maps. The output copies the first $r$ columns of the returned basis.
   title: Stored-word operations
 - id: gaussian
+  guarantees: >-
+    Pairs of real draws form a standard complex Gaussian sketch under the tape-law assumption. The sampler, matrix product and full QR obey the stated range and normwise error bounds with factors $c_N,\mu_M(n),\mu_Q(n)$. The output copies the first $r$ basis columns.
   title: Accurate primitives and Gaussian samples
 ---
 
@@ -40,12 +44,14 @@ cost: |-
   Static work, span and peak space charge the supplied matrix primitive work and workspace functions.
 operations:
 - name: Scalar sample reads
+  primitive: tape-draw
   count: $2n^2$
   guarantee: Two real samples per complex entry.
 - name: Square matrix primitives
   count: 1 multiply, 1 QR
   guarantee: Both operate at order $n$, including when $r<n$.
 - name: Output copy
+  primitive: entry-copy
   count: $nr$ complex entries
   guarantee: Copy the requested columns.
 storage:

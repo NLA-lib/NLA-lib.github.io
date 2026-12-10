@@ -69,6 +69,7 @@ assumptions: Supply live, separated operands with sufficient capacities. The num
 memory_notes: Storage is in abstract scalar cells. Oracle backing storage is accounted for separately.
 models:
   exact:
+    model_note: CG uses [exact Level‑1 BLAS](/explore/operation-models/level-one-blas/#exact-blas) for scalar and vector arithmetic and an [exact matrix–vector oracle](/explore/operation-models/matrix-vector-oracle/#exact-matvec-oracle) for applications of the operator.
     algorithm: 'Initialize from a supplied guess $\mathbf x_0$: copy $\mathbf b$ into $\mathbf r$, subtract $\mathbf
       A\mathbf x_0$, copy $\mathbf r$ into $\mathbf p$, and compute $\rho=\operatorname{dot}(\mathbf r,\mathbf r)$.
       Vector operations and the matrix–vector product are exact primitives.'
@@ -84,23 +85,43 @@ models:
       The returned residual and direction are those of the same exact recurrence, and the stored scalar is the squared residual norm. It stops at the cap or at zero residual.
     cost: The following upper bounds include initialization. Full work and span additionally charge structural instructions
       using the chosen weights.
+    other_work:
+      count: $O(k+1)$ scalar and control instructions
+      guarantee: Scalar operations, tests and control take a constant number of instructions per round and at initialization. At linear work per vector call, all work outside the oracles is $O((n+1)(k+1))$ work units.
     operations:
     - name: Matrix–vector oracle
+      primitive: matvec
+      contract: true
+      oracle: matvec calls
       count: $\leq k+1$
       guarantee: Returns the exact product with the supplied operator.
-    - name: Dot product
-      count: $\leq 2k+1$
-      guarantee: Returns the exact inner product of the two vectors.
-    - name: Scaled vector addition
-      count: $\leq 3k+1$
-      guarantee: Updates the destination to its exact value plus the scalar times the source.
-    - name: Vector copy
-      count: $\leq 2k+2$
-      guarantee: Copies the stored vector exactly.
+    - name: Vector operations
+      count: $\leq 7k+4$
+      call_unit: vector calls
+      guarantee: One call acts on length-$n$ vectors. The bound adds the dot products, AXPYs and vector copies, including initialization.
+      operations:
+      - name: Dot product
+        primitive: dot-product
+        contract: true
+        count: $\leq 2k+1$
+        guarantee: Returns the exact inner product of the two vectors.
+      - name: Scaled vector addition
+        primitive: axpy
+        contract: true
+        count: $\leq 3k+1$
+        guarantee: Updates the destination to its exact value plus the scalar times the source.
+      - name: Vector copy
+        primitive: vector-copy
+        contract: true
+        count: $\leq 2k+2$
+        guarantee: Copies the stored vector exactly.
     - name: Scalar arithmetic and copies
       count: $O(k+1)$
+      unit: instructions
       guarantee: Exact divisions, negations and copies; all divisions reached by this run have nonzero denominators.
     - name: Positivity test
+      primitive: positive-test
+      contract: true
       count: $\leq k$
       guarantee: Returns true exactly when the decoded residual self-product is positive.
     storage:
@@ -134,21 +155,39 @@ models:
       Here $\|\mathbf v\|_{\mathbf A}^2=\mathbf v^{\mathsf T}\mathbf A\mathbf v$. If $m<k$, the stored recurrence residual is zero. Reaching the cap alone does not imply a requested tolerance.
     cost: The upper budget includes initialization and all capped rounds. Oracle work and vector-operation work
       have their declared charges.
+    other_work:
+      count: $O(k+1)$ scalar and control instructions
+      guarantee: Scalar operations, tests and control take a constant number of instructions per round and at initialization. At linear work per vector call, all work outside the oracles is $O((n+1)(k+1))$ work units.
     operations:
     - name: Matrix–vector oracle
+      primitive: matvec
+      contract: true
+      oracle: matvec calls
       count: $\leq k$
       guarantee: Returns a product with normwise error at most $e_m\|\mathbf A\|_2\|\mathbf v\|_2$.
-    - name: Dot product
-      count: $\leq 2k+1$
-      guarantee: Absolute error at most $d_n\sum_i|x_i y_i|$.
-    - name: Scaled vector addition
-      count: $\leq 3k$
-      guarantee: Componentwise absolute error at most $e_a(|y_i|+|\alpha x_i|)$.
-    - name: Vector copy
-      count: $\leq 2k+2$
-      guarantee: Copies words exactly.
+    - name: Vector operations
+      count: $\leq 7k+3$
+      call_unit: vector calls
+      guarantee: One call acts on length-$n$ vectors. The bound adds the dot products, AXPYs and vector copies, including initialization.
+      operations:
+      - name: Dot product
+        primitive: dot-product
+        contract: true
+        count: $\leq 2k+1$
+        guarantee: Absolute error at most $d_n\sum_i|x_i y_i|$.
+      - name: Scaled vector addition
+        primitive: axpy
+        contract: true
+        count: $\leq 3k$
+        guarantee: Componentwise absolute error at most $e_a(|y_i|+|\alpha x_i|)$.
+      - name: Vector copy
+        primitive: vector-copy
+        contract: true
+        count: $\leq 2k+2$
+        guarantee: Copies words exactly.
     - name: Scalar arithmetic and comparisons
       count: $O(k+1)$
+      unit: instructions
       guarantee: Scalar operations obey the selected relative-error contracts and positivity tests inspect decoded
         values exactly.
     storage:
@@ -171,6 +210,7 @@ models:
 
       Decoded comparisons are exact. Scalar error is at most $u$, dot error at most $d_n$, vector-update error at most $e_a$, and matrix–vector error at most $e_m\|\mathbf A\|_2\|\mathbf v\|_2$, with $\max\{u,d_n,e_a,e_m\}\le E$.
   standard:
+    model_note: The [Level‑1 BLAS contract](/explore/operation-models/level-one-blas/#blas) derives vector error coefficients from unit roundoff and sequential reduction. The [matrix–vector oracle](/explore/operation-models/matrix-vector-oracle/#matvec-oracle) supplies its own error allowance.
     algorithm: Initialize $\mathbf r$ and $\mathbf p$ by copying $\mathbf b$, then compute $\rho=\operatorname{dot}(\mathbf
       r,\mathbf r)$. The iterate must initially decode to zero.
     accuracy: |-
@@ -186,21 +226,39 @@ models:
       Here $\|\mathbf v\|_{\mathbf A}^2=\mathbf v^{\mathsf T}\mathbf A\mathbf v$. If $m<k$, the stored recurrence residual is zero. Reaching the cap alone does not imply a requested tolerance.
     cost: The upper budget includes initialization and all capped rounds. Oracle work and vector-operation work
       have their declared charges.
+    other_work:
+      count: $O(k+1)$ scalar and control instructions
+      guarantee: Scalar operations, tests and control take a constant number of instructions per round and at initialization. At linear work per vector call, all work outside the oracles is $O((n+1)(k+1))$ work units.
     operations:
     - name: Matrix–vector oracle
+      primitive: matvec
+      contract: true
+      oracle: matvec calls
       count: $\leq k$
       guarantee: Returns a product with normwise error at most $e_m\|\mathbf A\|_2\|\mathbf v\|_2$.
-    - name: Dot product
-      count: $\leq 2k+1$
-      guarantee: Absolute error at most $d_n\sum_i|x_i y_i|$.
-    - name: Scaled vector addition
-      count: $\leq 3k$
-      guarantee: Componentwise absolute error at most $e_a(|y_i|+|\alpha x_i|)$.
-    - name: Vector copy
-      count: $\leq 2k+2$
-      guarantee: Copies words exactly.
+    - name: Vector operations
+      count: $\leq 7k+3$
+      call_unit: vector calls
+      guarantee: One call acts on length-$n$ vectors. The bound adds the dot products, AXPYs and vector copies, including initialization.
+      operations:
+      - name: Dot product
+        primitive: dot-product
+        contract: true
+        count: $\leq 2k+1$
+        guarantee: Absolute error at most $d_n\sum_i|x_i y_i|$.
+      - name: Scaled vector addition
+        primitive: axpy
+        contract: true
+        count: $\leq 3k$
+        guarantee: Componentwise absolute error at most $e_a(|y_i|+|\alpha x_i|)$.
+      - name: Vector copy
+        primitive: vector-copy
+        contract: true
+        count: $\leq 2k+2$
+        guarantee: Copies words exactly.
     - name: Scalar arithmetic and comparisons
       count: $O(k+1)$
+      unit: instructions
       guarantee: Scalar operations obey the selected relative-error contracts and positivity tests inspect decoded
         values exactly.
     storage:
@@ -240,6 +298,7 @@ models:
     operations:
     - name: Total unit-cost instructions
       count: $O(n^2k+nk+k+n+1)$
+      unit: instructions
       guarantee: At most $33n^2k+157nk+242k+50n+127$ instructions, including scalar arithmetic, comparisons, indexing,
         addressing, loops and allocation.
     storage:

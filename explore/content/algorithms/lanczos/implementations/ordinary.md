@@ -70,7 +70,6 @@ accuracy: |
 
   - **Normalization.** $|\|\mathbf q_j\|_2^2-1|\le\varepsilon$ for $1\le j\le m$, and also for $j=m+1$ if $\beta_m>0$. If $m>0$ and $\beta_m=0$, then $\mathbf q_{m+1}=\mathbf 0$.
   - **Stopping.** $\beta_j>0$ for $1\le j<m$ and $\beta_m\ge0$. If $m<k$, then $\nu=0$ when $m=0$ and $\beta_m=0$ when $m>0$. Unused entries are zero.
-memory_notes: Measured in abstract cells.
 models:
   oracle-blas:
     input: &oracle-input
@@ -86,68 +85,100 @@ models:
     - decl:NLAlib.Krylov.Lanczos.solve
     - decl:NLAlib.Ops.Standard.Model.access
     assumptions: |
-      Suppose the selected [standard profile](/explore/arithmetic-models/#sequential) admits dimension $n$, the primitives meet its contracts, and decoded comparisons are exact. Let $u$ be the scalar unit roundoff. With error coefficients $e_m$, $d_n$, $e_a$, and $e_{\mathrm{scal}}$ for the oracle, dot products, scaled vector addition, and componentwise division, require
+      Suppose the selected [standard profile](/explore/theory/computational-models/#sequential) admits dimension $n$, the primitives meet its contracts, and decoded comparisons are exact. Let $u$ be the scalar unit roundoff. With error coefficients $e_m$, $d_n$, $e_a$, and $e_{\mathrm{scal}}$ for the oracle, dot products, scaled vector addition, and componentwise division, require
 
       $$\max\{e_m,e_a,16u,16d_n,16e_{\mathrm{scal}}\}\le\varepsilon.$$
     cost: |
-      Counts include initialization. Full work and sequential span also charge structural instructions using the model's weights.
+      Counts are upper bounds for the guarded program with cap $k$, including initialization. A primitive of length $n$ with count bound $N$ contributes at most $N w(n)$ at its declared per-call price. For example, AXPY contributes at most $2k w_{\rm axpy}(n)$. Total work also includes the other primitives and structural instructions at the model's weights.
+    other_work:
+      count: $O((n+1)(k+1))$ scalar and control instructions
+      guarantee: This counts scalar arithmetic, initialization, tests and structural instructions. Pricing each vector call at linear work gives $O((n+1)(k+1))$ work units outside the matvec oracle.
     operations:
     - &oracle
       name: Matrix–vector oracle
+      primitive: matvec
+      contract: true
+      oracle: matvec calls
+      calls:
+        shape: 'Length-$n$ input and output, with an implicit $n\times n$ operator'
       count: $\leq k$
       guarantee: |
         Given $\mathbf v$, returns $\widehat{\mathbf w}$ with $\|\widehat{\mathbf w}-\mathbf A\mathbf v\|_2\le e_m\|\mathbf A\|_2\|\mathbf v\|_2$. The model supplies the work and workspace charges.
     - name: BLAS level 1
       count: $\leq 3+7k$
+      call_unit: vector calls
       guarantee: |
-        Each call on length-$n$ vectors meets its contract in the selected [standard profile](/explore/arithmetic-models/#sequential).
+        Each call on length-$n$ vectors meets its contract in the selected [standard profile](/explore/theory/computational-models/#sequential).
       operations:
       - name: Dot product
+        primitive: dot-product
+        contract: true
+        calls:
+          shape: 'Two vectors of length $n$, scalar output'
         count: $\leq 1+2k$
         guarantee: |
           Given length-$n$ vectors $\mathbf x$ and $\mathbf y$, returns a scalar $\widehat s$ with $|\widehat s-\sum_i x_i y_i|\le d_n\sum_i |x_i y_i|$.
       - name: Scaled vector addition
+        primitive: axpy
+        contract: true
+        calls:
+          shape: 'One scalar and two vectors of length $n$, in-place output'
         count: $\leq 2k$
         guarantee: |
           Given $\alpha$, $\mathbf x$, and $\mathbf y$, overwrites $\mathbf y$ by $\widehat{\mathbf y}$ with $|\widehat y_i-(y_i+\alpha x_i)|\le e_a(|y_i|+|\alpha x_i|)$ for each $i$.
       - name: Copy
+        primitive: vector-copy
+        contract: true
+        calls:
+          shape: 'Source and destination vectors of length $n$'
         count: $\leq 1+2k$
         guarantee: Copies each of the $n$ source words into the corresponding destination position exactly.
       - name: Componentwise division
+        primitive: componentwise-division
+        contract: true
+        calls:
+          shape: 'Vector of length $n$ and scalar divisor'
         count: $\leq 1+k$
         guarantee: Given the vector $\mathbf x$ and computed norm $a>0$, overwrites $\mathbf x$ by $\widehat{\mathbf x}$ with $|\widehat x_i-x_i/a|\le e_{\mathrm{scal}}|x_i/a|$ for each $i$.
     - name: Scalar arithmetic
       count: $O(k)$
+      unit: scalar operations
       guarantee: The routine invokes $\leq 1+3k$ scalar operations directly. BLAS and the oracle charge for their internal arithmetic.
       operations:
       - &sqrt
         name: Square root
+        primitive: square-root
+        contract: true
         count: $\leq 1+k$
         guarantee: Given $x\ge 0$, returns $\widehat r$ with $|\widehat r-\sqrt{x}|\le u\sqrt{x}$.
       - &neg
         name: Negation
+        primitive: negation
+        contract: true
         count: $\leq 2k$
         guarantee: Given $x$, returns $-x$ exactly.
     - name: Initialization and tests
       count: $O(nk)$
+      unit: instructions
       guarantee: Initialization and tests use $\leq (k+2)n+4k+3$ zero literals and positivity queries combined.
       operations:
       - name: Zero literal
+        primitive: zero-literal
+        contract: true
         count: $\leq (k+2)n+2k+2$
         guarantee: &zero-literal Takes no operands and writes a word that decodes to exactly $0$.
       - &positivity
         name: Positivity query
+        primitive: positive-test
+        contract: true
         count: $\leq 1+2k$
         guarantee: Reads a stored word with decoded value $x$ and returns true exactly when $x>0$.
+    peak_memory: $\leq (k+4)n+2k+4+W(n)$ abstract cells
+    memory_notes: $W(n)$ is the largest workspace charge declared for any primitive used, including matvec. The oracle accounts for its backing storage separately.
     storage:
-    - name: Abstract cell
-      count: $O(nk+W(n))$
-      details: $W(n)$ is the largest workspace charge declared for any primitive used, including matvec. The oracle accounts for its backing storage separately.
-      parts:
-      - {name: Peak memory, count: '$\leq (k+4)n+2k+4+W(n)$'}
-      - &supplied {name: Supplied storage, count: '$(k+2)n+2k+2$'}
-      - {name: Scoped scratch, count: '$2n+2$'}
-      - {name: Primitive workspace, count: '$\leq W(n)$'}
+    - &supplied {name: Supplied storage, count: '$(k+2)n+2k+2$'}
+    - {name: Scoped scratch, count: '$2n+2$'}
+    - {name: Primitive workspace, count: '$\leq W(n)$'}
     sources:
     - decl:NLAlib.Krylov.Lanczos.Certification.algorithm
     - decl:NLAlib.Krylov.Lanczos.stmtCost_solve
@@ -162,55 +193,69 @@ models:
     - decl:NLAlib.Ops.Blas.level1Table
     - decl:NLAlib.Ops.Blas.sumSeqTable
     assumptions: |
-      Suppose scalar operations satisfy [standard rounding](/explore/arithmetic-models/#standard) with unit roundoff $u$, and decoded comparisons are exact. For the sequential vector loops, set $d_n=(1+u)^{\max(1,n)}-1$ and $e_a=(1+u)^2-1$. With the oracle's matrix–vector error coefficient $e_m$, require
+      Suppose scalar operations satisfy [standard rounding](/explore/theory/computational-models/#standard) with unit roundoff $u$, and decoded comparisons are exact. For the sequential vector loops, set $d_n=(1+u)^{\max(1,n)}-1$ and $e_a=(1+u)^2-1$. With the oracle's matrix–vector error coefficient $e_m$, require
 
       $$\max\{e_m,e_a,16u,16d_n\}\le\varepsilon.$$
     cost: |
       The budget counts scalar primitives and positivity queries. The oracle's work is charged separately.
+    other_work:
+      count: $O((n+1)(k+1))$ other work
+      guarantee: Charge unit work for linked scalar arithmetic, copies, and control. The initialization terms also apply when $k=0$.
     operations:
     - *oracle
     - name: Scalar arithmetic
       count: $O(nk)$
+      unit: scalar operations
       guarantee: |
         These counts cover the scalar expansion of the vector operations.
       operations:
       - name: Addition
+        primitive: addition
+        contract: true
         count: $\leq 2kn+(1+2k)\max(n-1,0)$
         guarantee: &addition Given $x$ and $y$, returns $\widehat z$ with $|\widehat z-(x+y)|\le u|x+y|$.
       - &subtraction
         name: Subtraction
+        primitive: subtraction
+        contract: true
         count: '$0$'
         guarantee: The primitive for $x-y$ obeys $|\widehat z-(x-y)|\le u|x-y|$. The routine forms its vector differences using negation and addition, so this primitive has count $0$.
       - name: Multiplication
+        primitive: multiplication
+        contract: true
         count: $\leq n(1+4k)$
         guarantee: &multiplication Given $x$ and $y$, returns $\widehat z$ with $|\widehat z-xy|\le u|xy|$.
       - &division
         name: Division
+        primitive: division
+        contract: true
         count: $\leq n(1+k)$
         guarantee: Given $x$ and $y\ne 0$, returns $\widehat z$ with $|\widehat z-x/y|\le u|x/y|$. Lanczos uses a positive computed norm as the divisor.
       - *sqrt
       - *neg
     - name: Copies, literals and tests
       count: $O(nk)$
+      unit: instructions
       guarantee: |
         Copies preserve words, literals write zero and comparisons branch on the decoded values.
       operations:
       - &scalar-copy
         name: Scalar copy
+        primitive: scalar-copy
+        contract: true
         count: $\leq (n+1)(1+2k)$
         guarantee: Reads one source word and writes exactly the same word to the destination.
       - name: Zero literal
+        primitive: zero-literal
+        contract: true
         count: $\leq (k+2)n+4k+3$
         guarantee: *zero-literal
       - *positivity
+    peak_memory: $\leq (k+2)n+2k+2+S_{\mathrm{seq}}(n,k)$ abstract cells
+    memory_notes: $S_{\mathrm{seq}}(n,k)$ bounds the scratch of the sequentially lowered program, including temporary allocations and primitive and query workspace. The oracle accounts for its backing storage separately.
     storage:
-    - name: Abstract cell
-      count: $O(nk+S_{\mathrm{seq}}(n,k))$
-      details: $S_{\mathrm{seq}}(n,k)$ bounds the scratch of the sequentially lowered program, including temporary allocations and primitive and query workspace. The oracle accounts for its backing storage separately.
-      parts:
-      - {name: Peak memory, count: '$\leq (k+2)n+2k+2+S_{\mathrm{seq}}(n,k)$'}
-      - *supplied
-      - {name: Scratch, count: '$\leq S_{\mathrm{seq}}(n,k)$'}
+    - *supplied
+    - {name: Scratch, count: '$\leq S_{\mathrm{seq}}(n,k)$'}
     sources:
     - decl:NLAlib.Krylov.Lanczos.Linked.Certification.specification
     - decl:NLAlib.Krylov.Lanczos.Rounded.runs_solve_seq
@@ -229,7 +274,7 @@ models:
     - decl:NLAlib.Ops.ContextLinear.table
     - decl:NLAlib.Ops.RoundedScalarBlas.table
     assumptions: |
-      Suppose scalar operations satisfy [standard rounding](/explore/arithmetic-models/#standard) with unit roundoff $u$, and decoded comparisons are exact. Set $d_n=(1+u)^{\max(1,n)}-1$ and $e_a=(1+u)^2-1$ for the sequential vector loops, and $e_m=\sqrt n\bigl((1+u)^{2n}-1\bigr)$ for the stored matrix–vector product. Require $g=d_n+u(1+d_n)<1$ and, with $t=(u+g)/(1-g)$,
+      Suppose scalar operations satisfy [standard rounding](/explore/theory/computational-models/#standard) with unit roundoff $u$, and decoded comparisons are exact. Set $d_n=(1+u)^{\max(1,n)}-1$ and $e_a=(1+u)^2-1$ for the sequential vector loops, and $e_m=\sqrt n\bigl((1+u)^{2n}-1\bigr)$ for the stored matrix–vector product. Require $g=d_n+u(1+d_n)<1$ and, with $t=(u+g)/(1-g)$,
 
       $$\max\{e_m,d_n,e_a,u,t(2+t)\}\le\varepsilon.$$
 
@@ -239,18 +284,24 @@ models:
     operations:
     - name: Total instructions
       count: $O(n^2k)$
+      unit: instructions
       guarantee: |
         The certified bound is $\leq k(33n^2+153n+302)+58n+179$ unit-cost instructions, including arithmetic, comparisons, indexing, addressing, loop control and allocation.
     - name: Scalar arithmetic
       count: $O(n^2k)$
+      unit: scalar operations
       guarantee: |
         Each stored matrix–vector product accumulates the $n$ products $A_{ij}v_j$ into each row's sum, starting from zero. It executes $n^2$ additions and $n^2$ multiplications and returns $\widehat{\mathbf w}$ with $\|\widehat{\mathbf w}-\mathbf A\mathbf v\|_2\le e_m\|\mathbf A\|_2\|\mathbf v\|_2$, using the $e_m$ defined in Guarantee.
       operations:
       - name: Addition
+        primitive: addition
+        contract: true
         count: $\leq kn^2+2kn+(1+2k)\max(n-1,0)$
         guarantee: *addition
       - *subtraction
       - name: Multiplication
+        primitive: multiplication
+        contract: true
         count: $\leq kn^2+n(1+4k)$
         guarantee: *multiplication
       - *division
@@ -258,21 +309,21 @@ models:
       - *neg
     - name: Copies, literals and tests
       count: $O(nk)$
+      unit: instructions
       guarantee: Copies preserve words, literals write zero and comparisons branch on the decoded values.
       operations:
       - *scalar-copy
       - name: Zero literal
+        primitive: zero-literal
+        contract: true
         count: $\leq 2(k+1)n+4k+3$
         guarantee: Takes no operands and writes a word that decodes to exactly $0$. The stored matrix–vector product uses it once per row to initialize the accumulator.
       - *positivity
+    peak_memory: $\leq n^2+(k+2)n+2k+2+S(n,k)$ modeled words
+    memory_notes: $S(n,k)=\operatorname{staticPeak}(R,P_{\mathrm{scalar}})(n,k)$, where $R$ is the scalar resource model and $P_{\mathrm{scalar}}$ is the actual stored scalar program. The initial modeled words comprise $n^2$ matrix entries, $n$ starting-vector entries, $(k+1)n$ basis entries and $2k+2$ packed coefficient entries. Scratch covers live temporary allocations and primitive and query workspace.
     storage:
-    - name: Abstract cell
-      count: $O(n^2+nk+S(n,k))$
-      details: $S(n,k)=\operatorname{staticPeak}(R,P_{\mathrm{scalar}})(n,k)$, where $R$ is the scalar resource model and $P_{\mathrm{scalar}}$ is the actual stored scalar program. The initial modeled words comprise $n^2$ matrix entries, $n$ starting-vector entries, $(k+1)n$ basis entries and $2k+2$ packed coefficient entries. Scratch covers live temporary allocations and primitive and query workspace.
-      parts:
-      - {name: Peak modeled words, count: '$\leq n^2+(k+2)n+2k+2+S(n,k)$'}
-      - {name: Initial modeled words, count: '$n^2+(k+2)n+2k+2$'}
-      - {name: Scratch, count: '$\leq S(n,k)$'}
+    - {name: Initial modeled words, count: '$n^2+(k+2)n+2k+2$'}
+    - {name: Scratch, count: '$\leq S(n,k)$'}
     sources:
     - decl:NLAlib.Krylov.Lanczos.Rounded.Stored.Certification.scalarSpecification
     - decl:NLAlib.Krylov.Lanczos.Rounded.Stored.Certification.scalarCountedAlgorithm

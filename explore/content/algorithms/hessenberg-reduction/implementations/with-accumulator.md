@@ -12,6 +12,8 @@ implementation_declarations:
 - NLAlib.givensReplayColumns
 arithmetic_models:
 - id: standard
+  guarantees: >-
+    Scalar results satisfy $|\widehat t-t|\le u|t|$ with unit roundoff $u$. Comparisons, conversion to an admitted index and natural literals through the supplied bound are exact.
   arithmetic: standard
   program: stored-scalar
 ---

@@ -37,6 +37,10 @@
 .explorer-link-card .explorer-card-title { text-decoration: none; }
 .explorer-link-card:hover { background: #eaeaea; }
 .explorer-link-card:focus-within { outline: 2px solid #111; outline-offset: 3px; }
+article.explorer-link-card { position: relative; }
+article.explorer-link-card > h3 a { color: inherit; text-decoration: none; }
+article.explorer-link-card > h3 a::after { content: ""; position: absolute; inset: 0; }
+article.explorer-link-card .explorer-card-note a { position: relative; }
 .cg-result, .cg-cost, .cg-model, .cg-algorithm { scroll-margin-top: 1.5rem; }
 .statement-actions { margin-top: .7rem; }
 .copy-link-status { margin-left: .7rem; color: var(--explorer-muted); }
@@ -109,21 +113,35 @@
 [data-cg-model] { margin-top: 1.3rem; }
 [data-cg-model][hidden] { display: none !important; }
 .theorem-viewer { margin-block: 1.4rem; }
-.theorem-viewer:target { outline: none; }
-.theorem-viewer > header {
-  margin: 0 0 .65rem;
+.theorem-result:target { outline: none; }
+.explore-pages main:has(.theorem-viewer) h1.page-title {
+  font-size: clamp(1.8rem, 1.55rem + 1.2vw, 2.25rem);
+  font-weight: 700;
+}
+.theorem-result > header { margin: 0 0 1rem; padding: 0; border: 0; }
+.theorem-viewer .result-kind {
+  margin: 0 0 .3rem;
+  color: var(--explorer-muted);
+  font-size: .82rem;
+  font-weight: 600;
+  letter-spacing: .05em;
+}
+.theorem-viewer .result-title {
+  margin: 0;
   padding: 0;
   border: 0;
+  font: 700 clamp(1.2rem, 1.08rem + .6vw, 1.5rem)/1.24 'Source Sans 3', sans-serif;
+  letter-spacing: -.02em;
 }
-.theorem-viewer > header h3 { margin: 0; font: italic 700 1.65rem/1.3 'Source Sans 3', sans-serif; }
-.theorem-viewer > header .theorem-subtitle { margin: .12rem 0 0; font-size: 1.05rem; color: var(--explorer-muted); }
+.theorem-result[data-corollary-for] { margin-block: 1.8rem; }
+.theorem-viewer .theorem-model-context { color: var(--explorer-muted); font-size: .88rem; }
 .theorem-model-control {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: .3rem .65rem;
   margin-bottom: .65rem;
-  font-size: .82rem;
+  font-size: .9rem;
 }
 .theorem-model-control fieldset { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
 .theorem-model-control ul { display: flex; flex-wrap: wrap; gap: .25rem; margin: 0; padding: 0; list-style: none; }
@@ -131,23 +149,93 @@
   display: inline-flex;
   align-items: center;
   position: relative;
-  padding: .08rem .45rem;
+  padding: .2rem .65rem;
   border: 1px solid #c9c9c9;
   border-radius: 1rem;
   background: white;
   cursor: pointer;
 }
+.related-implementations { margin-block-start: 2rem; }
+.related-implementations ul { padding-inline-start: 1.2rem; }
+.related-implementations li + li { margin-top: .35rem; }
+.implementation-group-title { margin-block: 1rem .4rem; }
 .theorem-model-control label:hover { border-color: #777; }
 .theorem-model-control label:has(:checked) { border-color: var(--explorer-accent); background: var(--explorer-accent); color: white; }
 .theorem-model-control label:has(:focus-visible) { outline: 2px solid var(--explorer-accent); outline-offset: 3px; }
+.theorem-model-origin { margin-inline-start: .2rem; font-size: .75em; }
 .theorem-model-control > a { margin-inline-start: auto; color: var(--explorer-muted); white-space: nowrap; }
-.theorem-viewer .theorem-field { margin: 0; min-width: 0; border-top: 1px solid #dedede; }
-.theorem-field > summary { padding-block: .5rem; }
-.theorem-viewer h4 { margin: 0; font: 700 1rem/1.4 'Source Sans 3', sans-serif; }
+.theorem-viewer .theorem-field { margin: 0; min-width: 0; }
+.theorem-field > summary { padding-block: .45rem; }
+.theorem-viewer > .theorem-field { margin-top: 1.5rem; }
+.theorem-viewer > .theorem-field > summary { padding-block: .35rem .65rem; }
+.model-section-title, .theorem-field > summary h2, .theorem-field > h2, .implementation-results > h2 { margin: 0; padding: 0; border: 0; font: 700 clamp(1.45rem, 1.2rem + .7vw, 1.7rem)/1.25 'Source Sans 3', sans-serif; }
+.implementation-results { margin-top: 1.85rem; }
+.implementation-results > .theorem-result { margin-top: .75rem; }
+.theorem-field > summary :is(h3, h4), .theorem-field > h3 { margin: 0; font: 600 1.09rem/1.35 'Source Sans 3', sans-serif; }
 .theorem-field-body { padding: .1rem 0 .65rem; }
-.theorem-algorithm section + section { margin-top: .85rem; }
-.theorem-viewer h5 { margin: 0 0 .3rem; font: 600 .95rem/1.4 'Source Sans 3', sans-serif; }
-.theorem-pseudocode > [data-theorem-model] > p:not(.theorem-model-name) { font-size: .88rem; color: var(--explorer-muted); }
+.theorem-field-body > .theorem-field { margin-inline-start: clamp(.35rem, 1vw, .85rem); }
+:is(.theorem-operation-model, .theorem-cost) > .theorem-field-body {
+  display: grid;
+  gap: .45rem;
+}
+:is(.theorem-operation-model, .theorem-cost) > .theorem-field-body > .theorem-field {
+  margin: 0;
+  background: var(--explorer-surface);
+  border-inline-start: var(--explorer-card-rule) solid var(--explorer-border);
+  border-radius: var(--corner-radius);
+}
+:is(.theorem-operation-model, .theorem-cost) > .theorem-field-body > .theorem-field > summary {
+  padding: .65rem clamp(.75rem, 2vw, 1.25rem);
+}
+:is(.theorem-operation-model, .theorem-cost) > .theorem-field-body > .theorem-field > .theorem-field-body {
+  padding: 0 clamp(.75rem, 2vw, 1.25rem) .8rem;
+}
+
+.theorem-viewer > .theorem-algorithm {
+  background: var(--explorer-surface);
+  border-inline-start: var(--explorer-card-rule) solid var(--explorer-border);
+  border-radius: var(--corner-radius);
+}
+.theorem-viewer > .theorem-algorithm > summary { padding: .65rem clamp(.75rem, 2vw, 1.25rem); }
+.theorem-algorithm > .theorem-field-body { padding: 0 clamp(.75rem, 2vw, 1.25rem) .8rem; }
+.theorem-algorithm section h3 { margin: 0; font: 600 1.08rem/1.4 'Source Sans 3', sans-serif; }
+.theorem-interface { display: grid; gap: .6rem; }
+.theorem-interface > section { display: grid; grid-template-columns: 4rem minmax(0, 1fr); gap: .6rem; }
+.theorem-interface h3 { padding-top: .3rem; }
+.theorem-algorithm :is(.theorem-computed-parameters, .theorem-pseudocode) { margin-top: 1rem; }
+.theorem-algorithm .theorem-pseudocode h3 { margin-bottom: .4rem; }
+@media (max-width: 42rem) {
+  .theorem-interface > section { grid-template-columns: minmax(0, 1fr); gap: .05rem; }
+}
+
+/* Shah’s spectral bisection implementations */
+main:has(.theorem-viewer:is([data-result-id="counted-diagonalization"], [data-result-id="counted-diagonalization-automatic"], [data-result-id="binary-scheduled-diagonalization"])) {
+  & .theorem-viewer > .theorem-algorithm,
+  & :is(.theorem-operation-model, .theorem-cost) > .theorem-field-body > .theorem-field,
+  & .theorem-algorithm pre {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+  }
+  & .theorem-algorithm pre { padding: .35rem 0; }
+  & .theorem-viewer > .theorem-field > h2 { padding-block: .35rem .65rem; }
+  & .theorem-field > h3,
+  & :is(.theorem-operation-model, .theorem-cost) > .theorem-field-body > .theorem-field > summary {
+    padding: .45rem 0;
+  }
+  & .theorem-interface > section { grid-template-columns: minmax(0, 1fr); gap: .1rem; }
+  & .theorem-algorithm > .theorem-field-body,
+  & :is(.theorem-operation-model, .theorem-cost) > .theorem-field-body > .theorem-field > .theorem-field-body {
+    padding: .1rem 0 .65rem;
+  }
+  & .theorem-viewer > .theorem-field + :is(.theorem-field, .implementation-results),
+  & .theorem-viewer ~ :is(.explorer-section, .related-implementations) {
+    margin-block-start: 1.25rem;
+    padding-block-start: 1rem;
+    border-block-start: 1px solid var(--rule);
+  }
+  & .related-implementations > h2 { padding-block-start: 0; }
+}
 .theorem-field-body p { margin: .4rem 0; }
 .theorem-accuracy ul { margin: .4rem 0; padding-inline-start: 1.4rem; }
 .theorem-accuracy li + li { margin-top: .3rem; }
@@ -165,46 +253,111 @@
 .theorem-table tbody tr:last-child > * { border-bottom: 0; }
 .theorem-table details { margin: 0; }
 .theorem-table details > p { font-size: .9rem; }
-.theorem-input th:first-child, .theorem-output th:first-child { width: 5.5rem; }
+.theorem-viewer :is(.theorem-input, .theorem-output, .theorem-computed-parameters) tbody :is(th, td) {
+  padding: .32rem .45rem .32rem 0;
+  border: 0;
+  line-height: 1.45;
+}
+.theorem-viewer :is(.theorem-input, .theorem-output, .theorem-computed-parameters) th:first-child { width: 18%; min-width: 4.5rem; }
+.theorem-viewer :is(.theorem-input, .theorem-output, .theorem-computed-parameters) td { color: #454545; }
 .theorem-model-name { font-weight: 600; }
-.theorem-cost .theorem-field > summary h5 { margin: 0; }
 .theorem-cost .theorem-table :is(thead th, tbody td):last-child { text-align: right; }
 .theorem-cost .theorem-table tfoot > tr > * { border-top: 1px solid #dedede; border-bottom: 0; }
 .theorem-cost-breakdown table { table-layout: fixed; }
 .theorem-cost-breakdown .theorem-cost-disclosure-cell { padding: 0; }
-.theorem-cost-breakdown :is(thead th, tbody td:not(.theorem-cost-disclosure-cell)):last-child { padding-inline-end: 2.1rem; }
-.theorem-cost-disclosure { --cost-indent: calc(.6rem + var(--cost-depth, 0) * .8rem); }
+.theorem-cost-disclosure { --cost-indent: calc(.35rem + var(--cost-depth, 0) * 1rem); }
 .theorem-viewer .theorem-cost-disclosure > summary {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) 1.5rem;
-  gap: 0;
+  grid-template-columns: .85rem minmax(6rem, 1fr) minmax(0, 2.3fr);
+  align-items: baseline;
+  gap: .35rem;
+  padding: .4rem .45rem .4rem var(--cost-indent);
+  text-align: left;
 }
 .theorem-viewer .theorem-cost-disclosure > summary::after {
-  grid-area: 1 / 3;
-  justify-self: end;
-  margin-inline-end: .6rem;
+  grid-area: 1 / 1;
+  justify-self: start;
+  margin: 0;
   color: var(--explorer-muted);
 }
-.theorem-cost-name, .theorem-cost-amount { padding: .4rem .6rem; }
-.theorem-cost-name {
-  padding-inline-start: var(--cost-indent);
-  text-align: left;
-  font-weight: 500;
-}
-.theorem-cost-amount { text-align: right; }
-.theorem-cost-notes {
+.theorem-cost-name { grid-area: 1 / 2; font-style: normal; font-weight: 600; }
+.theorem-cost-amount { grid-area: 1 / 3; min-width: 0; text-align: right; }
+.theorem-resource-profile { display: grid; gap: .12rem; }
+.theorem-unit-price { white-space: nowrap; font-weight: 400; color: var(--explorer-muted); }
+.theorem-cost-detail {
+  margin: .15rem .45rem .65rem calc(var(--cost-indent) + 1.2rem);
   overflow-x: auto;
-  margin-block: .2rem .5rem;
-  margin-inline: var(--cost-indent) .6rem;
-  font-size: .9rem;
+  color: var(--explorer-muted);
+  font-size: .84rem;
+  line-height: 1.45;
   text-align: left;
 }
-.theorem-cost-notes > :first-child { margin-block-start: 0; }
-.theorem-cost-notes > :last-child { margin-block-end: 0; }
-.theorem-cost-entry { padding-inline-start: calc(var(--cost-depth, 0) * .8rem); }
-.theorem-cost-amount .math { display: inline-block; max-width: 100%; overflow-x: auto; vertical-align: middle; }
+.theorem-cost-detail p { font-size: inherit; }
+.theorem-cost-detail > :first-child, .theorem-cost-notes > :first-child { margin-block-start: 0; }
+.theorem-cost-detail > :last-child, .theorem-cost-notes > :last-child { margin-block-end: 0; }
+.theorem-cost-entry { padding-inline-start: calc(.95rem + var(--cost-depth, 0) * 1rem); }
+.theorem-cost-amount { overflow-x: auto; scrollbar-width: thin; padding-block: .12rem; }
+.theorem-primitive p { margin: .2rem 0; }
+.theorem-total-derivation > summary { width: fit-content; font-weight: 500; }
+.theorem-total-derivation > summary::after { font-size: .85em; }
+.theorem-total-derivation { margin-inline-start: calc(var(--cost-indent) + 1.2rem); font-size: .84rem; color: var(--explorer-muted); text-align: left; }
+@media (max-width: 560px) {
+  .theorem-cost-disclosure { --cost-indent: calc(.15rem + var(--cost-depth, 0) * .6rem); }
+  .theorem-cost-entry { padding-inline-start: calc(.75rem + var(--cost-depth, 0) * .6rem); }
+  .theorem-viewer .theorem-cost-disclosure > summary { grid-template-columns: .85rem minmax(0, 1fr); }
+  .theorem-cost-amount { grid-area: 2 / 2; text-align: left; }
+}
 @media (max-width: 560px) {
   .cg-pilot { --explorer-card-space: .9rem; }
   .explorer-card { padding-inline: .9rem; }
-  .theorem-input th:first-child, .theorem-output th:first-child { width: 3.75rem; }
 }
+
+:is(.theorem-operation-guarantees, .theorem-section-breakdown) .theorem-op-contract {
+  margin: 0;
+  border-top: 1px solid #dedede;
+}
+.theorem-section-breakdown { margin-block-start: .7rem; }
+.theorem-section-breakdown > summary { padding-block: .35rem; font-weight: 600; }
+.theorem-total-work > p:first-child { font-size: 1.1rem; }
+.theorem-total-work > p + p { color: var(--explorer-muted); font-size: .9rem; }
+.theorem-op-contract > summary { padding: .32rem .3rem; font-weight: 500; }
+.theorem-breakdown-count {
+  margin-inline-start: auto;
+  max-inline-size: 60%;
+  color: var(--explorer-muted);
+  text-align: end;
+  font-size: .86em;
+  font-weight: 400;
+}
+.theorem-op-contract > summary:has(> .theorem-breakdown-count)::after { margin-inline-start: 0; }
+@media (max-width: 560px) {
+  .theorem-viewer .theorem-op-contract > summary:has(> .theorem-breakdown-count) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) .7rem;
+    gap: .2rem .6rem;
+  }
+  .theorem-breakdown-count {
+    grid-area: 2 / 1 / 3 / -1;
+    margin-inline-start: 0;
+    max-inline-size: none;
+    overflow-x: auto;
+    text-align: start;
+  }
+  .theorem-op-contract > summary:has(> .theorem-breakdown-count)::after { grid-area: 1 / 2; }
+}
+.theorem-op-contract > div { margin: .15rem .3rem .45rem 1.2rem; font-size: .88rem; color: var(--explorer-muted); }
+.theorem-field:has(> .theorem-field-body > [data-theorem-model][hidden]):not(:has(> .theorem-field-body > :not([hidden]))) { display: none; }
+
+h1.model-section-title { margin-block: 1.65rem .65rem; }
+h2.model-family-title { font: 600 1.18rem/1.35 'Source Sans 3', sans-serif; margin-block: 1.1rem .3rem; }
+.model-operation p { margin-block: .3rem; }
+.model-operation .model-call-price { color: var(--explorer-muted); font-size: .9rem; }
+.model-operation .math.display { display: block; overflow-x: auto; }
+
+.explore-pages main :is(.model-family-title, .model-operation h3, .model-section-title) { border: 0; }
+.explore-pages main:has(.model-section-title) .page-title { border-bottom: 0; }
+
+.model-guarantee-picker { display: flex; gap: .35rem; flex-wrap: wrap; align-items: center; }
+.model-guarantee-picker strong { margin-inline-end: .3rem; }
+.model-guarantee-picker a { border: 1px solid #bbb; border-radius: 1rem; padding: .2rem .65rem; text-decoration: none; }
+.model-guarantee-picker a[aria-current] { color: white; background: var(--explorer-accent); }

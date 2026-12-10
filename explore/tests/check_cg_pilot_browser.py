@@ -40,7 +40,7 @@ with sync_playwright() as p:
         assert viewer.locator('[data-theorem-model]:visible').evaluate_all(
             '(panels, model) => panels.every(p => p.dataset.theoremModel === model)', model)
         link = viewer.locator('.statement-permalink').get_attribute('href')
-        assert link == '?model.' + viewer.get_attribute('id') + '=' + model + '#' + viewer.get_attribute('id')
+        assert link == '?model.' + viewer.get_attribute('data-result-id') + '=' + model + '#' + viewer.get_attribute('data-result-id')
         assert not page.locator('.katex-error').count()
     page.reload()
     expect(picker.locator('input:checked')).to_have_value('standard')
@@ -57,7 +57,7 @@ with sync_playwright() as p:
         page.goto(root + '/explore/algorithms/' + path)
         headline = page.locator('.theorem-viewer').first
         expect(headline).to_be_visible()
-        expect(headline.locator('.theorem-accuracy')).to_have_attribute('open', '')
+        expect(headline.locator('.implementation-results .theorem-accuracy')).to_be_visible()
         expect(headline.locator('.theorem-memory')).to_be_visible()
         assert headline.locator('.theorem-sources pre').count()
         assert not page.locator('.katex-error').count()

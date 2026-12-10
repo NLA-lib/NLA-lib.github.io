@@ -14,6 +14,8 @@ implementation_declarations:
 - NLAlib.LU.schurStep
 arithmetic_models:
 - id: exact
+  guarantees: >-
+    Scalar arithmetic is exact after decoding, and comparisons agree with the decoded ordering.
   arithmetic: exact
   program: stored-scalar
 ---
@@ -73,6 +75,7 @@ cost: |-
 operations:
 - name: All charged instructions
   count: $\leq W(N)$
+  unit: instructions
   guarantee: The source-tree polynomial above bounds the complete instruction budget, not just the arithmetic calls.
   operations:
   - name: Scalar arithmetic and copies
