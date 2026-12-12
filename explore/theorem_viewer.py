@@ -23,7 +23,7 @@ OP_SIGNATURES = {
     'CmpTst': ('less-than', 'less-than-or-equal', 'equality', 'zero-test', 'positive-test'),
     'IdxTst': ('read-unsigned-index', 'floor-scalar-to-index'),
     'SampleOp': ('uniform-draws', 'gaussian-draws', 'tape-draw'),
-    'MatrixOp': ('matrix-multiply', 'full-qr', 'right-upper-triangular-solve'),
+    'MatrixOp': ('matrix-multiply', 'hermitian-square', 'full-qr', 'right-upper-triangular-solve'),
     'Bookkeeping': ('read-index-variable', 'read-index-constant', 'index-addition',
                     'index-multiplication', 'index-subtraction', 'index-division',
                     'resolve-operand-address', 'skip', 'sequence', 'choose-branch',
@@ -79,11 +79,7 @@ def finite_entries(section, declarations):
             yield entry
 
 
-def model_available(model, declarations):
-    program = model.get('requires_program')
-    if program is None or program not in declarations:
-        return program is None
-    declaration = declarations[program]
+def ops_program_kind(declaration):
     signature = declaration.get('signature', '')
     depth = 0
     result_type = ''
@@ -95,9 +91,18 @@ def model_available(model, declarations):
         elif char == ':' and depth == 0:
             result_type = signature[index + 1:].lstrip()
             break
-    if (declaration['kind'] not in {'def', 'abbrev', 'opaque'} or
-            not re.match(r'(?:NLAlib\.)?Ops\.Program\b', result_type)):
-        raise ValueError(f'requires_program must name an Ops.Program definition: {program}')
+    head = re.match(r'(?:NLAlib\.)?Ops\.(Program|AdaptiveProgram)\b', result_type)
+    if declaration.get('kind') in {'def', 'abbrev', 'opaque'} and head:
+        return head.group(1)
+    return None
+
+
+def model_available(model, declarations):
+    program = model.get('requires_program')
+    if program is None or program not in declarations:
+        return program is None
+    if not ops_program_kind(declarations[program]):
+        raise ValueError(f'requires_program must name an Ops.Program or Ops.AdaptiveProgram definition: {program}')
     return True
 
 
@@ -139,9 +144,11 @@ def selector_model_label(model, declarations):
         check_name = re.escape(library_model['check'].removeprefix('NLAlib.'))
         program = re.escape(library_model['program'].removeprefix('NLAlib.'))
         signature = ' '.join(check.get('signature', '').split())
+        program_kind = ops_program_kind(declarations[library_model['program']])
+        checker = 'checkAdaptiveCalls' if program_kind == 'AdaptiveProgram' else 'checkCalls'
         certified = (r'(?:NLAlib\.)?' + check_name + r'\s*:\s*(?:(?:NLAlib\.)?Ops\.)?'
-                     r'StdModel\.checkCalls\s+(?:NLAlib\.)?' + program + r'\s+[^=]+=\s*true')
-        if (library_model['declaration'] != 'NLAlib.Ops.StdModel'
+                     r'StdModel\.' + checker + r'\s+(?:NLAlib\.)?' + program + r'\s+[^=]+=\s*true')
+        if (not program_kind or library_model['declaration'] != 'NLAlib.Ops.StdModel'
                 or check.get('kind') != 'theorem' or check.get('admission_reported')
                 or not re.fullmatch(certified, signature)):
             raise ValueError(f'library_model check must certify standard scalar calls for {library_model["program"]}')
@@ -172,6 +179,24 @@ def theorem_data(body, declarations=()):
         for entry in rows:
             if not isinstance(entry, dict):
                 continue
+            if 'primitive_family' in entry:
+                family = entry.pop('primitive_family')
+                unused = set(entry.pop('unused_primitives', []))
+                phase_counts = entry.pop('phase_counts', {})
+                if not isinstance(family, str) or family not in OP_SIGNATURES or not unused <= set(OP_SIGNATURES[family]):
+                    raise ValueError(f'invalid primitive family or exclusions: {family}')
+                if 'operations' in entry or 'count' not in entry:
+                    raise ValueError('a primitive family requires one shared bound')
+                if not isinstance(phase_counts, dict) or not phase_counts.keys() <= set(OP_SIGNATURES[family]) - unused:
+                    raise ValueError('phase counts must identify used operations in the family')
+                entry['operations'] = [
+                    {'name': key.replace('-', ' ').capitalize(), 'primitive': key,
+                     'count': '$0$' if key in unused else entry['count'],
+                     'unit': 'ops', 'work_per_call': '1 op', 'contract': True,
+                     'guarantee': PRIMITIVES[key]['definition'],
+                     **({'phase_count': phase_counts[key]} if key in phase_counts else {}),
+                     **({'unused': True} if key in unused else {})}
+                    for key in OP_SIGNATURES[family]]
             if 'use_group_bound' in entry:
                 if entry.pop('use_group_bound') is not True or not parent or 'count' in entry:
                     raise ValueError('use_group_bound requires a parent bound and no individual count')
@@ -204,12 +229,11 @@ def source_refs(text, declarations=(), models=()):
                 yield 'decl', entry['source'][5:]
 
 
-def operation_contracts(rows, markdown, inline, *, prices=False, show_usage=True, joint_counts=()):
+def operation_contracts(rows, markdown, inline, *, prices=False, show_usage=True):
     items = []
     for entry in rows:
         children = operation_contracts(entry.get('operations', []), markdown, inline, prices=prices,
-                                       show_usage=show_usage,
-                                       joint_counts=(*joint_counts, entry.get('count')))
+                                       show_usage=show_usage)
         contract = entry.get('contract')
         if contract is True:
             contract = entry['guarantee']
@@ -220,18 +244,26 @@ def operation_contracts(rows, markdown, inline, *, prices=False, show_usage=True
         elif contract or children or prices:
             detail = markdown(contract) if contract and not prices else ''
             count_label = ''
+            if prices and children and entry.get('count'):
+                count_label = ' <span class="theorem-breakdown-count">' + inline(entry['count']) + '</span>'
             if prices and not children:
                 call = entry.get('calls', {})
                 price = entry.get('work_per_call') or call.get(
                     'price', '1 op')
                 count = call.get('multiplicity', entry.get('count', 'Covered by the joint work bound.'))
-                if not call and entry.get('count') in joint_counts and entry.get('count'):
-                    count = 'Covered by the joint instruction bound.'
-                elif call.get('multiplicity') or entry.get('count'):
-                    count_label = ' <span class="theorem-breakdown-count">' + inline(count) + '</span>'
+                if call.get('multiplicity') or entry.get('count'):
+                    count_label = ' <span class="theorem-breakdown-count">' + inline(entry.get('count') or count) + '</span>'
+                if entry.get('count', '').endswith(' · shared'):
+                    count_label = ' <span class="theorem-breakdown-count">Included in group bound</span>'
+                if entry.get('unused') and entry.get('unit'):
+                    count_label = ' <span class="theorem-breakdown-count">0 ' + html.escape(entry['unit']) + '</span>'
                 detail = '<p><strong>Work per call</strong> ' + inline(price) + '</p>'
+                if entry.get('phase_count'):
+                    detail += markdown(entry['phase_count'])
                 if call.get('shape'):
                     detail += '<p><strong>Call dimensions</strong> ' + inline(call['shape']) + '</p>'
+                if call.get('multiplicity'):
+                    detail += '<p><strong>Calls</strong> ' + inline(call['multiplicity']) + '</p>'
                 if not count_label:
                     detail += '<p><strong>Count</strong> ' + inline(count) + '</p>'
                 if call.get('aggregate_work'):
@@ -311,7 +343,7 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
         for entry in rows:
             keys = {'name', 'count', notes_key, children_key}
             if children_key == 'operations':
-                keys.update(('calls', 'primitive', 'contract', 'unit', 'amounts', 'unused', 'work_per_call'))
+                keys.update(('calls', 'primitive', 'contract', 'unit', 'amounts', 'unused', 'work_per_call', 'phase_count'))
             if weighted and depth == 1:
                 keys.add('charge')
             if children_key == 'operations' and depth == 0 and len(rows) == 1:
@@ -344,6 +376,9 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
                 require(charge != 'kernel' or not saw_instructions, 'put kernel charges before instruction charges')
                 saw_instructions = charge == 'instructions'
             primitive = entry.get('primitive')
+            if 'phase_count' in entry:
+                require(primitive and children_key not in entry and string(entry['phase_count']),
+                        'phase counts need a primitive and a description of the counted phase')
             if 'primitive' in entry or calls is not None:
                 require(isinstance(primitive, str) and primitive in PRIMITIVES and children_key not in entry,
                         'a primitive leaf needs a registered primitive identifier')
@@ -458,6 +493,28 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
             if key in data:
                 require(string(data[key]), f'{key} must be Markdown text')
                 content[key] = markdown(data[key])
+        if 'model_definition' in data:
+            definition = data['model_definition']
+            if isinstance(definition, dict):
+                require(string(definition.get('description')) and isinstance(definition.get('operations'), list),
+                        'a structured model definition needs a description and operations')
+                body = markdown(definition['description'])
+                for row in definition['operations']:
+                    require(isinstance(row, dict) and all(string(row.get(key)) for key in ('name', 'price', 'guarantee')),
+                            'a model operation needs its name, price and guarantee')
+                    body += ('<section class="explorer-card model-operation"><h3 class="explorer-card-title">' +
+                             inline(row['name']) + '</h3><p class="model-call-price">Work per call · ' +
+                             inline(row['price']) + '</p>' + markdown(row['guarantee']) + '</section>')
+            else:
+                require(string(definition), 'model definition must be Markdown or a structured definition')
+                body = markdown(definition)
+            content['model_note'] = content.get('model_note', '') + disclosure(body, 'Model definition')
+        if 'precision_bound' in data:
+            require(string(data['precision_bound']), 'precision bound must be Markdown text')
+            content['precision_bound'] = markdown(data['precision_bound'])
+        if 'precision_conditions' in data:
+            require(string(data['precision_conditions']), 'precision conditions must be Markdown text')
+            content['precision_conditions'] = markdown(data['precision_conditions'])
         if 'parameter_definitions' in data:
             require(string(data['parameter_definitions']), 'parameter_definitions must be Markdown text')
             content['parameter_definitions'] = markdown(data['parameter_definitions'])
@@ -522,8 +579,8 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
                 content['cost'] = ('<div class="theorem-total-work"><p>' +
                                    inline(total['count']) + ' ' + inline(total['unit']) + '</p>' +
                                    introduction + '</div>' +
-                                   section_breakdown((markdown(breakdown_note) if breakdown_note else '') + flop_row +
-                                                     operation_contracts(total['operations'], markdown, inline, prices=True)))
+                                   section_breakdown(operation_contracts(total['operations'], markdown, inline, prices=True) + flop_row +
+                                                     (disclosure(markdown(breakdown_note), 'Bound and derivation') if breakdown_note else '')))
             else:
                 content['cost'] = content.get('cost', '') + '<div class="theorem-cost-breakdown">' + costs + '</div>'
         if 'operation_guarantees' in data:
@@ -601,7 +658,7 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
     require(string(statement_kind), 'label must be text')
     statement_kind = statement_kind.strip()
     primary = primary or statement_kind == 'Main theorem'
-    fields = {*FIELDS, 'computed_parameters', 'cost_sources', 'parameter_definitions', 'algorithm', 'algorithm_sources', 'operations', 'operation_guarantees', 'operation_measure', 'flop_bound', 'work_breakdown_note', 'other_work', 'storage', 'memory', 'peak_memory', 'peak_by_format', 'memory_notes', 'sources', 'finite_execution', 'model_note', 'corollary'}
+    fields = {*FIELDS, 'computed_parameters', 'cost_sources', 'parameter_definitions', 'algorithm', 'algorithm_sources', 'operations', 'operation_guarantees', 'operation_measure', 'flop_bound', 'work_breakdown_note', 'other_work', 'storage', 'memory', 'peak_memory', 'peak_by_format', 'memory_notes', 'sources', 'finite_execution', 'model_note', 'model_definition', 'precision_bound', 'precision_conditions', 'corollary'}
     require(set(data) <= fields | {'id', 'title', 'label', 'models'}, 'contains an unknown field')
     common = sections(data)
     models = {model['id']: model for model in page.meta.get('arithmetic_models', [])}
@@ -633,8 +690,12 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
         declaration = models[key].get('library_model', {}).get('declaration')
         profile = declarations[declaration].get('operation_model_profile') if isinstance(declarations, dict) and declaration in declarations else None
         if profile and profile[1]:
+            if parts.get('model_note') and parts.get('algorithm'):
+                parts['algorithm'] += parts['model_note']
             parts['model_note'] = ('<p>' + html.escape(profile[1]) + ' <a href="/explore/operation-models/' +
-                                   html.escape(profile[0], quote=True) + '/">Model details</a></p>' + parts.get('model_note', ''))
+                                   html.escape(profile[0], quote=True) + '/">Model details</a></p>')
+        if 'model_definition' in variants[key]:
+            require(models[key].get('custom_model'), 'a local model definition requires a custom model')
         description = models[key].get('guarantees')
         if description:
             require(string(description), 'model guarantees must be Markdown text')
@@ -648,6 +709,8 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
             }.get(arithmetic)
             require(core, f'specify operation contracts for model {key}')
             parts['operation_contracts'] = markdown(core)
+        if profile or 'model_definition' in variants[key]:
+            parts.pop('operation_contracts', None)
     control = ''
     if variants:
         labels = {key: selector_model_label(models[key], declarations) for key in variants}
@@ -704,8 +767,13 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
     algorithm += algorithm_part('computed-parameters', 'Computed internally', field_content('computed_parameters'))
     algorithm += algorithm_part('pseudocode', 'Pseudocode', field_content('algorithm'))
     contract_body = field_content('operation_contracts')
-    if not contract_body:
-        contract_body = '<p>No primitive contracts are specified for this model.</p>'
+    # Keep a custom contract inside its model's panel so the library selection
+    # cannot display an empty contracts heading.
+    if panels and any('operation_contracts' not in parts for parts in panels.values()):
+        for parts in panels.values():
+            if contracts := parts.pop('operation_contracts', ''):
+                parts['model_note'] = parts.get('model_note', '') + disclosure(contracts, 'Operation contracts')
+        contract_body = common.get('operation_contracts', '')
     guarantees = field('operation-guarantees', 'Operation contracts', contract_body)
     operation_model = field('operation-model', 'Operation model', control + field_content('model_note') + guarantees,
                             level=2, opened=True)
@@ -714,8 +782,16 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
     cost_evidence = field('cost-sources', 'Cost evidence', field_content('cost_sources'))
     costs = field('cost', 'Costs', operations + memory + cost_evidence, level=2, opened=True)
     hypotheses = '<div id="' + id_ + '-assumptions">' + field_content('assumptions') + '</div>'
+    bound = field_content('precision_bound')
+    if bound:
+        bound = disclosure(bound, 'Explicit precision bound')
+    conditions = field_content('precision_conditions')
+    definitions = field_content('parameter_definitions')
+    if conditions:
+        conditions = disclosure(conditions + definitions, 'Arithmetic, kernel and sampling conditions')
+        definitions = ''
     guarantee = ('<div class="theorem-field-body theorem-accuracy" id="' + id_ + '-accuracy">' + hypotheses +
-                 field_content('parameter_definitions') + field_content('accuracy', 'finite_execution') + '</div>')
+                 definitions + field_content('accuracy', 'finite_execution') + bound + conditions + '</div>')
     def result_header(identifier, kind, title, attributes=''):
         label = html.escape(kind + ' (' + title + ')', quote=True)
         return ('<article class="explorer-card cg-result theorem-result" id="' + identifier + '"' + attributes +

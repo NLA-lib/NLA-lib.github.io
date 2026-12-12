@@ -5,6 +5,11 @@ count_unit = 'matrix products'
 definition = 'Multiply an $m\times k$ matrix by a $k\times n$ matrix to produce an $m\times n$ matrix.'
 per_call = 'In classical dense real arithmetic with $k\ge1$, the dot products use $mkn$ multiplications and $mn(k-1)$ additions.'
 
+[hermitian-square]
+count_unit = 'Hermitian squares'
+definition = 'Form the square of a Hermitian matrix from its upper triangle and real diagonal.'
+per_call = 'One call at order $k$ costs the supplied price $T_{\rm sq}(k)$ ops.'
+
 [full-qr]
 count_unit = 'QR factorizations'
 definition = 'Factor an $m\times r$ matrix as $\mathbf{A}=\mathbf{Q}\mathbf{R}$ with a full $m\times m$ orthogonal or unitary $\mathbf{Q}$ and an $m\times r$ upper trapezoidal $\mathbf{R}$.'

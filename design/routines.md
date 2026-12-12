@@ -134,7 +134,7 @@ Norms of vectors are Euclidean, and $\|\mathbf{A}\|$ is the operator norm they i
 The admissions are NLA-lib's (`NLAlib/Ops/Catalog/Blas1.lean`): matvec writes its result apart from its input (`OutApart`), and axpy updates its last input in place, with the other two in other buffers (`InPlace`).
 An admission is the operation-side form of a routine's interface, and step 5 uses it that way.
 
-**Costs.** NLA-lib *counts* every call of each operation at its dimensions and every structural instruction (loop round, frame, allocation, index evaluation); the count comes from the tree alone.
+**Costs.** NLA-lib *counts* every call of each operation at its dimensions and every structural instruction (loop round, frame, allocation, index evaluation); the executed path determines the count on a particular run. The program tree also supplies a static upper budget. A theorem can give a tighter bound by using the dimensions actually reached.
 The model then *weighs* the count with a `ResourceModel`, and the *work* is the weighted sum.
 We weigh a matvec at $[n, n]$ as $2n^2$, an axpy at $[n]$ as $2n$, and each structural instruction as $1$.
 

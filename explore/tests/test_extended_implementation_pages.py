@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 import yaml
 
 from content_pages import load_pages
-from theorem_viewer import BLOCK, render, selector_model_label, source_refs, theorem_data, validate_inventory
+from theorem_viewer import BLOCK, model_available, render, selector_model_label, source_refs, theorem_data, validate_inventory
 from statement_sources import STATEMENT
 
 
@@ -36,42 +36,63 @@ class ExtendedImplementationTests(unittest.TestCase):
             with self.subTest(model=key):
                 total, = variant['operations']
                 self.assertTrue(total['total'])
+                selected = next(m for m in page.meta['arithmetic_models'] if m['id'] == key)
+                validate_inventory(variant['operations'], selected['operation_signature'])
                 self.assertEqual(total['unit'], 'ops')
-                self.assertIn(r'\delta p', total['count'])
+                self.assertIn(r'{n+\log_2(1/\varepsilon)}{\delta}', total['count'])
                 self.assertIn('cells', variant['peak_memory'])
-                self.assertIn('4n^2+n+2', variant['storage'][0]['count'])
+                self.assertIn('4n^2+O(n)', variant['storage'][0]['count'])
                 self.assertEqual('E(n)' in variant['peak_memory'], key == 'supplied-kernels')
                 self.assertEqual('T(n)' in total['count'], key == 'supplied-kernels')
 
-    def test_automatic_shah_uses_partition_bounds_only_for_the_certified_model(self):
+    def test_automatic_shah_charges_setup_and_uses_the_adaptive_resource_theorem(self):
         page = self.pages['implementation:hermitian-spectral-bisection/shah-eigh-automatic-scaling']
-        body = BLOCK.search(page.body)['body']
-        names = {
-            'classical-dense': 'NLAlib.SpectralBisection.RelativeAutomatic.run_partition_work',
-            'supplied-kernels': 'NLAlib.SpectralBisection.RelativeAutomatic.runDense_partition_work',
-        }
-        for available in (set(), {names['classical-dense']}, {names['supplied-kernels']}, set(names.values())):
-            models = theorem_data(body, available)['models']
-            for model, theorem in names.items():
-                with self.subTest(available=available, model=model):
-                    variant = models[model]
-                    total, = variant['operations']
-                    active = theorem in available
-                    self.assertEqual('decl:' + theorem in variant['cost_sources'], active)
-                    self.assertEqual(r'\frac{n}{\delta}' in total['count'], active)
-                    if active:
-                        self.assertIn(r'{n+\log_2(1/\delta)}{p}', total['count'])
-                        self.assertIn('H=158n^2', variant['work_breakdown_note'])
-                        self.assertIn('D+1', variant['work_breakdown_note'])
-                        self.assertIn('n^3' if model == 'classical-dense' else 'n^2+T(n)', total['count'])
-                        self.assertNotIn('n^4', total['count'])
-                        self.assertIn('completed run', variant['cost'])
-                        self.assertIn('exact', variant['work_breakdown_note'])
-                        self.assertIn('zero branch', variant['work_breakdown_note'])
-                        if model == 'supplied-kernels':
-                            kernel = next(row for row in total['operations'] if 'work_per_call' in row)
-                            self.assertIn('static call-count bound', kernel['count'])
-                            self.assertIn('T(i)+T(j)', variant['cost'])
+        data = theorem_data(BLOCK.search(page.body)['body'])
+        self.assertEqual(len(data['input']), 3)
+        self.assertIn('For each request', data['algorithm'])
+        self.assertIn(r'2\sqrt{k}\,c_N u', data['precision_conditions'])
+        self.assertNotIn(r'\Omega', data['precision_conditions'])
+        self.assertIn('$L=n+4a+32$', data['models']['supplied-kernels']['parameter_definitions'])
+        for model, variant in data['models'].items():
+            theorem = 'adaptiveScalar_resources' if model == 'classical-dense' else 'adaptiveDense_resources'
+            self.assertIn('decl:NLAlib.SpectralBisection.RelativeAutomatic.' + theorem, variant['cost_sources'])
+            self.assertIn('58+13(i+j)', variant['work_breakdown_note'])
+            self.assertIn('two scratch cells', variant['storage'][1]['details'])
+            self.assertIn('zero branch', variant['work_breakdown_note'])
+            self.assertEqual(variant['corollary']['source'].split('.')[-1], theorem.replace('resources', 'zero'))
+        kernel = data['models']['supplied-kernels']
+        kernels = kernel['operations'][0]['operations'][0]
+        qr = next(row for row in kernels['operations'] if row['primitive'] == 'full-qr')
+        self.assertIn('sum', qr['calls']['aggregate_work'])
+        self.assertIn('T(i)+T(j)', kernel['cost'])
+
+    def test_automatic_shah_precision_and_scoped_counts(self):
+        page = self.pages['implementation:hermitian-spectral-bisection/shah-eigh-automatic-scaling']
+        data = theorem_data(BLOCK.search(page.body)['body'])
+        self.assertIn(r'\log_2(1/u)\ge 228+18', data['assumptions'])
+        self.assertNotIn('2n+A+B+64', data['assumptions'])
+        self.assertNotIn('146n', data['assumptions'])
+        self.assertIn('24(n+1)^2+48n^2', data['models']['classical-dense']['precision_bound'])
+        self.assertNotIn(r'\mu_M', data['assumptions'])
+        supplied = data['models']['supplied-kernels']
+        self.assertIn(r'\log_2(1/u)\ge 220+16', supplied['assumptions'])
+        self.assertIn(r'\mu_M(n)+\mu_Q(n)', supplied['assumptions'])
+        self.assertIn('Hermitian completion', supplied['parameter_definitions'])
+        def leaves(rows):
+            for row in rows:
+                if 'operations' in row:
+                    yield from leaves(row['operations'])
+                else:
+                    yield row
+        for model, variant in data['models'].items():
+            ops = {row['primitive']: row for row in leaves(variant['operations'])}
+            self.assertIn('2 subtractions', ops['subtraction']['phase_count'])
+            self.assertIn(r'n^2', ops['gaussian-draws']['count'])
+            self.assertNotIn(r'n^2', ops['uniform-draws']['count'])
+            self.assertEqual(ops['tape-draw']['count'], '$0$')
+            if model == 'supplied-kernels':
+                self.assertIn('2s_k', ops['full-qr']['calls']['multiplicity'])
+            self.assertTrue(any(ref.endswith('_sketchTape') for ref in variant['sources']))
 
     def test_shah_model_selector_origin_follows_the_linked_program_check(self):
         page = self.pages['implementation:hermitian-spectral-bisection/shah-eigh']
@@ -80,6 +101,7 @@ class ExtendedImplementationTests(unittest.TestCase):
         self.assertEqual(selector_model_label(scalar, {}), 'Standard scalar arithmetic')
         source = scalar['library_model']
         declarations = {name: {} for name in source.values()}
+        declarations[source['program']] = {'kind': 'def', 'signature': source['program'] + ' : Ops.Program Op Tst 3 5'}
         conclusion = f'Ops.StdModel.checkCalls {source["program"]} Ops.StdModel.CallGroups.sampled'
         declarations[source['check']] = {'kind': 'theorem', 'signature':
             f'{source["check"]} : {conclusion} = true'}
@@ -96,11 +118,21 @@ class ExtendedImplementationTests(unittest.TestCase):
         scalar, kernels = page.meta['arithmetic_models']
         self.assertEqual(scalar['library_model']['declaration'], 'NLAlib.Ops.StdModel')
         self.assertEqual(scalar['library_model']['program'], scalar['requires_program'])
-        self.assertEqual(kernels['requires_program'], 'NLAlib.SpectralBisection.RelativeAutomatic.dense')
+        self.assertEqual(kernels['requires_program'], 'NLAlib.SpectralBisection.RelativeAutomatic.adaptiveDense')
         self.assertNotIn('BinaryPrograms', page.body)
-        for theorem in ('run_parameters_givensQR', 'runDense_parameters', 'ParameterPrecision', 'parameters',
-                        'run_admitted_givensQR', 'runDense_admitted', 'AdmittedRequest.certified', 'Request.enclose'):
+        for theorem in ('adaptiveScalar_sketchTape', 'adaptiveDense_sketchTape', 'ParameterPrecision',
+                        'ParameterPrecision.crossings', 'requestSetup_work', 'requestDriver'):
             self.assertIn('RelativeAutomatic.' + theorem, page.body)
+        source = scalar['library_model']
+        declarations = {name: {} for name in source.values()}
+        declarations[source['program']] = {
+            'kind': 'def', 'signature': source['program'] + ' : Ops.AdaptiveProgram Op Tst 1 5'}
+        sig = f'{source["check"]} : Ops.StdModel.checkAdaptiveCalls {source["program"]} .sampled = true'
+        declarations[source['check']] = {'kind': 'theorem', 'signature': sig}
+        self.assertIn('>Library</span>', selector_model_label(scalar, declarations))
+        declarations[source['check']]['signature'] = sig.replace('checkAdaptiveCalls', 'checkCalls')
+        with self.assertRaisesRegex(ValueError, 'must certify standard scalar calls'):
+            selector_model_label(scalar, declarations)
         self.assertNotIn('success probability are open', page.body)
 
     def test_operation_models_page_lists_only_the_library_registry(self):
@@ -181,7 +213,7 @@ class ExtendedImplementationTests(unittest.TestCase):
                               evidence, {})
         self.assertIn('is unavailable in this library snapshot', output)
         self.assertNotIn('id="checked-subdivision-operation-counts"', output)
-        with self.assertRaisesRegex(ValueError, r'must name an Ops\.Program definition'):
+        with self.assertRaisesRegex(ValueError, r'must name an Ops\.Program or Ops\.AdaptiveProgram definition'):
             render(body, page, lambda s: '<p>' + s + '</p>', evidence, {program: {'kind': 'theorem'}})
 
     def test_colbrook_displays_the_interface_and_worst_case_bounds(self):
@@ -468,6 +500,20 @@ class ExtendedPublishedEvidenceTests(unittest.TestCase):
                         self.assertTrue(total['operations'])
                         self.assertTrue(effective['peak_memory'])
                         self.assertTrue(effective.get('storage') or effective.get('peak_by_format'))
+
+    def test_shah_adaptive_certificates_match_published_programs(self):
+        page = self.pages['implementation:hermitian-spectral-bisection/shah-eigh-automatic-scaling']
+        if page.meta['requires_certificate'] not in self.declarations:
+            self.skipTest('This snapshot predates the adaptive Shah implementation')
+        for model in page.meta['arithmetic_models']:
+            self.assertTrue(model_available(model, self.declarations))
+        scalar, _ = page.meta['arithmetic_models']
+        self.assertIn('>Library</span>', selector_model_label(scalar, self.declarations))
+        variant_refs = source_refs(page.body, self.declarations, page.meta['arithmetic_models'])
+        for kind, name in variant_refs:
+            with self.subTest(name=name):
+                self.assertEqual(kind, 'decl')
+                self.assertIn(name, self.declarations)
 
     def test_colbrook_inventory_matches_the_library_constructors(self):
         page = self.pages['implementation:complex-schur-spectral-subdivision/colbrook-schur']
