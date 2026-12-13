@@ -45,9 +45,9 @@ MODEL_FAMILY_NAMES = {
     'LevelTwoOp': 'Dense matrix–vector operations', 'ProductOp': 'Dense matrix operations', 'FactorOp': 'Factorizations', 'SpectralOp': 'Spectral oracles',
     'LogOp': 'Logarithm', 'ExpOp': 'Exponential',
     'BasicOp': 'Basic arithmetic', 'BinaryOp': 'Binary arithmetic', 'ElementaryOp': 'Elementary functions',
-    'ScalarOp': 'Scalar arithmetic', 'Blas1Op': 'Level-one vector operations', 'SampleOp': 'Tape reads',
+    'ScalarOp': 'Scalar operations', 'Blas1Op': 'Level-one vector operations', 'SampleOp': 'Tape reads',
     'IndexOp': 'Stored indices', 'CmpTst': 'Comparisons', 'IdxTst': 'Index queries', 'MatrixOp': 'Matrix kernels',
-    'OperatorOp': 'Oracle calls', 'StoredOperatorOp': 'Stored matrix operations', 'StarOp': 'Conjugation',
+    'OperatorPairOp': 'Forward and adjoint calls', 'OperatorOp': 'Oracle calls', 'StoredOperatorOp': 'Stored matrix operations', 'StarOp': 'Conjugation',
 }
 
 
@@ -370,6 +370,13 @@ class Explorer:
                     if name in self.records['declarations']:
                         record = self.records['declarations'][name]
                         record['registered_operation_model'] = True
+                        # These scalar access models are parameterized by the machine.
+                        # The registered machine choice distinguishes their guarantee variants.
+                        sources = profile['sources']
+                        if name.endswith('.model') and 'NLAlib.Ops.StdModel' in sources:
+                            record.setdefault('catalog_profiles', {})[key] = (profile['summary'], 'NLAlib.Ops.StdModel')
+                        elif name.endswith('.model') and 'NLAlib.Ops.exactMachine' in sources:
+                            record.setdefault('catalog_profiles', {})[key] = (profile['summary'], 'NLAlib.Ops.ExactModel')
                         if name == profile['sources'][0] and primary_sources.count(name) == 1:
                             record['operation_model_profile'] = (key, profile.get('summary', ''))
         self.pages = {key: page for key, page in self.pages.items()
@@ -863,29 +870,77 @@ class Explorer:
         profiles = catalog['profiles']
         interfaces = catalog.get('interfaces', {})
         by_profile = {variant: key for key, interface in interfaces.items() for variant in interface['guarantees']}
-        shown = set()
+        def model_link(key, label, variant=None):
+            path = BASE + 'operation-models/' + key + '/'
+            if variant:
+                path += '#' + variant
+            return '<a href="' + html.escape(path, quote=True) + '">' + html.escape(label) + '</a>'
+
+        def variants(node):
+            return interfaces[node]['guarantees'] if node in interfaces else {node: ''}
+
+        def imports(node):
+            result = {}
+            for variant in variants(node):
+                for parent in profiles[variant].get('imports', []):
+                    family = by_profile.get(parent, parent)
+                    result.setdefault(family, set()).add(parent)
+            return result
+
+        def render_card(node):
+            model = interfaces[node] if node in interfaces else profiles[node]
+            parents = []
+            for family, imported in imports(node).items():
+                parent = interfaces[family] if family in interfaces else profiles[family]
+                choices = variants(family)
+                if imported == set(choices):
+                    parents.append(model_link(family, parent['title']))
+                else:
+                    for key, label in choices.items():
+                        if key in imported:
+                            parents.append(model_link(family, parent['title'] + ' · ' + label, key))
+            notes = []
+            if parents:
+                notes.append('Imports ' + ', '.join(parents))
+            if node in interfaces:
+                notes.append('Guarantees · ' + ' / '.join(model_link(node, label, key)
+                             for key, label in variants(node).items()))
+            note = ''.join('<p class="explorer-card-note">' + line + '</p>' for line in notes)
+            return explorer_link_card(model['title'], BASE + 'operation-models/' + node + '/',
+                                      markdown(model.get('summary') or model['meaning']), note,
+                                      identifier='profile-' + node)
+
+        seen = set()
         sections = []
         for group in catalog.get('profile_groups', [{'profiles': list(profiles)}]):
+            nodes = []
+            for key in group['profiles']:
+                node = by_profile.get(key, key)
+                if node not in seen:
+                    seen.add(node)
+                    nodes.append(node)
+            if not nodes:
+                continue
+            children = {node: [] for node in nodes}
+            roots = []
+            for node in nodes:
+                parents = [parent for parent in imports(node) if parent in children]
+                # A shared child appears once. Its card links to every direct parent.
+                if len(parents) == 1:
+                    children[parents[0]].append(node)
+                else:
+                    roots.append(node)
+
+            def outline(branch):
+                items = []
+                for node in branch:
+                    descendants = outline(children[node]) if children[node] else ''
+                    items.append('<li>' + render_card(node) + descendants + '</li>')
+                return '<ul class="model-outline">' + ''.join(items) + '</ul>'
+
             if group.get('title'):
                 sections.append('<h1 class="model-section-title">' + html.escape(group['title']) + '</h1>')
-            for key in group['profiles']:
-                if key in by_profile:
-                    family = by_profile[key]
-                    if family in shown:
-                        continue
-                    shown.add(family)
-                    interface = interfaces[family]
-                    labels = ', '.join(html.escape(label) for label in interface['guarantees'].values())
-                    sections.append(explorer_link_card(
-                        interface['title'], BASE + 'operation-models/' + family + '/',
-                        markdown(interface['summary']), '<p class="explorer-card-note">Guarantees · ' +
-                        labels + '</p>', identifier='profile-' + family))
-                    continue
-                profile = profiles[key]
-                sections.append(explorer_link_card(
-                    profile['title'], BASE + 'operation-models/' + key + '/',
-                    markdown(profile.get('summary', profile['meaning'])),
-                    model_imports(profile, profiles, card_note=True), identifier='profile-' + key))
+            sections.append(outline(roots))
         return ''.join(sections)
 
     def write_operation_model_pages(self):
@@ -916,11 +971,14 @@ class Explorer:
                 body.append('<h1 class="model-section-title">' + heading + '</h1>')
                 for family in selected:
                     short = family.split('.')[-1]
+                    contract = profile.get('contracts', {}).get(family)
                     title = MODEL_FAMILY_NAMES.get(short, short)
+                    if short == 'ScalarOp' and contract in ('exact-standard', 'standard'):
+                        title = 'Real scalar arithmetic'
                     body.append('<h2 class="model-family-title">' + esc(title) + '</h2>')
                     if inherited:
                         body.append('<p>From ' + model_link(owned[family], profiles) + '</p>')
-                    contracts = catalog.get('operation_contracts', {}).get(profile.get('contracts', {}).get(family), {})
+                    contracts = catalog.get('operation_contracts', {}).get(contract, {})
                     prices = catalog.get('call_prices', {}).get(profile.get('prices', {}).get(family), {})
                     if not contracts:
                         body.append('<p>See the <a href="' + esc(self.records['declarations'][family]['url']) +
@@ -956,6 +1014,8 @@ class Explorer:
                        markdown(interface['summary']) + control + contents, 'theory', breadcrumb)
 
         moved = {
+            'real-log': ('elementary-functions', 'elementary-functions/'),
+            'real-exp': ('elementary-functions', 'elementary-functions/'),
             'pairwise-matvec-oracle': ('pairwise-blas', 'level-one-blas/#pairwise-blas'),
         }
         for old, (profile, destination) in moved.items():
@@ -965,8 +1025,17 @@ class Explorer:
                            '<p><a href="' + url + '">Open the operation model</a></p>'
                            '<script>location.replace(' + json.dumps(url) + ')</script>', 'theory', breadcrumb)
 
+        if 'dense-kernels' not in interfaces and 'dense-exact' not in profiles:
+            for old in ('dense-kernels', 'dense-exact', 'dense-relative'):
+                self.write('operation-models/' + old, 'Dense matrix kernels',
+                           '<p>The dense hierarchy starts with <a href="/explore/operation-models/dense-products/">'
+                           'matrix operations</a> and extends to '
+                           '<a href="/explore/operation-models/dense-factorizations/">factorizations</a>. '
+                           'Each routine states any additional kernel assumptions on its implementation page.</p>',
+                           'theory', breadcrumb)
+
         for retired in ('four-operation', 'binary-word-arithmetic', 'binary-floating-point',
-                        'sampled-binary', 'elementary-functions'):
+                        'sampled-binary', 'elementary-functions', 'scalar-only'):
             if retired not in profiles:
                 self.write('operation-models/' + retired, 'Operation model retired',
                            '<p><a href="/explore/operation-models/">Browse current operation models</a></p>'

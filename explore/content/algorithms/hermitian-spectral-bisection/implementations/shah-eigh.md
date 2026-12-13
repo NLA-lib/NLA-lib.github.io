@@ -11,10 +11,10 @@ library_algorithm: spectral-bisection
 library_results: false
 arithmetic_models:
 - id: float-machine
-  title: Adversarial relative arithmetic with supplied matrix kernels
+  title: Adversarial relative real scalar arithmetic with supplied matrix kernels
   custom_model: true
 - id: classical-dense
-  title: Standard scalar arithmetic
+  title: Standard real scalar arithmetic
   library_model:
     declaration: NLAlib.Ops.StdModel
     program: NLAlib.SpectralBisection.bisectionScalarProgram

@@ -107,6 +107,7 @@ sources:
 - decl:NLAlib.Cholesky.SemidefiniteCertification.staticPeak_program_le
 models:
   exact:
+    certified_model: {profile: scalar-index-exact, algorithm: NLAlib.Cholesky.SemidefiniteCertification.algorithm}
     assumptions: |-
       The scalar machine satisfies `ExactModel`, the interpreter satisfies `IsScalar`, and its zero comparison satisfies `IsCmp`. The input condition is $\mathbf A\succeq0$; no invertibility or nonzero-pivot hypothesis is required. The zero matrix, singular matrices and order zero are included.
 

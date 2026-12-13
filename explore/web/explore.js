@@ -31,7 +31,7 @@
       const link = event.target.closest('a');
       if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
       event.preventDefault();
-      if (location.hash !== link.hash) history.pushState(null, '', link.hash);
+      if (location.hash !== link.hash) history.replaceState(history.state, '', link.hash);
       select();
     });
     window.addEventListener('hashchange', select);

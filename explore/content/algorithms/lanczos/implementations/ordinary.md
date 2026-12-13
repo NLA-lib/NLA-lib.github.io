@@ -72,6 +72,8 @@ accuracy: |
   - **Stopping.** $\beta_j>0$ for $1\le j<m$ and $\beta_m\ge0$. If $m<k$, then $\nu=0$ when $m=0$ and $\beta_m=0$ when $m>0$. Unused entries are zero.
 models:
   oracle-blas:
+    model_note: >-
+      The recurrence uses [Level 1 BLAS](/explore/operation-models/level-one-blas/) under the selected standard reduction scheme, together with [a normwise matrix–vector oracle](/explore/operation-models/matrix-vector-oracle/#matvec-oracle). The spectral-norm allowance and admitted lengths enter the Lanczos theorem.
     input: &oracle-input
     - name: $\mathbf A$
       type: Matrix–vector oracle
@@ -184,6 +186,8 @@ models:
     - decl:NLAlib.Krylov.Lanczos.stmtCost_solve
     - decl:NLAlib.Krylov.Lanczos.stmtPeak_solve_le
   oracle-arithmetic:
+    model_note: >-
+      Vector updates and reductions execute in [adversarial relative real scalar arithmetic](/explore/operation-models/real-scalar/#rounded-real); the matrix action remains [a normwise matrix–vector oracle](/explore/operation-models/matrix-vector-oracle/#matvec-oracle).
     input: *oracle-input
     algorithm: |
       Operation bindings. `Linked.Certification.sequentialTable` composes `Blas.level1Table` with `Blas.sumSeqTable`. The first links `axpy` to an in-place scalar loop and `dot` to a product loop followed by `sum`. The second implements that sum with sequential scalar addition. The `copy` and `scal` operations also use scalar loops. The table keeps `matvec` as an oracle operation.
@@ -261,6 +265,7 @@ models:
     - decl:NLAlib.Krylov.Lanczos.Rounded.runs_solve_seq
     - decl:NLAlib.Krylov.Lanczos.seqSolveCount
   stored-scalar:
+    certified_model: {profile: rounded-real, algorithm: NLAlib.Krylov.Lanczos.Rounded.Stored.Certification.scalarCountedAlgorithm}
     input:
     - name: $\mathbf A$
       type: $n\times n$ stored real matrix

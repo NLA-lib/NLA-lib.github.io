@@ -133,9 +133,14 @@ Name reusable components independently of the solvers that call them. The [Newto
 
 ## Relationships and generated metadata
 
-The Operation models page lists library models by name with links to their Lean definitions.
+Use **real scalar arithmetic** for a model whose scalar operations act on real values. Include the domain in model names, selector labels and links, including extensions such as **real scalar arithmetic with indices**. Reserve unqualified **scalar arithmetic** for statements that apply across scalar domains.
+
+The Operation models page gives every registered library interface one card. Guarantee variants share that card and link to their contracts and Lean definitions.
 `{{ generated:operation-models }}` follows the groups and order in NLAlib’s `docs/ops-models.toml`.
+Choose a catalog tier by a reusable mathematical capability, such as matrix products or direct factorizations. A routine that combines operations from several families describes that combination and any extra assumptions on its own page.
 The complete model registry remains available at `api/v1/operation-models.json`.
+For a result certified by an existing Lean `Ops.Algorithm`, set `certified_model` inside that result’s model variant. Supply the registry `profile` ID and the qualified Lean `algorithm` declaration. The Explorer checks the certificate’s result type, its registered model and its connection to the cited routine. A result about finite storage or an abstract oracle can have different assumptions on the same page. Describe a contract specialization or a composition of models in `model_note` when the theorem is generic over the interpreter.
+
 Implementation-specific models and their contracts appear on the implementation page. A program with a closed library
 signature can cite a compiled runner that uses the profile’s interpreter and resource
 model. Cite a separate numerical theorem for each schedule that has one.
@@ -321,6 +326,8 @@ Use the [library cost convention](https://github.com/NLA-lib/NLAlib/blob/main/do
 **Breakdown.** Start collapsed below Total work. Reuse the same primitive families, names, and order as Operation contracts for the selected model. For dense stored programs, list surviving matrix kernels first, then parameter arithmetic if present, scalar arithmetic and words, sampling, indices, comparisons, and bookkeeping. Give each primitive a visible whole-run count or count bound. Use `$\le$` for upper bounds and a bare number or formula for an exact count, including zero for an unused operation. Name and define any joint budget inherited by several operations. Count a joint budget once. Give matrix-call dimensions in `calls.shape` and the multiplicity in `calls.multiplicity`. When call sizes vary, use one row per primitive. Define its shape multiplicity in the disclosure and write its summed price in `calls.aggregate_work`. For QR, if $c_{m,n}$ calls have shape $m\times n$, the contribution is $\sum_{m,n}c_{m,n}T_{\rm QR}(m,n)$ ops. A run-level count bound does not imply that many calls at every size. Keep any further per-level estimate in the derivation.
 
 **Work per call.** A primitive disclosure gives just its price in the headline's work unit. A unit-price addition, draw, or bookkeeping instruction displays `1 op`. Use `work_per_call` for a separately priced primitive and `calls.price` for a supplied kernel. Define its price and dimensions at the generic call interface. Place real-flop accounting in a separate `flop_bound` when the count is supported, and specify which operations it counts. A linked kernel belongs to the primitive families that execute its body. Sum surviving kernel prices over the actual call shapes, using the level partition or another proved constraint when available.
+
+Mark a primitive **unused** when a Lean result for the selected, fully linked program excludes it. Cite that result in `cost_sources`. A structural check covers calls in every branch and loop body. For an adaptive program, `AdaptiveProgram.count_eq_zero_of_allOps` turns a successful check into a zero count at each call shape on every returned run. Bookkeeping and queries require their own evidence. Operations outside the instruction signature do not need cost rows.
 
 Set one `total: true` row with `unit: ops` for summed work. Identify each primitive with its registered `primitive` id wherever the catalog contains it. The weighted-work table uses `operation_measure: work` with `charge: kernel` for priced kernel rows and `charge: instructions` for instruction groups. An implementation's breakdown uses the same operation tree as its contracts.
 

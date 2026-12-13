@@ -79,6 +79,8 @@ sources:
 - decl:NLAlib.CGS2.stmtPeak_cgs2Extend_le
 models:
   exact:
+    model_note: >-
+      The operation contracts are those of [exact Level 1 BLAS](/explore/operation-models/level-one-blas/#exact-blas) on real vectors. The extension theorem assumes a zero threshold and admits each vector length it uses.
     assumptions: |-
       Exact arithmetic, exact level-one primitives and comparisons, admissible operands and $\tau=0$. The old basis may include zeros.
     accuracy: |-
@@ -86,6 +88,8 @@ models:
     sources:
     - decl:NLAlib.CGS2.cgs2ExtendRoutine_meets_exact
   standard:
+    model_note: >-
+      The vector calls can use [the sequential relative BLAS guarantee](/explore/operation-models/level-one-blas/#blas). The two-pass theorem additionally constrains the norm, scaling and orthogonality errors at the dimensions used.
     assumptions: |-
       Positive rational threshold, standard scalar rounding, exact comparisons and the [rounded extension hypotheses](#rounded-execution), including the pass budget $c$, norm and scaling budget $E$, and basis window $\eta_0$.
     accuracy: |-
@@ -115,7 +119,7 @@ This returns an extension and its coefficient block. It does not run a complete 
 
 {{ generated:arithmetic-model-selector }}
 
-The program uses scalar operations, level-one vector operations (dot product, vector update, norm, scaling, copy), and comparisons. The statements below are for two models: exact real arithmetic with exact level-one operations, where the threshold is $0$; and the standard model of rounded arithmetic with level-one error contracts and exact comparisons, where the threshold is positive. Scalars are real.
+The program uses scalar operations, level-one vector operations (dot product, vector update, norm, scaling, copy), and comparisons. The statements below are for two models: exact real scalar arithmetic with exact level-one operations, where the threshold is $0$; and the standard model of rounded arithmetic with level-one error contracts and exact comparisons, where the threshold is positive. Scalars are real.
 
 ## Operations and Storage
 

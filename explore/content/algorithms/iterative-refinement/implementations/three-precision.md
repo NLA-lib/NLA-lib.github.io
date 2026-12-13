@@ -12,6 +12,7 @@ library_algorithm: iterative-refinement-three-precision
 library_results: false
 arithmetic_models:
 - id: three-precisions
+  custom_model: true
   guarantees: >-
     Scalar arithmetic has standard relative error at the factorization, working and residual precisions. Widening is exact. Narrowing has relative error bounded by the destination unit roundoff.
   title: Standard rounding at three precisions
@@ -84,6 +85,8 @@ storage:
 peak_memory: Supplied payload plus peak scratch in modeled cells.
 models:
   three-precisions:
+    model_note: >-
+      Factorization, working arithmetic and residual evaluation use separate precision parameters. A single relative-error parameter would lose the stated guarantee.
     sources: [result:three-precision-iterative-refinement]
 ::: end-implementation-theorem
 

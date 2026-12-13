@@ -11,7 +11,7 @@ sections_collapsed: true
 requires_certificate: NLAlib.SpectralBisection.RelativeAutomatic.adaptiveScalar_resources
 arithmetic_models:
 - id: classical-dense
-  title: Adversarial relative arithmetic
+  title: Adversarial relative real scalar arithmetic
   requires_program: NLAlib.SpectralBisection.RelativeAutomatic.adaptiveScalar
   library_model:
     declaration: NLAlib.Ops.StdModel
@@ -27,7 +27,7 @@ arithmetic_models:
 - id: supplied-kernels
   aliases:
   - float-machine
-  title: Adversarial relative arithmetic with supplied matrix kernels
+  title: Adversarial relative real scalar arithmetic with supplied matrix kernels
   custom_model: true
   requires_program: NLAlib.SpectralBisection.RelativeAutomatic.adaptiveDense
   operation_signature:
@@ -62,8 +62,8 @@ algorithm: |-
   5. Apply unit-radius spectral bisection to the normalized matrix, using the computed limits and the sample tape. Return its basis and multiply its eigenvalue estimates by $s$.
 assumptions: |-
   Fix a stored Hermitian matrix $\mathbf A\in\mathbb C^{n\times n}$, $n\ge2$, a relative accuracy $0<\varepsilon\le1$, and a failure probability bound $0<\delta\le1$. At each reached node of order $k$, conditional on the incoming state, the tape supplies rounded versions of three independent draws: a uniform seed on $[-1,1]$ and two standard complex Gaussian sketches, each stored with relative spectral-norm error at most $2\sqrt{k}\,c_Nu$. Suppose the arithmetic satisfies the conditions below. For $u>0$, assume
-  $$\log_2(1/u)\ge 228+18\log_2\!\frac{n}{\varepsilon\delta}+\log_2(1+c_N),$$
-  where $c_N\ge0$ is the sketch perturbation coefficient.
+  $$\log_2(1/u)\ge 86+4\log_2(1/\varepsilon)+3\log_2(1/\delta)+9\log_2(2n+4L+72)+\log_2 K,$$
+  where $L=\log_2(1/(\varepsilon\delta))$, $K=1+24(n+1)^2+48n^2+\sqrt n\,(c_N+1)$, and $c_N\ge0$ is the sketch perturbation coefficient.
 accuracy: |-
   Then, with probability at least $1-\delta$ over the input tape, the program returns $\mathbf Q\in\mathbb C^{n\times n}$ and $\mathbf d\in\mathbb R^n$ with
   $$\|\mathbf A-\mathbf Q\operatorname{diag}(\mathbf d)\mathbf Q^{\mathsf H}\|_2\le\varepsilon\|\mathbf A\|_2,\qquad 1-\varepsilon/3\le\sigma_i(\mathbf Q)\le1+\varepsilon/3\quad(1\le i\le n).$$
@@ -89,7 +89,7 @@ models:
     - decl:NLAlib.SpectralBisection.RelativeAutomatic.requestDriver
     sources:
     - decl:NLAlib.SpectralBisection.RelativeAutomatic.adaptiveScalar_sketchTape
-    - decl:NLAlib.SpectralBisection.RelativeAutomatic.scalarPrecisionBits_le_log
+    - decl:NLAlib.SpectralBisection.RelativeAutomatic.precisionBits_le_log_request
     - decl:NLAlib.classicalProductCoefficient_le
     - decl:NLAlib.Ops.StdModel.isMatMulErr_classical
     - decl:NLAlib.RectangularGivensQR.errorCoefficient_le
@@ -101,7 +101,7 @@ models:
     - decl:NLAlib.specNorm_sub_sketch_le_of_entrywise
     precision_bound: |-
       A sharper sufficient condition for $u>0$ is
-      $$\log_2(1/u)\ge A+B+8\lceil\log_2(2n+A+B+64)\rceil+88+\log_2(KS^3/\delta).$$
+      $$\log_2(1/u)\ge A+B/2+6\lceil\log_2(2n+A+B+64)\rceil+74+\log_2(KS^3/\delta).$$
       Here $A=4\lceil\log_2(1/\varepsilon)\rceil$, $B=4\lceil\log_2(1/\delta)\rceil$ and $S=n+A+B+16$.
 
       For the scalar kernels, $K=1+24(n+1)^2+48n^2+\sqrt n\,(c_N+1)$.
@@ -114,11 +114,11 @@ models:
       unit: ops
       guarantee: A whole-program upper bound for a returning execution.
       operations:
-      - name: Scalar arithmetic and indices
+      - name: Real scalar arithmetic with indices
         count: &scalarI Included in joint instruction bound
         guarantee: Part of the joint instruction budget.
         operations:
-        - name: Relative real arithmetic
+        - name: Relative real scalar arithmetic
           count: *scalarI
           guarantee: Part of the joint instruction budget.
           operations:
@@ -175,8 +175,6 @@ models:
         count: *scalarI
         guarantee: Part of the joint instruction budget.
         primitive_family: Bookkeeping
-        unused_primitives:
-        - index-division
     cost: For a completed run at fixed $\varepsilon,\delta$, this is $O(n^3\log^2 n)$ ops. The scalar total includes matrix multiplication and QR. The breakdown gives separate sampling counts and exact counts for individual phases.
     work_breakdown_note: |-
       The two request searches and the call into the solver cost exactly $58+13(i+j)$ ops, where $i,j$ are their numbers of doublings. This includes $i+j$ real additions and $i+j+2$ stopping and continuation comparisons. For $a=\lceil\log_2(1/\varepsilon)\rceil$ and $b=\lceil\log_2(1/\delta)\rceil$, the returned capacities satisfy $2i\le4a$ and $2j\le4b$. These searches also run on the zero branch.
@@ -200,6 +198,8 @@ models:
     - decl:NLAlib.SpectralBisection.downwardPass
     - decl:NLAlib.SpectralBisection.downPrepare_writes
     - decl:NLAlib.SpectralBisection.RelativeAutomatic.adaptiveScalar_resources
+    - decl:NLAlib.SpectralBisection.RelativeAutomatic.adaptiveScalar_allOps
+    - decl:NLAlib.SpectralBisection.RelativeAutomatic.adaptiveScalar_count_eq_zero
     - decl:NLAlib.SpectralBisection.RelativeAutomatic.requestSetup_work
     - decl:NLAlib.SpectralBisection.RelativeAutomatic.resident_cells
   supplied-kernels:
@@ -212,7 +212,7 @@ models:
     - decl:NLAlib.SpectralBisection.RelativeAutomatic.requestDriver
     sources:
     - decl:NLAlib.SpectralBisection.RelativeAutomatic.adaptiveDense_sketchTape
-    - decl:NLAlib.SpectralBisection.RelativeAutomatic.precisionBits_le_log
+    - decl:NLAlib.SpectralBisection.RelativeAutomatic.precisionBits_le_log_request
     - decl:NLAlib.SpectralBisection.RelativeAutomatic.precisionBits
     - decl:NLAlib.SpectralBisection.RelativeAutomatic.ParameterPrecision
     - decl:NLAlib.SpectralBisection.RelativeAutomatic.ParameterPrecision.crossings
@@ -221,11 +221,11 @@ models:
     - decl:NLAlib.specNorm_sub_sketch_le_of_entrywise
     assumptions: |-
       Fix a stored Hermitian matrix $\mathbf A\in\mathbb C^{n\times n}$, $n\ge2$, a relative accuracy $0<\varepsilon\le1$, and a failure probability bound $0<\delta\le1$. At each reached node of order $k$, conditional on the incoming state, the tape supplies rounded versions of three independent draws: a uniform seed on $[-1,1]$ and two standard complex Gaussian sketches, each stored with relative spectral-norm error at most $2\sqrt{k}\,c_Nu$. Suppose the arithmetic and supplied matrix kernels satisfy the conditions below. For $u>0$, assume
-      $$\log_2(1/u)\ge 220+16\log_2\!\frac{n}{\varepsilon\delta}+\log_2 K,$$
-      where $K=1+\mu_M(n)+\mu_Q(n)+\sqrt n\,(c_N+1)$ combines the supplied kernel and sketch perturbation coefficients.
+      $$\log_2(1/u)\ge 86+4\log_2(1/\varepsilon)+3\log_2(1/\delta)+9\log_2(2n+4L+72)+\log_2 K,$$
+      where $L=\log_2(1/(\varepsilon\delta))$ and $K=1+\mu_M(n)+\mu_Q(n)+\sqrt n\,(c_N+1)$ combines the supplied kernel and sketch perturbation coefficients.
     precision_bound: |-
       A sharper sufficient condition for $u>0$ is
-      $$\log_2(1/u)\ge A+B+8\lceil\log_2(2n+A+B+64)\rceil+88+\log_2(KS^3/\delta).$$
+      $$\log_2(1/u)\ge A+B/2+6\lceil\log_2(2n+A+B+64)\rceil+74+\log_2(KS^3/\delta).$$
       Here $A=4\lceil\log_2(1/\varepsilon)\rceil$, $B=4\lceil\log_2(1/\delta)\rceil$ and $S=n+A+B+16$.
 
       For the supplied kernels, $K=1+\mu_M(n)+\mu_Q(n)+\sqrt n\,(c_N+1)$, where $\mu_M,\mu_Q$ are nonnegative, nondecreasing kernel error coefficients and $c_N\ge0$.
@@ -238,12 +238,12 @@ models:
       $\widehat{\mathbf Q}\in\mathbb C^{m\times m}$ and upper trapezoidal $\widehat{\mathbf R}\in\mathbb C^{m\times r}$. With $j=\max(m,r)$ and
       $e=\mu_Q(j)u$, some unitary $\mathbf U$ satisfies $\|\mathbf B-\mathbf U\widehat{\mathbf R}\|_2\le e\|\mathbf B\|_2$ and $\|\widehat{\mathbf
       Q}-\mathbf U\|_2\le e$.
-    model_note: Scalar arithmetic and tape access are extended with supplied dense matrix operations whose prices depend on their call dimensions.
+    model_note: Real scalar arithmetic and tape access are extended with supplied dense matrix operations whose prices depend on their call dimensions.
     model_definition:
       description: |-
-        [Relative scalar and index operations](/explore/operation-models/scalar-index-relative/) supply real arithmetic, exact comparisons and index queries. Unit roundoff is $u\ge0$. For an arithmetic target $t$, $|\widehat t-t|\le u|t|$ for literals, addition, subtraction, multiplication, nonzero division and nonnegative square roots. Negation and copy are exact. Draws read the indicated tape stream. Scalar operations, tape reads, index operations, queries and control instructions each cost one op.
+        [Relative real scalar arithmetic with indices](/explore/operation-models/scalar-index/#scalar-index-relative) includes exact comparisons and index queries. Unit roundoff is $u\ge0$. For an arithmetic target $t$, $|\widehat t-t|\le u|t|$ for literals, addition, subtraction, multiplication, nonzero division and nonnegative square roots. Negation and copy are exact. Draws read the indicated tape stream. Scalar operations, tape reads, index operations, queries and control instructions each cost one op.
 
-        The matrix operations come from the [library matrix operation family](/explore/library/declarations/NLAlib.Ops.MatrixOp/). The caller supplies multiplication, QR, and the prices and workspace for each opcode. In this theorem the Hermitian-square opcode evaluates the supplied product on two copies of the iterate. The stopping test and the next step use its strict upper triangle and real diagonal.
+        The matrix operations come from the [library matrix operation family](/explore/library/declarations/NLAlib.Ops.MatrixOp/). The linked program can call matrix multiplication, Hermitian square and full QR. Its structural check covers both searches and all branches. LU and Cholesky are outside its instruction signature. In this theorem the Hermitian-square opcode evaluates the supplied product on two copies of the iterate. The stopping test and the next step use its strict upper triangle and real diagonal.
       operations:
       - name: Matrix multiplication
         price: $T_{\rm MM}(l,m,r)$ ops
@@ -308,17 +308,21 @@ models:
           unit: ops
           unused: true
           contract: true
-          guarantee: Absent from the program.
-          work_per_call: $T_{\rm TRSM}(\mathbf s)$ ops
+          guarantee: The linked program contains no triangular-solve instruction.
+          calls:
+            shape: $(m,r)$
+            multiplicity: Zero at every shape
+            price: $T_{\rm TRSM}(m,r)$ ops
+            aggregate_work: $0$ ops
       - name: Nonkernel instructions
         count: $O\!\left(n^2\log_2\!\frac{n}{\varepsilon}\;\log_2\!\frac{n+\log_2(1/\varepsilon)}{\delta}\right)$ ops
         guarantee: Joint bound for the following instruction families.
         operations:
-        - name: Scalar arithmetic and indices
+        - name: Real scalar arithmetic with indices
           count: &denseI Included in joint instruction bound
           guarantee: Part of the joint instruction budget.
           operations:
-          - name: Relative real arithmetic
+          - name: Relative real scalar arithmetic
             count: *denseI
             guarantee: Part of the joint instruction budget.
             operations:
@@ -375,8 +379,6 @@ models:
           count: *denseI
           guarantee: Part of the joint instruction budget.
           primitive_family: Bookkeeping
-          unused_primitives:
-          - index-division
     cost: For a completed run, $T(j)$ bounds one kernel call of largest dimension $j$, with $T$ nondecreasing and $T(i)+T(j)\le T(i+j)$.
 
     work_breakdown_note: |-
@@ -406,6 +408,9 @@ models:
     - decl:NLAlib.SpectralBisection.split
     - decl:NLAlib.SpectralBisection.deflate
     - decl:NLAlib.SpectralBisection.RelativeAutomatic.adaptiveDense_resources
+    - decl:NLAlib.SpectralBisection.RelativeAutomatic.adaptiveDense_allOps
+    - decl:NLAlib.SpectralBisection.RelativeAutomatic.adaptiveDense_count_eq_zero
+    - decl:NLAlib.SpectralBisection.RelativeAutomatic.adaptiveDense_trsm_count_eq_zero
     - decl:NLAlib.SpectralBisection.RelativeAutomatic.requestSetup_work
     - decl:NLAlib.SpectralBisection.RelativeAutomatic.resident_cells
 ::: end-implementation

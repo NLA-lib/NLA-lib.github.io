@@ -117,6 +117,7 @@ sources:
 - decl:NLAlib.Cholesky.PivotedCertification.staticPeak_program_le
 models:
   exact:
+    certified_model: {profile: scalar-index-exact, algorithm: NLAlib.Cholesky.PivotedCertification.algorithm}
     assumptions: |-
       Exact decoded scalar arithmetic (`ExactModel` and `IsScalar`) is combined with exact comparison, dimension-literal and bounded stored-index contracts. The declared domain is the original PSD input, including singular matrices and the zero matrix. Factor and log output buffers are separate; the declared interface preserves the source.
 

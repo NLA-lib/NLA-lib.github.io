@@ -140,6 +140,8 @@ models:
     - decl:NLAlib.Krylov.CG.HSCG.Carried.staticCost_solve
     - decl:NLAlib.Krylov.CG.HSCG.Carried.staticPeak_solve_le
   relative:
+    model_note: >-
+      This result accepts separate scalar, vector and operator error allowances. [Level 1 BLAS](/explore/operation-models/level-one-blas/) and [a normwise matrix–vector oracle](/explore/operation-models/matrix-vector-oracle/#matvec-oracle) can specialize the allowances when their bounds meet the theorem hypotheses.
     algorithm: Initialize $\mathbf r$ and $\mathbf p$ by copying $\mathbf b$, then compute $\rho=\operatorname{dot}(\mathbf
       r,\mathbf r)$. The iterate must initially decode to zero.
     accuracy: |-
@@ -281,6 +283,7 @@ models:
 
       Decoded comparisons are exact. The selected standard profile admits $n$. Its scalar, dot, vector-update, scaling and matvec errors satisfy `Standard.Accuracy`: $\max\{e_m,e_a,16u,16d_n,16e_{\mathrm{scal}}\}\le E$. Sequential summation has $d_n=(1+u)^{\max(1,n)}-1$; pairwise summation uses its own coefficient and admissibility condition.
   stored-scalar:
+    certified_model: {profile: rounded-real, algorithm: NLAlib.Krylov.CG.HSCG.Carried.Rounded.Stored.Certification.scalarCountedAlgorithm}
     algorithm: The certified stored scalar program starts at zero. Every product reads the stored matrix entry by
       entry; vector operations and dot products are sequential scalar loops.
     accuracy: |-

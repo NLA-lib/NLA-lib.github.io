@@ -12,6 +12,7 @@ library_algorithm: shifted-qr
 library_results: false
 arithmetic_models:
 - id: exact
+  custom_model: true
   guarantees: >-
     Scalar arithmetic is exact. The supplied Ritz and local eigenvalue routines meet the contracts at the prescribed tolerances. [Ritz and local eigenvalue contracts](#section-operation-model-and-spectral-primitives)
   arithmetic: exact
@@ -82,7 +83,7 @@ models:
         For a bounded machine, the exact primitive contracts must also hold for finite execution. The input must pass index and word admission, and the certified payload and unit instruction budgets must fit. Under those launch conditions the finite executor returns the same backward and forward guarantees, with the resident payload, work and span bounded on that execution.
     operation_measure: work
     cost: $b=N+m+k+F+M+1$. $K(s)$ bounds the price of either spectral kernel through dimension $s$.
-    model_note: Unit-cost scalar, index, comparison and control instructions. Spectral calls have separate user-supplied prices.
+    model_note: Unit-cost scalar, index, comparison and control instructions. The Ritz and local eigenvalue kernels have separate user-supplied prices.
     work_breakdown_note: |-
       Put $b=N+m+k+F+M+1$ and $J=17205b^{14}$. The kernel-price envelope $K(s)$ is the maximum price for either spectral primitive over dimension lists of length at most two with entries at most $s$. The verified weighted bound is $J[1+K(b^5)]$ ops. The shape counts below use the independent unit-price bound $J$. Each listed primitive count is bounded by the same joint instruction budget.
     operations:
@@ -407,7 +408,7 @@ Zero input pairs produce identity Givens rotations. Inverse-row solves test pivo
 
 ## Operation model and spectral primitives
 
-The exact operation model includes real arithmetic, square root, copies, comparisons, dimension literals, and bounded natural-index conversion. It also includes these two operations:
+The exact operation model includes real scalar arithmetic, square root, copies, comparisons, dimension literals, and bounded natural-index conversion. It also includes these two operations:
 
 | Primitive | Required guarantee | Use in the solver |
 | --- | --- | --- |

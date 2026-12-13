@@ -23,7 +23,7 @@
       const url = new URL(location.href);
       if (url.searchParams.get(name) === target.value) return;
       url.searchParams.set(name, target.value);
-      history.pushState(null, '', url);
+      history.replaceState(history.state, '', url);
       applyModel();
     });
 
@@ -124,7 +124,7 @@
     const url = new URL(location.href);
     if (primaryParam) url.searchParams.delete(primaryParam);
     url.searchParams.set('model', picker.value);
-    history.pushState(null, '', url);
+    history.replaceState(history.state, '', url);
     applyModel();
   });
   // Browsers restore saved form values after popstate; let the URL win afterward.

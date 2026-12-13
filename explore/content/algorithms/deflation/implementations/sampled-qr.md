@@ -11,10 +11,12 @@ library_algorithm: deflate
 library_results: false
 arithmetic_models:
 - id: word
+  custom_model: true
   guarantees: >-
     Each sample reads the next tape word. Matrix multiplication and full QR implement the supplied word maps. The output copies the first $r$ columns of the returned basis.
   title: Stored-word operations
 - id: gaussian
+  custom_model: true
   guarantees: >-
     Pairs of real draws form a standard complex Gaussian sketch under the tape-law assumption. The sampler, matrix product and full QR obey the stated range and normwise error bounds with factors $c_N,\mu_M(n),\mu_Q(n)$. The output copies the first $r$ basis columns.
   title: Accurate primitives and Gaussian samples
@@ -64,6 +66,8 @@ storage:
     The program allocates four square buffers for $\mathbf{G},\mathbf{Y},\mathbf{Q},\mathbf{R}$. The static peak also accounts for nested workspace.
 models:
   word:
+    model_note: >-
+      The program consumes tape words and calls supplied packed-complex multiplication and full QR with caller-supplied prices. The catalog dense factorization guarantees apply to real matrices.
     assumptions: |-
       Supply valid buffers at admitted sizes, $r\le n$ and the functional contracts for matrix multiplication and QR.
     accuracy: |-
@@ -72,6 +76,8 @@ models:
     - decl:NLAlib.Deflation.deflateAlgorithm
     - decl:NLAlib.Deflation.wordSpecification
   gaussian:
+    model_note: >-
+      The same packed-complex kernels are used here. The accuracy result adds kernel error bounds and a Gaussian law for the tape.
     assumptions: |-
       The decoded input is within $\beta\le1$ in spectral norm of $\mathbf{U}\mathbf{S}\mathbf{V}^{\mathsf H}$, where $\mathbf{U},\mathbf{V}$ have orthonormal columns and $\mathbf{S}$ is invertible. The tape packs a standard complex Gaussian matrix using the machine's normal sampler. Assume the arithmetic, QR and sampler error contracts.
 

@@ -111,6 +111,7 @@ sources:
 - decl:NLAlib.LDL.Certification.staticPeak_program_le
 models:
   exact:
+    certified_model: {profile: scalar-index-exact, algorithm: NLAlib.LDL.Certification.algorithm}
     assumptions: |-
       The interpreter satisfies exact scalar and comparison contracts (`IsScalar`, `IsCmp`); its machine satisfies `ExactModel`. The source must be symmetric and all **original canonical Gaussian pivots** must be nonzero:
       $$\mathbf{G}_0=\mathbf A,\qquad \mathbf{G}_{k+1}=\mathsf{eliminationStep}(\mathbf{G}_k,k),\qquad (\mathbf{G}_k)_{kk}\ne0\quad(0\le k<N).$$

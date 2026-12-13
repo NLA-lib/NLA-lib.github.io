@@ -60,6 +60,8 @@ storage:
 peak_memory: $\le D+1+2n(k+\ell)+2+w$ modeled cells.
 models:
   exact-linear:
+    model_note: >-
+      The real specialization uses the [stored matrix–vector model](/explore/operation-models/stored-matvec/) with caller-supplied prices. The [Lean certificate](/explore/library/declarations/NLAlib.HutchPlusPlus.Certification.algorithm/) also admits complex data and uses Hermitian products in that case.
     sources: [decl:NLAlib.HutchPlusPlus.Certification.estimate_checked]
 ::: end-implementation-theorem
 

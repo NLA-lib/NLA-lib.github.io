@@ -56,6 +56,8 @@ assumptions: Supply live separated buffers with the stated capacities; decoded c
 memory_notes: All storage is in abstract cells.
 models:
   exact:
+    model_note: >-
+      The recurrence uses [exact Level 1 BLAS](/explore/operation-models/level-one-blas/#exact-blas) together with [an exact matrix–vector oracle](/explore/operation-models/matrix-vector-oracle/#exact-matvec-oracle). Vector work and operator applications are counted separately.
     cost: The upper budget includes initialization and both full classical passes. Structural instructions receive
       the declared model weights.
     other_work:
@@ -106,6 +108,8 @@ models:
       theorem identifies all returned basis vectors, coefficients and saved raw norms with the pure reorthogonalized
       recurrence.
   standard:
+    model_note: >-
+      The recurrence combines [Level 1 BLAS](/explore/operation-models/level-one-blas/) with [a normwise matrix–vector oracle](/explore/operation-models/matrix-vector-oracle/#matvec-oracle). The basis-extension error hypotheses remain part of the reorthogonalization theorem.
     cost: The upper budget includes initialization and both full classical passes. Structural instructions receive
       the declared model weights.
     other_work:
@@ -157,6 +161,7 @@ models:
       of both classical passes. Unused outputs remain zero; an early exit has zero computed initial norm or zero
       last coupling. A global orthogonality or spectral bound requires the additional prefix conditions below.
   stored-scalar:
+    certified_model: {profile: rounded-real, algorithm: NLAlib.Krylov.Lanczos.Reorth.Rounded.Stored.Certification.scalarCountedAlgorithm}
     cost: The unit-instruction bound applies to work and sequential span.
     operations:
     - name: Total unit-cost instructions

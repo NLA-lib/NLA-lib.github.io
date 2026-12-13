@@ -45,7 +45,9 @@ with sync_playwright() as p:
     page.reload()
     expect(picker.locator('input:checked')).to_have_value('standard')
     page.go_back()
-    expect(picker.locator('input:checked')).to_have_value('stored-scalar')
+    expect(page).to_have_url(base)
+    page.go_forward()
+    expect(picker.locator('input:checked')).to_have_value('standard')
     for alias in ['sequential', 'pairwise']:
         page.goto(base + 'implementations/ordinary/?model=' + alias)
         expect(picker.locator('input:checked')).to_have_value('standard')

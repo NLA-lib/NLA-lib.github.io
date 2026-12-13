@@ -34,6 +34,7 @@ search_aliases:
 
 ::: implementation-theorem
 id: stored-pcg-prefix
+certified_model: {profile: rounded-real, algorithm: NLAlib.Krylov.CG.HSPCG.Rounded.Stored.Certification.algorithm}
 label: Main theorem
 title: Stored scalar PCG prefix
 input:

@@ -12,6 +12,7 @@ library_algorithm: iterative-refinement
 library_results: false
 arithmetic_models:
 - id: operation-accuracies
+  custom_model: true
   title: Prescribed accuracy of each operation
 search_aliases:
 - certified iterative refinement
@@ -81,6 +82,8 @@ storage:
 memory_notes: The two blank work vectors are resident from launch. The tree allocates no scratch, and the model charges zero workspace for its primitive calls. The matrix is supplied through the two oracles.
 models:
   operation-accuracies:
+    model_note: >-
+      Residual evaluation, correction solve and update each have a supplied accuracy contract. The correction solve accepts a general system; the catalog triangular solve has a different domain.
     sources: [decl:NLAlib.LinearSystems.Refinement.Certification.algorithm_checked]
 ::: end-implementation-theorem
 

@@ -7,13 +7,7 @@ summary: Library operation models, primitive contracts, and work accounting.
 status: ready
 ---
 
-The library uses two arithmetic guarantees on real-valued cells. **Exact** arithmetic returns the mathematical result $t$. **Adversarial relative** arithmetic allows a result $z$ satisfying $|z-t|\le u|t|$, where $u$ is the relative-error parameter. Vector and matrix operations state their own componentwise or normwise bounds.
-
-An operation interface lists the calls a program can make. Its guarantee selector chooses the numerical contracts for those calls.
-
-Logarithm and exponential are optional, independent imports. A routine that calls logarithm selects the logarithm extension when declaring its operation model. Its theorem then uses that model and its per-call price.
-
-An imported model contributes its operations, guarantees, accuracy parameters and prices. Open a model to see the guarantee and price for each new and inherited operation.
+An operation model specifies which calls a routine can make, what each call guarantees, and how much work it costs. The cards show the models supplied by the library and how they build on one another. Open a model to see the guarantees and prices for its new and inherited operations.
 
 {{ generated:operation-models }}
 

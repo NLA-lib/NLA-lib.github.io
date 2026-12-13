@@ -12,11 +12,13 @@ library_algorithm: dense-schur
 library_results: false
 arithmetic_models:
 - id: bgs-iii-program
+  custom_model: true
   guarantees: >-
     Scalar instructions obey standard relative rounding with unit roundoff $u$. The admitted bounded indices and comparisons are exact. The BGS III small-block program reads its prescribed independent random streams. [Model and bounds](#section-model-of-arithmetic)
   arithmetic: standard
   program: bgs-iii-small-block
 - id: any-small-block
+  custom_model: true
   guarantees: >-
     Scalar instructions obey standard relative rounding with unit roundoff $u$. The admitted bounded indices and comparisons are exact. The supplied small-block solver must meet the backward-error, accumulator and failure-probability bounds of its leaf contract. [Model and bounds](#section-model-of-arithmetic)
   arithmetic: standard
@@ -93,7 +95,7 @@ models:
         Fix the input and machine limits before sampling. The backend must pass index and word admission, have room for the certified resident payload and unit-cost instruction budget, and satisfy the claim's arithmetic and interpretation hypotheses. Its finite primitive contracts must hold on every tape of the specified law. With probability at least $1-\varphi$ the bounded run meets its resource and write limits, records a zero flag, and returns the stated Schur factors. [Randomized claim](/explore/library/declarations/NLAlib.Schur.denseSchurClaim/)
     operation_measure: work
     cost: $L=\log_2(4N/(\delta\varphi))$.
-    model_note: Scalar, index, sampling, comparison and bookkeeping instructions each cost one op.
+    model_note: This program uses the SmallEig scalar/index model with tape reads and a unit-price polar-disk sampler.
     work_breakdown_note: |-
       Let $L=\log_2(4N/(\delta\varphi))$. For the prescribed parameters the whole-program bound depends only on $N,\delta,\varphi$. In terms of the stored dimensions, put $J=385382N^3(k+1)^4(n_r+n_q+1)(F+1)(T+1)^2$. The work majorant comprises $120N^2$ for the norm, $201N^2$ for perturbation, $2998N^3$ for Hessenberg reduction, $381583N^3(k+1)^4(n_r+n_q+1)(F+1)(T+1)^2$ for the Hessenberg solver and $128(N+1)^2$ for composition. Each listed primitive count is bounded by the same joint instruction budget.
     operations:
@@ -425,7 +427,7 @@ models:
 
     cost: $J$ is the static instruction count after substituting the supplied small-block solver.
     operation_measure: work
-    model_note: Scalar, index, sampling, comparison and bookkeeping instructions each cost one op.
+    model_note: The supplied small-block solver must satisfy the leaf contract and is counted through its body. Scalar, index, sampling, comparison and bookkeeping instructions each cost one op.
     work_breakdown_note: |-
       Let $J$ be the unit-weight static instruction budget of the selected program after substituting the supplied leaf. The leaf contributes the operations of its body, including any calls on smaller blocks. Each listed primitive count is bounded by the same joint instruction budget.
     operations:
@@ -576,7 +578,7 @@ models:
         Fix the input and machine limits before sampling. The backend must pass index and word admission, have room for the certified resident payload and unit-cost instruction budget, and satisfy the claim's arithmetic and interpretation hypotheses. Its finite primitive contracts must hold on every tape of the specified law. With probability at least $1-\varphi$ the bounded run meets its resource and write limits and returns an accepted Schur pair with the stated reconstruction and orthogonality bounds. [Randomized claim](/explore/library/declarations/NLAlib.Schur.verifiedSchurClaim/)
     operation_measure: work
     cost: $L=\log_2(4N/(\delta\varphi))$.
-    model_note: Scalar, index, sampling, comparison and bookkeeping instructions each cost one op.
+    model_note: This program uses the SmallEig scalar/index model with tape reads and a unit-price polar-disk sampler.
     work_breakdown_note: |-
       The inner solve uses $\delta/(16N)$, so its logarithmic parameter is $L+\log_2(16N)=O(L)$. Put $J=385382N^3(k+1)^4(n_r+n_q+1)(F+1)(T+1)^2+1619N^3+32N^2+128$. The residual check contributes at most $1619N^3$ ops. The copy and wrapper contribute at most $32N^2+128$ ops. Each listed primitive count is bounded by the same joint instruction budget.
     operations:
@@ -907,7 +909,7 @@ models:
     - decl:NLAlib.Schur.verifiedSchurWith
     cost: $J$ is the static instruction count after substituting the supplied small-block solver.
     operation_measure: work
-    model_note: Scalar, index, sampling, comparison and bookkeeping instructions each cost one op.
+    model_note: The supplied small-block solver must satisfy the leaf contract and is counted through its body. Scalar, index, sampling, comparison and bookkeeping instructions each cost one op.
     work_breakdown_note: |-
       Let $J$ be the unit-weight static instruction budget of the wrapped solver and checker together. The call to the solver is charged through its implementation. Each listed primitive count is bounded by the same joint instruction budget.
     operations:

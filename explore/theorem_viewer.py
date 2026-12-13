@@ -106,6 +106,34 @@ def model_available(model, declarations):
     return True
 
 
+def certified_profile(binding, declarations, algorithm_sources):
+    """Resolve the result type of a compiled Ops.Algorithm, following a direct model alias."""
+    profile, certificate = binding['profile'], binding['algorithm']
+    record = declarations.get(certificate)
+    if not record:
+        return None
+    signature = ' '.join(record.get('signature', '').split()).replace('NLAlib.', '')
+    match = re.search(r': Ops\.Algorithm \(([\w.]+)', signature)
+    if not match or record.get('admission_reported') or record.get('kind') != 'def':
+        raise ValueError(f'{certificate} must be a compiled Ops.Algorithm')
+    routines = {ref.removeprefix('decl:') for ref in algorithm_sources if ref.startswith('decl:')}
+    if not routines.intersection(record.get('proof_or_value_dependencies', [])):
+        raise ValueError(f'{certificate} must use a cited implementation of this result')
+    name = 'NLAlib.' + match[1]
+    model = declarations.get(name, {})
+    if profile not in model.get('catalog_profiles', {}):
+        dependencies = model.get('proof_or_value_dependencies', [])
+        if len(dependencies) == 1:
+            model = declarations.get(dependencies[0], {})
+    guarantee = model.get('catalog_profiles', {}).get(profile)
+    if not guarantee:
+        raise ValueError(f'{certificate} does not certify the registered model {profile}')
+    summary, required = guarantee
+    if required not in record.get('statement_dependencies', []):
+        raise ValueError(f'{certificate} must assume {required} for {profile}')
+    return profile, summary
+
+
 def selector_model_label(model, declarations):
     label = html.escape(model['title'])
     if model.get('custom_model'):
@@ -218,6 +246,9 @@ def source_refs(text, declarations=(), models=()):
         data = theorem_data(block['body'], declarations)
         sections = [variant for key, variant in data.get('models', {}).items() if key not in unavailable]
         for section in [data, *sections]:
+            binding = section.get('certified_model')
+            if binding and binding['algorithm'] in declarations:
+                yield 'decl', binding['algorithm']
             for field in ('algorithm_sources', 'cost_sources', 'sources'):
                 for ref in section.get(field, []):
                     kind, name = ref.split(':', 1)
@@ -255,8 +286,8 @@ def operation_contracts(rows, markdown, inline, *, prices=False, show_usage=True
                     count_label = ' <span class="theorem-breakdown-count">' + inline(entry.get('count') or count) + '</span>'
                 if entry.get('count', '').endswith(' · shared'):
                     count_label = ' <span class="theorem-breakdown-count">Included in group bound</span>'
-                if entry.get('unused') and entry.get('unit'):
-                    count_label = ' <span class="theorem-breakdown-count">0 ' + html.escape(entry['unit']) + '</span>'
+                if entry.get('unused'):
+                    count_label = ' <span class="theorem-breakdown-count">0 calls</span>'
                 detail = '<p><strong>Work per call</strong> ' + inline(price) + '</p>'
                 if entry.get('phase_count'):
                     detail += markdown(entry['phase_count'])
@@ -422,10 +453,10 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
             scalar_group = children and children_key == 'operations' and not total and all(count_only(op) for op in entry[children_key])
             if notes_key in entry and not count_only(entry) and not scalar_group and not (children and entry.get('charge') == 'instructions'):
                 notes = '<div class="theorem-cost-notes">' + markdown(entry[notes_key]) + '</div>'
-            if children or notes:
+            if children or notes or entry.get('work_per_call'):
                 if primitive:
                     contract = PRIMITIVES[primitive]
-                    price = (calls or {}).get('price')
+                    price = entry.get('work_per_call') or (calls or {}).get('price')
                     definition = inline(price) if price else inline(contract['definition'] + ' ' + contract['per_call'])
                     detail = '<div class="theorem-primitive"><p>' + definition + '</p></div>'
                 elif total:
@@ -658,7 +689,7 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
     require(string(statement_kind), 'label must be text')
     statement_kind = statement_kind.strip()
     primary = primary or statement_kind == 'Main theorem'
-    fields = {*FIELDS, 'computed_parameters', 'cost_sources', 'parameter_definitions', 'algorithm', 'algorithm_sources', 'operations', 'operation_guarantees', 'operation_measure', 'flop_bound', 'work_breakdown_note', 'other_work', 'storage', 'memory', 'peak_memory', 'peak_by_format', 'memory_notes', 'sources', 'finite_execution', 'model_note', 'model_definition', 'precision_bound', 'precision_conditions', 'corollary'}
+    fields = {*FIELDS, 'computed_parameters', 'cost_sources', 'parameter_definitions', 'algorithm', 'algorithm_sources', 'operations', 'operation_guarantees', 'operation_measure', 'flop_bound', 'work_breakdown_note', 'other_work', 'storage', 'memory', 'peak_memory', 'peak_by_format', 'memory_notes', 'sources', 'finite_execution', 'model_note', 'model_definition', 'certified_model', 'precision_bound', 'precision_conditions', 'corollary'}
     require(set(data) <= fields | {'id', 'title', 'label', 'models'}, 'contains an unknown field')
     common = sections(data)
     models = {model['id']: model for model in page.meta.get('arithmetic_models', [])}
@@ -683,17 +714,30 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
                 if has_result else 'requires input and output for each model')
 
     # The selected operation model owns its guarantees even when the program has no result.
+    certified = {}
     for key, parts in panels.items():
         if 'operation_signature' in models[key]:
             validate_inventory(variants[key].get('operations', data.get('operations', [])),
                                models[key]['operation_signature'])
         declaration = models[key].get('library_model', {}).get('declaration')
         profile = declarations[declaration].get('operation_model_profile') if isinstance(declarations, dict) and declaration in declarations else None
+        binding = variants[key].get('certified_model', data.get('certified_model'))
+        if binding is not None:
+            require(isinstance(binding, dict) and set(binding) == {'profile', 'algorithm'} and
+                    all(string(value) for value in binding.values()), 'invalid certified model')
+            implementations = variants[key].get('algorithm_sources', data.get('algorithm_sources', []))
+            verified = certified_profile(binding, declarations, implementations) if isinstance(declarations, dict) else None
+            if verified:
+                profile = verified
+                certified[key] = binding['algorithm']
+                sources.add(binding['algorithm'])
         if profile and profile[1]:
             if parts.get('model_note') and parts.get('algorithm'):
                 parts['algorithm'] += parts['model_note']
             parts['model_note'] = ('<p>' + html.escape(profile[1]) + ' <a href="/explore/operation-models/' +
                                    html.escape(profile[0], quote=True) + '/">Model details</a></p>')
+        if key in certified:
+            parts['model_note'] += '<p><a href="/explore/library/declarations/' + html.escape(certified[key], quote=True) + '/">Lean algorithm certificate</a></p>'
         if 'model_definition' in variants[key]:
             require(models[key].get('custom_model'), 'a local model definition requires a custom model')
         description = models[key].get('guarantees')
@@ -714,6 +758,8 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
     control = ''
     if variants:
         labels = {key: selector_model_label(models[key], declarations) for key in variants}
+        for key, certificate in certified.items():
+            labels[key] += ' <span class="theorem-model-origin" title="' + html.escape(certificate) + '">Library model</span>'
         model_names = ' / '.join(labels.values())
         if len(variants) > 1:
             choices = ''.join('<li><label><input class="visually-hidden" type="radio" name="model-' + id_ + '" value="' + key + '"' +

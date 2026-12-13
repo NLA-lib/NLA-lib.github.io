@@ -11,6 +11,7 @@ library_algorithm: dense-eigendecomposition
 library_results: false
 arithmetic_models:
 - id: bgs-iii-program
+  custom_model: true
   guarantees: >-
     Scalar instructions obey standard relative rounding with unit roundoff $u$. The admitted bounded indices and comparisons are exact. The BGS III small-block program reads its prescribed independent random streams. [Model and bounds](/explore/algorithms/qr-iteration/implementations/dense-schur/?model=bgs-iii-program#section-model-of-arithmetic)
   arithmetic: standard
@@ -71,7 +72,7 @@ models:
 
     operation_measure: work
     cost: $L=\log_2(4N/(\delta\varphi))$.
-    model_note: Scalar, index, sampling, comparison and bookkeeping instructions each cost one op.
+    model_note: This program uses the SmallEig scalar/index model with tape reads and a unit-price polar-disk sampler.
     work_breakdown_note: |-
       Let $L=\log_2(4N/(\delta\varphi))$. For the prescribed parameters the whole-program bound depends only on $N,\delta,\varphi$. In terms of the stored dimensions, put $J=385382N^3(k+1)^4(n_r+n_q+1)(F+1)(T+1)^2+10000N^3+128$. The triangular eigenvector stage contributes at most $10000N^3$ ops and composition adds at most $128$ ops. Each listed primitive count is bounded by the same joint instruction budget.
     operations:

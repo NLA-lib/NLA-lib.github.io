@@ -57,6 +57,8 @@ algorithm_sources:
 - decl:NLAlib.hessenbergReduceLast
 models:
   standard:
+    model_note: >-
+      The scalar and index operations fit [relative real scalar arithmetic with indices](/explore/operation-models/scalar-index/#scalar-index-relative). The numerical result also needs exact literals through its stated dimension bound.
     assumptions: |-
       Use the scalar, comparison, index and bounded-literal contracts with the initial log invariant. For stability take $N>0$, standard rounding with exact zero and $100N^2u\le1$.
     accuracy: |-

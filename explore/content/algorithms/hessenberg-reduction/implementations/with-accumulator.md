@@ -46,6 +46,8 @@ algorithm_sources:
 - decl:NLAlib.givensReplayColumns
 models:
   standard:
+    model_note: >-
+      The scalar and index operations fit [relative real scalar arithmetic with indices](/explore/operation-models/scalar-index/#scalar-index-relative). The numerical result also needs exact literals through its stated dimension bound.
     assumptions: |-
       Use standard rounding, exact comparisons and index conversion, bounded literals and valid separated blocks. Let $N\le n_{\max}$ with $200n_{\max}^2u\le1$.
     accuracy: |-

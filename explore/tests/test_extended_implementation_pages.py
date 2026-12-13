@@ -69,15 +69,21 @@ class ExtendedImplementationTests(unittest.TestCase):
     def test_automatic_shah_precision_and_scoped_counts(self):
         page = self.pages['implementation:hermitian-spectral-bisection/shah-eigh-automatic-scaling']
         data = theorem_data(BLOCK.search(page.body)['body'])
-        self.assertIn(r'\log_2(1/u)\ge 228+18', data['assumptions'])
+        headline = (r'\log_2(1/u)\ge 86+4\log_2(1/\varepsilon)+3\log_2(1/\delta)'
+                    r'+9\log_2(2n+4L+72)+\log_2 K')
+        self.assertIn(headline, data['assumptions'])
         self.assertNotIn('2n+A+B+64', data['assumptions'])
         self.assertNotIn('146n', data['assumptions'])
         self.assertIn('24(n+1)^2+48n^2', data['models']['classical-dense']['precision_bound'])
         self.assertNotIn(r'\mu_M', data['assumptions'])
         supplied = data['models']['supplied-kernels']
-        self.assertIn(r'\log_2(1/u)\ge 220+16', supplied['assumptions'])
+        self.assertIn(headline, supplied['assumptions'])
         self.assertIn(r'\mu_M(n)+\mu_Q(n)', supplied['assumptions'])
         self.assertIn('Hermitian completion', supplied['parameter_definitions'])
+        for variant in data['models'].values():
+            self.assertIn(r'\rceil+74+\log_2(KS^3/\delta)', variant['precision_bound'])
+            self.assertIn('decl:NLAlib.SpectralBisection.RelativeAutomatic.precisionBits_le_log_request',
+                          variant['sources'])
         def leaves(rows):
             for row in rows:
                 if 'operations' in row:
@@ -98,7 +104,7 @@ class ExtendedImplementationTests(unittest.TestCase):
         page = self.pages['implementation:hermitian-spectral-bisection/shah-eigh']
         supplied, scalar = page.meta['arithmetic_models']
         self.assertIn('aria-label="Custom model"', selector_model_label(supplied, {}))
-        self.assertEqual(selector_model_label(scalar, {}), 'Standard scalar arithmetic')
+        self.assertEqual(selector_model_label(scalar, {}), 'Standard real scalar arithmetic')
         source = scalar['library_model']
         declarations = {name: {} for name in source.values()}
         declarations[source['program']] = {'kind': 'def', 'signature': source['program'] + ' : Ops.Program Op Tst 3 5'}
@@ -134,6 +140,26 @@ class ExtendedImplementationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'must certify standard scalar calls'):
             selector_model_label(scalar, declarations)
         self.assertNotIn('success probability are open', page.body)
+
+    def test_algorithm_certificate_binds_model_guarantee_and_implementation(self):
+        from theorem_viewer import certified_profile
+        binding = {'profile': 'scalar-index-exact', 'algorithm': 'NLAlib.LU.Test.algorithm'}
+        cert = {'kind': 'def', 'signature': 'LU.Test.algorithm : Ops.Algorithm (LU.Test.model M) S',
+                'statement_dependencies': ['NLAlib.Ops.ExactModel'],
+                'proof_or_value_dependencies': ['NLAlib.LU.factor']}
+        alias = {'proof_or_value_dependencies': ['NLAlib.Ops.ScalarIndex.model']}
+        profile = {'catalog_profiles': {'scalar-index-exact': ('Exact scalar arithmetic and indices.', 'NLAlib.Ops.ExactModel')}}
+        records = {binding['algorithm']: cert, 'NLAlib.LU.Test.model': alias,
+                   'NLAlib.Ops.ScalarIndex.model': profile}
+        source = ['decl:NLAlib.LU.factor']
+        self.assertEqual(certified_profile(binding, records, source)[0], binding['profile'])
+        with self.assertRaisesRegex(ValueError, 'cited implementation'):
+            certified_profile(binding, records, ['decl:NLAlib.LU.factorPartial'])
+        with self.assertRaisesRegex(ValueError, 'registered model'):
+            certified_profile({**binding, 'profile': 'exact-blas'}, records, source)
+        cert['statement_dependencies'] = []
+        with self.assertRaisesRegex(ValueError, 'ExactModel'):
+            certified_profile(binding, records, source)
 
     def test_operation_models_page_lists_only_the_library_registry(self):
         body = self.pages['index:operation-models'].body
@@ -189,9 +215,9 @@ class ExtendedImplementationTests(unittest.TestCase):
                 output, _, _ = render(body, page, lambda s: '<p>' + s + '</p>', evidence, declarations)
                 self.assertEqual('value="scalar-linked"' in output, available)
                 self.assertEqual('is unavailable in this library snapshot' in output, not available)
-                self.assertIn('Adversarial relative arithmetic with supplied matrix kernels', output)
+                self.assertIn('Adversarial relative real scalar arithmetic with supplied matrix kernels', output)
                 self.assertNotIn('output check accepts', output)
-                self.assertEqual('Real arithmetic' in output, available)
+                self.assertEqual('Real scalar arithmetic' in output, available)
                 refs = list(source_refs(page.body, declarations, meta))
                 self.assertEqual(('decl', program) in refs, available)
                 self.assertEqual(('decl', dense_theorem) in refs, bounded)
@@ -564,6 +590,8 @@ class ExtendedPublishedEvidenceTests(unittest.TestCase):
             self.assertIn('<h1 class="model-section-title">' + group['title'] + '</h1>', output)
         families = {option: family for family, interface in registry.get('interfaces', {}).items()
                     for option in interface['guarantees']}
+        expected_cards = {families.get(key, key) for key in registry['profiles']}
+        self.assertCountEqual(re.findall(r'id="profile-([^"]+)"', output), expected_cards)
         for key, profile in registry['profiles'].items():
             path = 'operation-models/' + families.get(key, key)
             self.assertIn('href="/explore/' + path + '/"', output)

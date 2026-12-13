@@ -17,12 +17,12 @@ arithmetic_models:
 - id: dense-ops
   guarantees: >-
     Scalar operations obey the adversarial relative-error model. Matrix multiplication, full QR and checked right triangular solve have dimension-dependent accuracy, work and scratch contracts.
-  title: Adversarial relative arithmetic with supplied matrix kernels
+  title: Adversarial relative real scalar arithmetic with supplied matrix kernels
   custom_model: true
 - id: scalar-linked
   guarantees: >-
     Complex products, Givens QR and right triangular solves expand to scalar operations. The work model charges one op per scalar, index, sampling, query and control instruction.
-  title: Adversarial relative arithmetic
+  title: Adversarial relative real scalar arithmetic
   library_model:
     declaration: NLAlib.Ops.StdModel
     program: NLAlib.SpectralSubdivision.scalarSchurProgram
@@ -374,7 +374,7 @@ models:
         The five groups below price each scalar, index, sampling, query and control instruction at one op. With $t=L(c+1)$ the independent per-instruction inventory gives
         $$W_{\rm scalar}\le 390n^2+2n+46+t(6423n^3+86n^2+95n).$$
       operations:
-      - name: Real arithmetic
+      - name: Real scalar arithmetic
         charge: instructions
         count: $O(n^3 b^2)$
         unit: scalar operations

@@ -123,6 +123,7 @@ sources:
 - decl:NLAlib.LU.PartialCertification.staticPeak_program_le
 models:
   exact:
+    certified_model: {profile: scalar-index-exact, algorithm: NLAlib.LU.PartialCertification.algorithm}
     assumptions: |-
       Scalar operations satisfy `ExactModel`; comparisons agree with decoded real values. Pivoted routines also require exact stored-index literals, bounded stored-index queries and any index copies used by the selected tree (`IsIndexLit`, `IsToNat`, `IsIndexCopy`). The boxed certificates instantiate the scalar/index profile over real words with exact arithmetic.
 
@@ -137,6 +138,8 @@ models:
     - decl:NLAlib.Ops.Algorithm.finiteOutcome
     - decl:NLAlib.Ops.Specification.FiniteOutcome.machineBounds
   standard:
+    model_note: >-
+      The routine theorem specializes to [relative real scalar arithmetic with indices](/explore/operation-models/scalar-index/#scalar-index-relative). It additionally requires exact dimension literals through the stated bound.
     assumptions: The same scalar instruction tree is interpreted by `StdModel u dec M`, with $u\ge0$, exact decoded
       comparisons, exact stored-index queries, index copies and index literals, and exact natural literals through `literalBound`,
       with $N\le\texttt{literalBound}$. The standard relative-error laws assume arithmetic stays within their range;

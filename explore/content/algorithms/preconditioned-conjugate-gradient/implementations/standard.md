@@ -20,6 +20,8 @@ search_aliases:
 
 ::: implementation-theorem
 id: pcg-output
+model_note: >-
+  The recurrence uses [exact Level 1 BLAS](/explore/operation-models/level-one-blas/#exact-blas) and two independent instances of [an exact matrix–vector oracle](/explore/operation-models/matrix-vector-oracle/#exact-matvec-oracle), one for the matrix and one for the preconditioner.
 label: Main theorem
 title: Exact preconditioned CG
 input:

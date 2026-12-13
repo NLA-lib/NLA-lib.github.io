@@ -17,6 +17,8 @@ arithmetic_models:
 
 ::: implementation-theorem
 id: reorth-cg-output
+model_note: >-
+  The recurrence uses [exact Level 1 BLAS](/explore/operation-models/level-one-blas/#exact-blas) together with [an exact matrix–vector oracle](/explore/operation-models/matrix-vector-oracle/#exact-matvec-oracle). Vector work and operator applications are counted separately.
 label: Main theorem
 title: CG with full residual reorthogonalization
 input:

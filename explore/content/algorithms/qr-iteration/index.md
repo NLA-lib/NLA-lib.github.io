@@ -11,9 +11,9 @@ search_aliases:
 status: ready
 implementation_groups:
 - title: Hessenberg input
-  implementations: [shifted-qr, rounded-shifted-qr]
+  implementations: [shifted-qr, rounded-shifted-qr, rounded-shifted-qr-elementary]
 - title: General dense input
-  implementations: [dense-schur, dense-eigendecomposition]
+  implementations: [dense-schur, dense-schur-elementary, dense-eigendecomposition, dense-eigendecomposition-elementary]
 theory:
 - spectral-theory
 - perturbation-theory

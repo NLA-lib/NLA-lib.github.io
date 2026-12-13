@@ -119,6 +119,7 @@ sources:
 - decl:NLAlib.Cholesky.BlockedCertification.staticPeak_program_le
 models:
   exact:
+    certified_model: {profile: scalar-index-exact, algorithm: NLAlib.Cholesky.BlockedCertification.algorithm}
     assumptions: |-
       The scalar interpreter satisfies `IsScalar` and `IsCmp`; its machine satisfies `ExactModel`. The original input is positive definite. That condition supplies all nonzero Gaussian pivots and all positive roots needed by the adapter.
 

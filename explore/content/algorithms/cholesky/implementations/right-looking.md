@@ -14,6 +14,7 @@ arithmetic_models:
   arithmetic: standard
   program: stored-scalar
 - id: finite-range
+  custom_model: true
   guarantees: >-
     For a safe exact scalar result $t$, the returned word $z$ satisfies $|\operatorname{dec}(z)-t|\le u|t|+\tau$. A guarded instruction can reject an unsafe target. The zero literal decodes exactly, and all targets of magnitude at most $\Omega$ must be safe.
   title: Guarded finite range with additive underflow
@@ -110,6 +111,7 @@ sources:
 - decl:NLAlib.Cholesky.Certification.staticPeak_program_le
 models:
   exact:
+    certified_model: {profile: scalar-index-exact, algorithm: NLAlib.Cholesky.Certification.algorithm}
     assumptions: |-
       The scalar interpreter satisfies `IsScalar` and its machine satisfies `ExactModel`: decoded literals, roots, division, multiplication and addition are exact. The input domain is $\mathbf A\succ0$, including the empty matrix.
 
@@ -123,6 +125,8 @@ models:
     - decl:NLAlib.Ops.Algorithm.finiteOutcome
     - decl:NLAlib.Ops.Specification.FiniteOutcome.machineBounds
   standard:
+    model_note: >-
+      The routine theorem specializes to [adversarial relative real scalar arithmetic](/explore/operation-models/real-scalar/#rounded-real). The pivot and roundoff hypotheses belong to this Cholesky result.
     assumptions: |-
       The same tree runs under `IsScalar` and `StdModel u`, which bounds each scalar primitive by relative error $u$. Require $0\le u\le1/10$, $0<\mu\le B$, $\mu\mathbf I\preceq\mathbf A$ and $\|\mathbf A\|_2\le B$. Define
       $$
@@ -145,6 +149,8 @@ models:
     - decl:NLAlib.Cholesky.rightLooking_meets_relative
     - decl:NLAlib.Cholesky.rightLooking_writes_relative
   finite-range:
+    model_note: >-
+      This guarantee needs a finite-range execution guard and an additive underflow allowance. The catalog relative-error contract has neither parameter.
     assumptions: |-
       The interpreter satisfies `IsGuardedScalar` and the machine satisfies `MixedModel u τ`: on safe exact targets, each rounded result has absolute error at most $u|x|+\tau$. Unsafe targets may be rejected. The zero literal must decode to zero, and every $|x|\le\Omega$ must be safe. Require $\mu\mathbf I\preceq\mathbf A$ and $\|\mathbf A\|_2\le B$ together with the complete range conditions below.
 

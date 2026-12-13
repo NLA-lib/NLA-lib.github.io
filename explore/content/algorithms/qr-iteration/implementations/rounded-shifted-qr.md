@@ -12,12 +12,14 @@ library_algorithm: shifted-qr-rounded
 library_results: false
 arithmetic_models:
 - id: any-small-block
+  custom_model: true
   guarantees: >-
     Scalar instructions obey standard relative rounding with unit roundoff $u$. The admitted bounded indices and comparisons are exact. The supplied small-block solver must meet the backward-error, accumulator and failure-probability bounds of its leaf contract. [Model and bounds](#section-model-of-arithmetic)
   arithmetic: standard
   program: any-small-block
   aliases: [standard, small-eig-oracle]
 - id: bgs-iii-program
+  custom_model: true
   guarantees: >-
     Scalar instructions obey standard relative rounding with unit roundoff $u$. The admitted bounded indices and comparisons are exact. The BGS III small-block program reads its prescribed independent random streams. [Model and bounds](#section-model-of-arithmetic)
   arithmetic: standard
@@ -93,7 +95,7 @@ models:
     - decl:NLAlib.ShiftedQR.roundedShQRWith_measureReal_not_spectrum_le
     cost: $J$ is the static instruction count after substituting the supplied small-block solver.
     operation_measure: work
-    model_note: Scalar, index, sampling, comparison and bookkeeping instructions each cost one op.
+    model_note: The supplied small-block solver must satisfy the leaf contract and is counted through its body. Scalar, index, sampling, comparison and bookkeeping instructions each cost one op.
     work_breakdown_note: |-
       Let $J$ be the unit-weight static instruction budget of the selected program after substituting the supplied leaf. The leaf contributes the operations of its body, including any calls on smaller blocks. Each listed primitive count is bounded by the same joint instruction budget.
     operations:
@@ -427,7 +429,7 @@ models:
       statement: |-
         Fix the input and machine limits before sampling. The backend must pass index and word admission, have room for the certified resident payload and unit-cost instruction budget, and satisfy the claim's arithmetic and interpretation hypotheses. Its finite primitive contracts must hold on every tape of the specified law. With the counted BGS III leaf, the bounded run meets its resource and write limits and returns the spectrum of a matrix within $\delta$ of $\mathbf{H}$ with probability at least $1-\varphi$. [Randomized claim](/explore/library/declarations/NLAlib.ShiftedQR.shqrSmallEigGinibreClaim/)
     operation_measure: work
-    model_note: Scalar, index, sampling, comparison and bookkeeping instructions each cost one op.
+    model_note: This program uses the SmallEig scalar/index model with tape reads and a unit-price polar-disk sampler.
     work_breakdown_note: |-
       Put $J=969381N^3(k+1)^4(n_p+1)(F+1)(T+1)^2$. Shift trials, committed rotations, replay, worklist operations and the BGS III leaf all execute inside the counted program. Each listed primitive count is bounded by the same joint instruction budget.
     operations:

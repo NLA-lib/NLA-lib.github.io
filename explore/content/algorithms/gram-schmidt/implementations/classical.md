@@ -64,6 +64,8 @@ algorithm_sources:
 - decl:NLAlib.Ops.Examples.cgsRoutine
 models:
   relative:
+    model_note: >-
+      The primitive interface is [Level 1 BLAS](/explore/operation-models/level-one-blas/). This theorem accepts caller-supplied vector error coefficients; the library’s sequential and pairwise guarantees specify particular coefficients.
     assumptions: |-
       Assume relative scalar and level-one contracts at the admitted lengths, valid separated buffers and nonnegative update and scaling error coefficients. For the error bound require $\widehat r_{jj}\ne0$.
     accuracy: |-
@@ -81,6 +83,8 @@ models:
     - decl:NLAlib.Ops.Examples.staticCost_cgs
     - decl:NLAlib.Ops.Examples.staticPeak_cgs_le
   standard:
+    model_note: >-
+      The linked reductions execute in [adversarial relative real scalar arithmetic](/explore/operation-models/real-scalar/#rounded-real). The summation order determines the dot-product bound; the pairwise proof also needs its depth condition.
     assumptions: |-
       Use the sequentially linked scalar implementation or the pairwise reduction under its reduction-depth hypothesis. Impose the scalar profile and live separated capacities; the column bound requires a nonzero decoded diagonal.
     accuracy: |-
