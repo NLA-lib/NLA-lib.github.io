@@ -15,6 +15,8 @@ implementation_declarations:
 - NLAlib.Ops.ScalarMatrix.update
 arithmetic_models:
 - id: exact
+  guarantees: >-
+    Scalar arithmetic is exact after decoding, and comparisons agree with the decoded ordering.
   arithmetic: exact
   program: stored-scalar
 ---
@@ -85,6 +87,7 @@ cost: |-
 operations:
 - name: All charged instructions
   count: $\leq W(N,B,Q)$
+  unit: instructions
   guarantee: The source-tree polynomial above bounds the complete instruction budget, not just the arithmetic calls.
   operations:
   - name: Scalar arithmetic and copies
@@ -114,6 +117,7 @@ sources:
 - decl:NLAlib.LU.BlockedCertification.staticPeak_program_le
 models:
   exact:
+    certified_model: {profile: scalar-index-exact, algorithm: NLAlib.LU.BlockedCertification.algorithm}
     assumptions: |-
       Scalar operations satisfy `ExactModel`; comparisons agree with decoded real values. Pivoted routines also require exact stored-index literals and bounded stored-index queries (`IsIndexLit`, `IsToNat`). The boxed certificates instantiate the scalar/index profile over real words with exact arithmetic.
 

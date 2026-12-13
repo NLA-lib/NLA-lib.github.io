@@ -176,8 +176,10 @@ class SoftwarePageTests(unittest.TestCase):
             self.assertNotIn('id="computation-model"', family)
             self.assertNotIn('id="computation-model"', detail)
             self.assertIn('data-theorem-picker', detail)
-            for section in ['Algorithm', 'Guarantee', 'Costs', 'Lean statements and details']:
-                self.assertIn(f'<h4>{section}</h4>', detail)
+            for section in ('Algorithm', 'Costs'):
+                self.assertIn(f'<h2>{section}</h2>', detail)
+            self.assertIn('>Results</h2>', detail)
+            self.assertIn('<h4>Lean statements and details</h4>', detail)
             self.assertIn('<h2>Used by</h2>', detail)
             self.assertIn('data-theorem-model="exact"', detail)
             self.assertIn('data-theorem-model="standard"', detail)
@@ -270,7 +272,7 @@ class SoftwarePageTests(unittest.TestCase):
             self.assertIn(path, software.group('lapack_top', gid))
             self.assertTrue(any(e['url'] == path and record['declaration'] in e['aliases'] for e in entries))
             detail = software.imported_implementation('lapack_top', gid, rid)
-            self.assertIn('class="theorem-pseudocode"', detail)
+            self.assertIn('<section class="theorem-pseudocode"', detail)
             self.assertEqual('data-theorem-picker' in detail, symbol in {'DGETF2', 'DGETRS'})
             self.assertIn('Lean implementation', detail)
 

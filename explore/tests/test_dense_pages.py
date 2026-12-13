@@ -60,7 +60,7 @@ class DensePageTests(unittest.TestCase):
                 page = self.pages['implementation:' + identity]
                 self.assertEqual(page.meta['status'], 'ready')
                 self.assertEqual({model['id'] for model in page.meta['arithmetic_models']}, models)
-                headlines = [yaml.safe_load(match[1]) for match in BLOCK.finditer(page.body)]
+                headlines = [yaml.safe_load(match['body']) for match in BLOCK.finditer(page.body)]
                 self.assertTrue(headlines)
                 self.assertEqual(headlines[0].get('label'), 'Main theorem')
                 self.assertEqual(set(headlines[0]['models']), models)

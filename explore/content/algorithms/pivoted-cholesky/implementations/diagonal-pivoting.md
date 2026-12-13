@@ -8,6 +8,8 @@ status: ready
 sections_collapsed: true
 arithmetic_models:
 - id: exact
+  guarantees: >-
+    Scalar arithmetic is exact after decoding, and comparisons agree with the decoded ordering. Stored index literals, index copies and bounded index queries return their specified natural values.
   arithmetic: exact
   program: stored-scalar
 implementation_declarations:
@@ -85,6 +87,7 @@ cost: |-
 operations:
 - name: All charged instructions
   count: $\leq W(N)$
+  unit: instructions
   guarantee: The source-tree polynomial above bounds the complete instruction budget, not just the arithmetic calls.
   operations:
   - name: Scalar arithmetic and copies
@@ -114,6 +117,7 @@ sources:
 - decl:NLAlib.Cholesky.PivotedCertification.staticPeak_program_le
 models:
   exact:
+    certified_model: {profile: scalar-index-exact, algorithm: NLAlib.Cholesky.PivotedCertification.algorithm}
     assumptions: |-
       Exact decoded scalar arithmetic (`ExactModel` and `IsScalar`) is combined with exact comparison, dimension-literal and bounded stored-index contracts. The declared domain is the original PSD input, including singular matrices and the zero matrix. Factor and log output buffers are separate; the declared interface preserves the source.
 
@@ -167,6 +171,7 @@ cost: The returned execution state contains the observed instruction log, charge
 operations:
 - name: Checked instruction log
   count: $\leq L_{\mathrm{instructions}}$
+  unit: instructions
   guarantee: The cap includes source indexing, address formation, control and allocation, as well as scalar operations
     and unsigned stores/loads/copies.
 - name: Unsigned pivot stores, loads and copies

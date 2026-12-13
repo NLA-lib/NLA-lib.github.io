@@ -1,7 +1,7 @@
 ---
 kind: implementation
 id: capped
-algorithm: newton-schulz-sign
+algorithm: matrix-sign-newton-schulz
 title: Capped Hermitian Newton–Schulz iteration
 summary: A stored scalar program with a matrix multiplication primitive, explicit stopping tests, and a conditional spectral-norm accuracy theorem.
 status: ready
@@ -16,8 +16,14 @@ implementation_declarations:
 - NLAlib.Sign.test
 arithmetic_models:
 - id: word
+  custom_model: true
+  guarantees: >-
+    Scalar operations and matrix multiplication return their supplied word functions. Comparisons order decoded values, index literals designate their indices, and the decoded zero and one are distinct.
   title: Functional scalar operations and matrix multiplication
 - id: guarded
+  custom_model: true
+  guarantees: >-
+    Within the admitted range, scalar operations and the matrix product meet the finite-range error laws of `FloatMachine.IsArithAccurate`. The model specifies unit roundoff $u$, floor, upper range $\Omega$ and product error factor $\mu(n)$. [Arithmetic assumptions](#section-model-of-arithmetic)
   title: Finite range arithmetic and matrix product error
 search_aliases: [SIGN, capped matrix sign, Newton–Schulz sign]
 ---
@@ -73,11 +79,15 @@ sources:
 - decl:NLAlib.Sign.initialBytes_problem
 models:
   word:
+    model_note: >-
+      The theorem takes functional scalar and matrix-product contracts on stored words. The caller supplies the multiplication; the catalog real product assumes a specific real identity.
     assumptions: |-
       Functional scalar, comparison and multiplication contracts and the live input/output capacities. The output is disjoint from both inputs.
     accuracy: |-
       For every cap the program stores the exact word result of the capped recurrence, releases scratch, and preserves the tape position.
   guarded:
+    model_note: >-
+      The Hermitian iteration requires a range guard and a normwise error law for the supplied matrix product. These are additional assumptions beyond real scalar arithmetic.
     assumptions: |-
       For Hermitian $\mathbf{A}$ with spectral gap $a>0$, $\|\mathbf{A}\|_2\le b$ and $0<\varepsilon\le1/2$, require the [guarded accuracy hypotheses](#section-accuracy) on precision, range, floor and the cap at least $N(a/(2b),\varepsilon/(16n))$.
     accuracy: The same counted output obeys $\|\widehat{\mathbf{X}}-\operatorname{sign}(\mathbf{A})\|_2\le\varepsilon$.
@@ -89,6 +99,7 @@ models:
         For the bounded execution, require the finite primitive contracts, a successful index and word admission check, and limits covering the certified resident payload and unit instruction count. Under those launch conditions the bounded program returns a matrix with the same spectral-norm guarantee. Its weighted work and its supplied storage plus peak scratch satisfy the displayed bounds on that run.
 operations:
 - name: Matrix multiplications
+  primitive: matrix-multiply
   count: $2t+1$
   guarantee: |-
     One initial multiplication and two per executed update. The realized update count $t$ is at most the supplied cap.

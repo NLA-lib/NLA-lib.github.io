@@ -49,6 +49,8 @@ algorithm_sources:
 - decl:NLAlib.rotateRowsWithScratch
 models:
   exact:
+    model_note: >-
+      The row-update theorem specializes to [exact real scalar arithmetic](/explore/operation-models/real-scalar/#exact-real). The caller supplies the rotation coefficients.
     assumptions: |-
       Supply valid matrix and coefficient views on an exact real scalar machine. The matrix is disjoint from each coefficient view; the two views may overlap.
     accuracy: |-
@@ -57,6 +59,7 @@ models:
     operations:
     - name: Adjacent pair update
       count: $n$
+      unit: pair updates
       guarantee: Applies the given complex rotation using real scalar arithmetic.
     storage:
     - name: Real words

@@ -10,6 +10,9 @@ sections_collapsed: true
 library_algorithm: small-eig
 arithmetic_models:
 - id: standard
+  custom_model: true
+  guarantees: >-
+    Scalar results satisfy $|\widehat t-t|\le u|t|$ with unit roundoff $u$. Index conversion, comparisons and natural literals through $n+1$ are exact. The disk sampler uses two independent uniform tape entries. Gaussian draws return the exact word on an independent standard-normal stream.
   arithmetic: standard
 search_aliases:
 - SmallEig
@@ -57,6 +60,8 @@ algorithm_sources:
 - decl:NLAlib.SmallEig.smallEigProg
 models:
   standard:
+    model_note: >-
+      The Lean model adds tape reads and an exact polar-disk sampling operation to real scalar arithmetic with indices. Its cost charges the polar sampler as a primitive.
     assumptions: |-
       Use standard rounding, exact bounded literals, measurable tape-local primitives, independent uniform and Gaussian streams, $\|\mathbf{M}\|_2\le\Sigma$, $0<\delta\le\Sigma$, $0<\varphi\le1$ and the specified roundoff threshold with the proved Ginibre tail records.
     accuracy: |-
@@ -81,6 +86,7 @@ models:
 operations:
 - name: Instrumented program
   count: $\le80557\,N^4(T+1)^2$
+  unit: instructions
   guarantee: |-
     Each instruction, including loop control and random draws, has unit cost. The larger headline bound includes the program frame.
 ::: end-implementation-theorem

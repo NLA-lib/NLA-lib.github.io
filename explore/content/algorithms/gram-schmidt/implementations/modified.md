@@ -18,8 +18,13 @@ implementation_declarations:
 - NLAlib.MGS.Scalar.Certification.program
 arithmetic_models:
 - id: exact
+  guarantees: >-
+    Scalar and level-one vector operations return their exact values, including the Hermitian inner product. Comparisons use the exact decoded values.
   arithmetic: exact
 - id: scalar
+  custom_model: true
+  guarantees: >-
+    Real and complex scalar operations, including conjugation, return the exact decoded values. Tests on those values are exact.
   arithmetic: exact
   program: stored-scalar
 source_guides:
@@ -50,6 +55,8 @@ algorithm_sources:
 - decl:NLAlib.MGS.factorRoutine
 models:
   exact:
+    model_note: >-
+      For real matrices the routine theorem specializes to [exact Level 1 BLAS](/explore/operation-models/level-one-blas/#exact-blas). The complex version requires Hermitian dot products.
     assumptions: |-
       Use exact scalar and vector operations, Hermitian dots and exact comparisons on valid in-place column views.
     accuracy: |-
@@ -71,6 +78,8 @@ models:
       count: $m$ self-dots
       guarantee: A nonzero residual also needs a square root and a vector division.
   scalar:
+    model_note: >-
+      The scalar implementation includes an explicit conjugation instruction. Its real specialization still has that instruction in the linked tree; the real scalar arithmetic profile has no conjugation opcode.
     assumptions: Use the exact real or complex scalar model, including explicit conjugation and tests.
     accuracy: |-
       The fixed scalar loops produce the same exact basis for arbitrary inputs, including dependent columns.

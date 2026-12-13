@@ -14,6 +14,8 @@ arithmetic_models:
 - id: standard
   title: BLAS with oracle
 - id: stored-scalar
+  guarantees: >-
+    Scalar arithmetic obeys the standard rounding model with unit roundoff $u$. Stored matrix products and two-pass basis extension use sequential scalar loops. Their error bounds use the admitted dimension and the rounded extension hypotheses.
   title: Stored scalar
 ---
 
@@ -54,20 +56,33 @@ assumptions: Supply live separated buffers with the stated capacities; decoded c
 memory_notes: All storage is in abstract cells.
 models:
   exact:
+    model_note: >-
+      The recurrence uses [exact Level 1 BLAS](/explore/operation-models/level-one-blas/#exact-blas) together with [an exact matrix–vector oracle](/explore/operation-models/matrix-vector-oracle/#exact-matvec-oracle). Vector work and operator applications are counted separately.
     cost: The upper budget includes initialization and both full classical passes. Structural instructions receive
       the declared model weights.
+    other_work:
+      count: $O((n+1)(k+1)^2)$ other work
+      guarantee: Charge linear work for each length-$n$ vector primitive and unit work for scalar and structural instructions. Both reorthogonalization passes are included.
     operations:
     - name: Matrix–vector oracle
+      primitive: matvec
+      contract: true
+      oracle: matvec calls
       count: $\leq k$
       guarantee: Satisfies the selected normwise product-error contract.
     - name: Dot product
+      primitive: dot-product
+      contract: true
       count: $\leq 1+3k+k(k+1)$
       guarantee: Satisfies the selected dot-product contract, including both passes and saved raw norms.
     - name: Scaled vector addition
+      primitive: axpy
+      contract: true
       count: $\leq 2k+k(k+1)$
       guarantee: Satisfies the selected componentwise update contract.
     - name: Other primitives and tests
       count: $O(n(k+1)+k^2)$
+      unit: primitive calls and tests
       guarantee: Exact initialization, copies and decoded comparisons; square root and componentwise division satisfy
         the selected scalar/BLAS contracts.
     storage:
@@ -93,20 +108,33 @@ models:
       theorem identifies all returned basis vectors, coefficients and saved raw norms with the pure reorthogonalized
       recurrence.
   standard:
+    model_note: >-
+      The recurrence combines [Level 1 BLAS](/explore/operation-models/level-one-blas/) with [a normwise matrix–vector oracle](/explore/operation-models/matrix-vector-oracle/#matvec-oracle). The basis-extension error hypotheses remain part of the reorthogonalization theorem.
     cost: The upper budget includes initialization and both full classical passes. Structural instructions receive
       the declared model weights.
+    other_work:
+      count: $O((n+1)(k+1)^2)$ other work
+      guarantee: Charge linear work for each length-$n$ vector primitive and unit work for scalar and structural instructions. Both reorthogonalization passes are included.
     operations:
     - name: Matrix–vector oracle
+      primitive: matvec
+      contract: true
+      oracle: matvec calls
       count: $\leq k$
       guarantee: Satisfies the selected normwise product-error contract.
     - name: Dot product
+      primitive: dot-product
+      contract: true
       count: $\leq 1+3k+k(k+1)$
       guarantee: Satisfies the selected dot-product contract, including both passes and saved raw norms.
     - name: Scaled vector addition
+      primitive: axpy
+      contract: true
       count: $\leq 2k+k(k+1)$
       guarantee: Satisfies the selected componentwise update contract.
     - name: Other primitives and tests
       count: $O(n(k+1)+k^2)$
+      unit: primitive calls and tests
       guarantee: Exact initialization, copies and decoded comparisons; square root and componentwise division satisfy
         the selected scalar/BLAS contracts.
     storage:
@@ -133,10 +161,12 @@ models:
       of both classical passes. Unused outputs remain zero; an early exit has zero computed initial norm or zero
       last coupling. A global orthogonality or spectral bound requires the additional prefix conditions below.
   stored-scalar:
+    certified_model: {profile: rounded-real, algorithm: NLAlib.Krylov.Lanczos.Reorth.Rounded.Stored.Certification.scalarCountedAlgorithm}
     cost: The unit-instruction bound applies to work and sequential span.
     operations:
     - name: Total unit-cost instructions
       count: $O(n^2k+nk^2+k^2+nk+k+n+1)$
+      unit: instructions
       guarantee: At most $33n^2k+92nk^2+152k^2+269nk+581k+58n+179$ instructions, including scalar arithmetic, comparisons,
         indexing, addressing, loops and allocation.
     storage:

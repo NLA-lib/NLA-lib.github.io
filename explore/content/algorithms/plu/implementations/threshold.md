@@ -15,6 +15,8 @@ implementation_declarations:
 - NLAlib.LU.step
 arithmetic_models:
 - id: exact
+  guarantees: >-
+    Scalar arithmetic is exact after decoding, and comparisons agree with the decoded ordering. Stored index literals, index copies and bounded index queries return their specified natural values.
   arithmetic: exact
   program: stored-scalar
 ---
@@ -88,6 +90,7 @@ cost: |-
 operations:
 - name: All charged instructions
   count: $\leq W(N)$
+  unit: instructions
   guarantee: The source-tree polynomial above bounds the complete instruction budget, not just the arithmetic calls.
   operations:
   - name: Scalar arithmetic and copies
@@ -117,6 +120,7 @@ sources:
 - decl:NLAlib.LU.ThresholdCertification.staticPeak_program_le
 models:
   exact:
+    certified_model: {profile: scalar-index-exact, algorithm: NLAlib.LU.ThresholdCertification.algorithm}
     assumptions: |-
       Scalar operations satisfy `ExactModel`; comparisons agree with decoded real values. Pivoted routines also require exact stored-index literals, bounded stored-index queries and any index copies used by the selected tree (`IsIndexLit`, `IsToNat`, `IsIndexCopy`). The boxed certificates instantiate the scalar/index profile over real words with exact arithmetic.
       The threshold literal is the exact rational $\tau$, with $0<\tau\le1$.
@@ -172,6 +176,7 @@ cost: The returned execution state contains the observed instruction log, charge
 operations:
 - name: Checked instruction log
   count: $\leq L_{\mathrm{instructions}}$
+  unit: instructions
   guarantee: The cap includes source indexing, address formation, control and allocation, as well as scalar operations
     and unsigned stores/loads/copies.
 - name: Unsigned pivot stores, loads and copies

@@ -11,7 +11,7 @@
   <link rel="preload" href="../font/source-sans/SourceSans3-Semibold.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" href="../favicon.ico" sizes="any">
   <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-  <link rel="stylesheet" href="../css/site.css?v=380416d2">
+  <link rel="stylesheet" href="../css/site.css?v=76469f23">
   <link rel="stylesheet" href="../css/landing.css?v=f2987ea3">
   <link rel="stylesheet" href="../css/print.css?v=fa3a3618" media="print">
   <link rel="stylesheet" href="../vendor/katex/katex.min.css">
@@ -31,7 +31,11 @@
 
 
 <h1>How NLA-lib defines things</h1>
-<nav class="menu" aria-label="Primary"><a href="/explore/algorithms/">Algorithms</a><a href="/explore/theory/">Theory</a><a href="/explore/software/">Software</a></nav>
+<nav class="menu" aria-label="Primary">
+  <a href="/explore/algorithms/">Algorithms</a>
+  <a href="/explore/theory/">Theory</a>
+  <a href="/explore/software/">Software</a>
+</nav>
 <p>NLA-lib aims to serve as a foundation for the formalization of new and existing numerical linear algebra results.</p>
 <p>Some results in NLA are foundational and straightforward to state formally, but do not appear in existing libraries such as <code>Mathlib</code>. This includes things like the Weyl’s inequalities, Cauchy interlacing, the Eckart–Young theorem, the Moore–Penrose pseudoinverse, Jackson’s theorem, etc. For such results, the main benefit of NLA-lib is that it helps people avoid repeatedly proving the same thing for their own work, but it would be appropriate to upstream many of these results to <code>Mathlib</code>.</p>
 <p>On the other hand, many things in NLA are much blurrier. The most apparent issue is that natural language results in NLA are often stated with implicit definitions, quantification, integrability assumptions, orders of limits, etc. Perhaps more significant is the fact that there are often many slightly different statements describing the same general concept (e.g. describing how Gaussian matrices give an oblivious subspace embedding). While a standardized library of formalized math can help simplify and clarify the landscape some, the nature of the field means that there are no single “canonical” statements of many results.</p>
@@ -118,7 +122,7 @@
 <p>Both of the examples above are easy to observe because the programs are simple and can be inspected directly. However, for more complicated algorithms, it is easy to imagine cases where very subtle issues slip through the cracks. Having to check that the implementation of an algorithm is correct by hand undermines much of the value of formal verification; in particular, it requires large levels of human trust.</p>
 <p>In NLA-lib, we define <em>routines</em> as a fixed tree of operation calls and control flow. An <em>operation model</em> dictates which operations a routine may call (e.g. scalar <code>+</code>, <code>dot</code>, a product with <span class="math inline">\mathbf{A}</span>, etc.), what each operation guarantees, and how much each call costs. The operations, guarantees, and costs are flexible so that users can prove results using subroutine that have not been anticipated by the library. At the same time, we provide several ``standard’’ collections of base operations (e.g. BLAS1 operations to relative accuracy, the standard model of floating point arithmetic, etc.) which specify base operations, their guarantees, and their costs.</p>
 <p>Our approach is modular by design. For instance, one can prove results about CG assuming that vector operations are performed to relative accuracy, and then easily extend this to a result in the standard model of floating point arithmetic by linking this with existing bounds for vector operations. Likewise, users may specify an algorithm such as the randomized SVD in terms of abstract operations like “orthogonalize” and then realize a theorem about arithmetic costs by “plugging in” a particular scheme such as Gram–Schmidt QR.</p>
-<p>A more detailed explanation is provided <a href="./routines.html">here</a>.</p>
+<p>A model can supply a dimension-dependent price or leave that price as a parameter. Additional accuracy assumptions belong to the theorem that uses them. See <a href="./routines.html">routines and certificates</a> for a worked example and <a href="./implementation-pages.html">implementation pages</a> for the Explorer presentation convention.</p>
 <h3 id="trust">Trust</h3>
 <p>We believe the main value of NLA-lib is that it allows users to outsource trust of many things to the library itself. In particular, a user who trusts that NLA-lib’s definition routines and standard collections of base operations are sound can have faith in statements about cost and accuracy proved using NLA-lib. As more users adopt NLA-lib for their own work, issues with the library are more likely to be identified, and the overall trust in the library will increase.</p>
 <p>Our approach does not guarantee that the way a particular algorithm is defined in NLA-lib matches any natural language or software definitions. However, we again hope that centralization will increase trust in the NLA-lib provided algorithms, since users can identify and fix bugs.</p>
@@ -132,8 +136,8 @@
 <li><a href="https://github.com/NLA-lib/nlalib/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>: the library’s full rules and the checks that enforce them.</li>
 <li>The <a href="../explore/">Explorer</a>: theorem statements and source links.</li>
 </ul>
-
 <footer class="site-footer"><a href="/about/">About NLA-lib</a> · <a href="/design/">Design</a> · <a href="https://github.com/NLA-lib/nlalib">Source</a></footer>
+
 </div>
 </body>
 </html>

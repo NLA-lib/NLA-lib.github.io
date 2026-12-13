@@ -21,7 +21,7 @@ groups:
   title: Matrix iterations
   summary: Evaluate a matrix function through repeated matrix transformations.
   algorithms:
-  - newton-schulz-sign
+  - matrix-sign-newton-schulz
   - matrix-sign-newton
 - id: compressions
   title: Shared Krylov constructions

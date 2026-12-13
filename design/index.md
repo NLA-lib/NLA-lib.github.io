@@ -200,7 +200,7 @@ Our approach is modular by design.
 For instance, one can prove results about CG assuming that vector operations are performed to relative accuracy, and then easily extend this to a result in the standard model of floating point arithmetic by linking this with existing bounds for vector operations.
 Likewise, users may specify an algorithm such as the randomized SVD in terms of abstract operations like "orthogonalize" and then realize a theorem about arithmetic costs by "plugging in" a particular scheme such as Gram--Schmidt QR.
 
-A more detailed explanation is provided [here](./routines.html).
+A model can supply a dimension-dependent price or leave that price as a parameter. Additional accuracy assumptions belong to the theorem that uses them. See [routines and certificates](./routines.html) for a worked example and [implementation pages](./implementation-pages.html) for the Explorer presentation convention.
 
 ### Trust
 

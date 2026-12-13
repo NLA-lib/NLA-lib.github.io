@@ -136,6 +136,7 @@ class DetectorTests(unittest.TestCase):
     def test_model_names_come_from_one_vocabulary(self):
         self.assertEqual(models.model_title('exact'), 'Exact arithmetic')
         self.assertEqual(models.model_title('standard', 'stored-scalar'), 'Standard rounding · stored scalar')
+        self.assertEqual(models.model_title('relative-error', 'relative-blas'), 'Relative-error BLAS')
         self.assertEqual(models.model_title('standard'), models.FACTS['arithmetic']['standard'][0])
         self.assertIn('unit roundoff u', models.FACTS['arithmetic']['standard'][1])
         for unknown in [('rounded', None), ('exact', 'dense')]:

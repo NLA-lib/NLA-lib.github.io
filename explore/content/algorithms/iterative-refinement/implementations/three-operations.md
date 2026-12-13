@@ -12,6 +12,7 @@ library_algorithm: iterative-refinement
 library_results: false
 arithmetic_models:
 - id: operation-accuracies
+  custom_model: true
   title: Prescribed accuracy of each operation
 search_aliases:
 - certified iterative refinement
@@ -56,13 +57,19 @@ cost: |
   Each call and structural instruction has unit weight. The work and sequential span are at most $25k+15$; the scalar work inside the two oracles is outside this bound.
 operations:
 - name: Residual
+  contract: true
   count: $k$
+  unit: residual calls
   guarantee: '$\|\mathbf b-\mathbf A\mathbf x-\mathbf r\|\le\zeta\|\mathbf b-\mathbf A\mathbf x\|+\eta(\|\mathbf b\|+\|\mathbf A\|_2\|\mathbf x\|)$.'
 - name: Correction solve
+  contract: true
   count: $k$
+  unit: solve calls
   guarantee: '$\|\mathbf A^{-1}\mathbf r-\mathbf d\|\le\theta\|\mathbf A^{-1}\mathbf r\|$.'
 - name: Update
+  contract: true
   count: $k$
+  unit: update calls
   guarantee: '$\|\mathbf x+\mathbf d-\mathbf x^\prime\|\le\varepsilon\|\mathbf x+\mathbf d\|$.'
 storage:
 - name: Abstract cell
@@ -75,6 +82,8 @@ storage:
 memory_notes: The two blank work vectors are resident from launch. The tree allocates no scratch, and the model charges zero workspace for its primitive calls. The matrix is supplied through the two oracles.
 models:
   operation-accuracies:
+    model_note: >-
+      Residual evaluation, correction solve and update each have a supplied accuracy contract. The correction solve accepts a general system; the catalog triangular solve has a different domain.
     sources: [decl:NLAlib.LinearSystems.Refinement.Certification.algorithm_checked]
 ::: end-implementation-theorem
 

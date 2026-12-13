@@ -17,6 +17,8 @@ arithmetic_models:
 
 ::: implementation-theorem
 id: reorth-cg-output
+model_note: >-
+  The recurrence uses [exact Level 1 BLAS](/explore/operation-models/level-one-blas/#exact-blas) together with [an exact matrix–vector oracle](/explore/operation-models/matrix-vector-oracle/#exact-matvec-oracle). Vector work and operator applications are counted separately.
 label: Main theorem
 title: CG with full residual reorthogonalization
 input:
@@ -53,15 +55,23 @@ accuracy: Let $g=\dim\mathcal K(\mathbf A,\mathbf b-\mathbf A\mathbf x_0)$ and $
   b,\mathbf x_0,m).$$ Exact convergence is a successful early exit.
 cost: The static budget includes initialization and a triangular number of history projections, even when execution
   stops early.
+other_work:
+  count: $O((n+1)(k+1)^2)$ other work
+  guarantee: Charge linear work for length-$n$ vector operations and unit work for scalar and structural instructions. Each history projection uses two dot products and a scaled vector addition.
 operations:
 - name: Matrix–vector oracle
+  primitive: matvec
+  contract: true
+  oracle: matvec calls
   count: $\leq k+1$
   guarantee: Returns the exact product.
 - name: History projection
   count: $\leq k(k+1)/2$
+  unit: projections
   guarantee: Each projection uses two exact dot products, one division, one negation and one scaled vector addition.
 - name: Other vector and scalar operations
   count: $O(k+1)$
+  unit: primitive calls
   guarantee: Ordinary CG updates, saved-residual copies, guard-norm refreshes and exact positivity tests. With linear-cost
     vector primitives and matvec work $T(n)$, total work is $O((k+1)T(n)+n(k+1)^2)$.
 storage:

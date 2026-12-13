@@ -8,6 +8,8 @@ status: ready
 sections_collapsed: true
 arithmetic_models:
 - id: exact
+  guarantees: >-
+    Scalar arithmetic is exact after decoding, and comparisons agree with the decoded ordering.
   arithmetic: exact
   program: stored-scalar
 implementation_declarations:
@@ -87,6 +89,7 @@ cost: |-
 operations:
 - name: All charged instructions
   count: $\leq W(N,B,Q)$
+  unit: instructions
   guarantee: The source-tree polynomial above bounds the complete instruction budget, not just the arithmetic calls.
   operations:
   - name: Scalar arithmetic and copies
@@ -116,6 +119,7 @@ sources:
 - decl:NLAlib.Cholesky.BlockedCertification.staticPeak_program_le
 models:
   exact:
+    certified_model: {profile: scalar-index-exact, algorithm: NLAlib.Cholesky.BlockedCertification.algorithm}
     assumptions: |-
       The scalar interpreter satisfies `IsScalar` and `IsCmp`; its machine satisfies `ExactModel`. The original input is positive definite. That condition supplies all nonzero Gaussian pivots and all positive roots needed by the adapter.
 

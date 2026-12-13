@@ -83,7 +83,10 @@ PROGRAMS = {
 def model_title(arithmetic, program=None):
     """The name of a model of an implementation page: the arithmetic label and, where the page
     needs it to tell its models apart, what the program is built from, after a middle dot."""
-    return FACTS['arithmetic'][arithmetic][0] + (' · ' + PROGRAMS[program] if program else '')
+    label = FACTS['arithmetic'][arithmetic][0]
+    if program and PROGRAMS[program].casefold() != label.casefold():
+        return label + ' · ' + PROGRAMS[program]
+    return label
 
 
 def binders(signature):

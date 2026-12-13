@@ -12,6 +12,9 @@ library_algorithm: iterative-refinement-three-precision
 library_results: false
 arithmetic_models:
 - id: three-precisions
+  custom_model: true
+  guarantees: >-
+    Scalar arithmetic has standard relative error at the factorization, working and residual precisions. Widening is exact. Narrowing has relative error bounded by the destination unit roundoff.
   title: Standard rounding at three precisions
 search_aliases:
 - mixed-precision Cholesky refinement
@@ -69,6 +72,7 @@ cost: |
 operations:
 - name: Total work and sequential span
   count: $\le 52n^3+104n^2k+97n^2+125nk+38n+113k+119$
+  unit: instructions
   guarantee: Factorization is cubic in the order $n$. Each step adds two triangular solves, a residual and an update, with quadratic work in $n$.
 storage:
 - name: Abstract cell
@@ -81,6 +85,8 @@ storage:
 peak_memory: Supplied payload plus peak scratch in modeled cells.
 models:
   three-precisions:
+    model_note: >-
+      Factorization, working arithmetic and residual evaluation use separate precision parameters. A single relative-error parameter would lose the stated guarantee.
     sources: [result:three-precision-iterative-refinement]
 ::: end-implementation-theorem
 

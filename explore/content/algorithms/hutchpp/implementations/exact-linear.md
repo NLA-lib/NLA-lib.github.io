@@ -9,6 +9,8 @@ status: ready
 sections_collapsed: true
 arithmetic_models:
 - id: exact-linear
+  guarantees: >-
+    The operator product returns the exact linear action on its input vector. Scalar and vector primitives return exact values, comparisons agree with the decoded ordering and each draw reads the designated tape entry.
   title: Exact scalar, vector and operator primitives
 ---
 
@@ -39,8 +41,13 @@ accuracy: |
 cost: |
   Under unit charges for primitives and structural instructions, work and sequential span are at most
   $$230+155k+71\ell+38k\ell+6nk+6n\ell+38k^2.$$
+other_work:
+  count: $O(1+k^2+k\ell+n(k+\ell)+k+\ell)$ other instructions
+  guarantee: Each remaining primitive or structural instruction has unit charge, including abstract vector operations. This bound follows from the unit-instruction budget above after excluding the operator calls.
 operations:
 - name: Operator products
+  primitive: matvec
+  oracle: matvec calls
   count: $2k+\ell$
   guarantee: Apply the declared operator to each sketch column, basis column and projected probe. Each such product counts as one primitive.
 storage:
@@ -53,6 +60,8 @@ storage:
 peak_memory: $\le D+1+2n(k+\ell)+2+w$ modeled cells.
 models:
   exact-linear:
+    model_note: >-
+      The real specialization uses the [stored matrix–vector model](/explore/operation-models/stored-matvec/) with caller-supplied prices. The [Lean certificate](/explore/library/declarations/NLAlib.HutchPlusPlus.Certification.algorithm/) also admits complex data and uses Hermitian products in that case.
     sources: [decl:NLAlib.HutchPlusPlus.Certification.estimate_checked]
 ::: end-implementation-theorem
 

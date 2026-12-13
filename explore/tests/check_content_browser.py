@@ -160,7 +160,7 @@ with sync_playwright() as p:
     assert viewer.locator('[data-theorem-model="relative"]:visible').count() > 0
     assert page.locator('.katex-error').count() == 0
     model_link = viewer.locator('.statement-permalink').get_attribute('href')
-    assert model_link.endswith('=relative#' + viewer.get_attribute('id'))
+    assert model_link.endswith('=relative#' + viewer.get_attribute('data-result-id'))
     page.context.grant_permissions(['clipboard-read', 'clipboard-write'], origin=args.url)
     viewer.locator('[data-copy-link]').click()
     expect(viewer.locator('.copy-link-status')).to_have_text('Link copied')

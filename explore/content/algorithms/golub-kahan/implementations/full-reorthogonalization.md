@@ -16,8 +16,14 @@ implementation_declarations:
 - NLAlib.Krylov.GolubKahan.Band.linkTable
 arithmetic_models:
 - id: exact
+  custom_model: true
+  guarantees: >-
+    The two product maps return the exact forward and adjoint actions. Basis extension meets the exact extension contract. Each draw copies the next tape word.
   arithmetic: exact
 - id: rounded
+  custom_model: true
+  guarantees: >-
+    The forward and adjoint products have error at most $\delta\|\mathbf v\|_2$ and $\delta^\prime\|\mathbf v\|_2$, respectively. Basis extension meets its rounded contract at the admitted dimensions, with parameters $(\eta_0,\mu,\varepsilon)$. Each draw copies the next tape word.
   title: Rounded extension and products
 library_algorithm: block-golub-kahan
 library_results: false
@@ -71,18 +77,29 @@ algorithm_sources:
 assumptions: Supply five live output buffers with distinct indices and sufficient capacity. Rank loss is represented
   by zero basis columns. Product and basis-extension contracts are those of the selected model.
 cost: Counts are for the abstract driver. Extension is one primitive call with model-supplied work and workspace,
-  not a unit-cost arithmetic operation. Full work and span additionally charge structural instructions.
+  not a unit-cost arithmetic operation. The two product contributions are $q\ell T_f(m,n)$ and $q\ell T_a(n,m)$ ops. Full work and span additionally charge structural instructions.
+other_work:
+  count: $2q+1$ basis extensions + $n\ell$ tape reads + structural work
+  guarantee: Each extension is priced at its current basis dimensions. The model supplies the structural instruction weights.
 operations:
 - name: Tape draw
+  primitive: tape-draw
   count: $n\ell$
   guarantee: Copies the next scalar word from the tape. A tape alone does not assert a Gaussian law.
 - name: Forward product
+  primitive: matvec
+  work_per_call: $T_f(m,n)$ ops
+  oracle: forward matvecs
   count: $q\ell$
   guarantee: Returns one forward product satisfying the selected error contract.
 - name: Adjoint product
+  primitive: adjoint-product
+  work_per_call: $T_a(n,m)$ ops
+  oracle: adjoint matvecs
   count: $q\ell$
   guarantee: Returns one transpose product satisfying the selected error contract.
 - name: Basis extension
+  primitive: basis-extension
   count: $2q+1$
   guarantee: Extends against all stored columns, using the exact or rounded extension contract. Its work and workspace
     depend on both row count and current basis width.
@@ -100,6 +117,8 @@ storage:
     count: $S=\max(m,n)\ell+w+w_{\mathrm q}$
 models:
   exact:
+    model_note: >-
+      The products use [exact forward and adjoint access](/explore/operation-models/forward-adjoint-oracle/#exact-adjoint-access). Basis extension and tape reads have separate contracts.
     assumptions: Assume exact forward and adjoint products, exact basis extension, and the tape-draw contract.
     accuracy: 'The same run consumes exactly $n\ell$ tape words and writes an exact block Golub–Kahan stored history.
       Its returned factor product equals the untruncated block Krylov approximation: $$\mathbf U\mathbf S^{\mathsf
@@ -111,6 +130,8 @@ models:
     - decl:NLAlib.Krylov.GolubKahan.Band.Certification.staticPeak_solveProgram_le_solvePeak
     - decl:NLAlib.Krylov.GolubKahan.Band.IsExactStoredRun.mul_conjTranspose_mul_conjTranspose_eq_rbki
   rounded:
+    model_note: >-
+      The products use [normwise forward and adjoint access](/explore/operation-models/forward-adjoint-oracle/#normwise-adjoint-access). Basis extension has its own error parameters.
     assumptions: Assume total rounded extension with parameters $(\eta_0,\mu,\varepsilon)$ at all required dimensions,
       tape draws, and product errors at most $\delta\|\mathbf v\|_2$ and $\delta\prime\|\mathbf v\|_2$. For the
       numerical bounds additionally require $\delta,\delta\prime\le\varepsilon_{\mathrm{mv}}\|\mathbf A\|_2$, $\mu,\varepsilon,\varepsilon_{\mathrm{mv}}\ge0$

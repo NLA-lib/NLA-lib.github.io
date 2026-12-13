@@ -8,6 +8,8 @@ status: ready
 sections_collapsed: true
 arithmetic_models:
 - id: exact
+  guarantees: >-
+    Scalar arithmetic is exact after decoding, and comparisons agree with the decoded ordering.
   arithmetic: exact
   program: stored-scalar
 implementation_declarations:
@@ -75,6 +77,7 @@ cost: |-
 operations:
 - name: All charged instructions
   count: $\leq W(N)$
+  unit: instructions
   guarantee: The source-tree polynomial above bounds the complete instruction budget, not just the arithmetic calls.
   operations:
   - name: Scalar arithmetic and copies
@@ -104,6 +107,7 @@ sources:
 - decl:NLAlib.Cholesky.SemidefiniteCertification.staticPeak_program_le
 models:
   exact:
+    certified_model: {profile: scalar-index-exact, algorithm: NLAlib.Cholesky.SemidefiniteCertification.algorithm}
     assumptions: |-
       The scalar machine satisfies `ExactModel`, the interpreter satisfies `IsScalar`, and its zero comparison satisfies `IsCmp`. The input condition is $\mathbf A\succeq0$; no invertibility or nonzero-pivot hypothesis is required. The zero matrix, singular matrices and order zero are included.
 

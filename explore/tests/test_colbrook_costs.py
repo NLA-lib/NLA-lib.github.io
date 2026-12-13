@@ -11,7 +11,7 @@ from theorem_viewer import BLOCK, theorem_data
 
 
 HERE = Path(__file__).resolve().parent
-PAGE = HERE.parent / 'content/algorithms/spectral-subdivision/implementations/colbrook.md'
+PAGE = HERE.parent / 'content/algorithms/complex-schur-spectral-subdivision/implementations/colbrook-schur.md'
 SOURCE = Path(os.environ.get('NLA_DENSE_SOURCE', '.'))
 MODULE = 'NLAlib/Eigensolvers/SpectralSubdivision/Scalar.olean'
 
@@ -82,7 +82,7 @@ class ColbrookCostTests(unittest.TestCase):
                 rows[name] = [Counter({tuple(v): c for c, v in ast.literal_eval(part)}) for part in parts]
         matrix_catalog = (SOURCE / 'NLAlib/Ops/Catalog/Matrix.lean').read_text()
         markers = {'NLAlib.Ops.matrixTrsmFn'} if 'def matrixTrsmFn ' in matrix_catalog else set()
-        models = theorem_data(BLOCK.search(PAGE.read_text())[1], markers)['models']
+        models = theorem_data(BLOCK.search(PAGE.read_text())['body'], markers)['models']
         dense_total, = models['dense-ops']['operations']
         arithmetic = next(row for row in dense_total['operations'] if row['name'] == 'Direct scalar arithmetic')
         for leaf in arithmetic['operations']:
@@ -121,5 +121,6 @@ class ColbrookCostTests(unittest.TestCase):
             self.assertEqual(family['count'], order_label(degrees), family['name'])
             family_degrees.append(degrees)
         self.assertFalse(rows)
-        self.assertEqual(root['count'], order_label(tuple(map(max, zip(*family_degrees)))))
+        self.assertEqual(root['count'], '$O(n^2+n^3L(c+1))$')
+        self.assertIn(order_label(tuple(map(max, zip(*family_degrees)))), scalar['cost'])
         self.assertIn(r'W_{\rm scalar}\le ' + formula(total) + '.', root['guarantee'])
