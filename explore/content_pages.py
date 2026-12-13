@@ -362,8 +362,11 @@ class Explorer:
             records = [json.loads(p.read_text())['record'] for p in (self.api / kind).glob('*.json')]
             self.records[kind] = {record['id']: record for record in records}
         registry = self.api / 'operation-models.json'
+        self.legacy_profiles = set()
         if registry.is_file():
-            profiles = json.loads(registry.read_text())['profiles']
+            catalog = json.loads(registry.read_text())
+            profiles = catalog['profiles']
+            self.legacy_profiles = None if 'interfaces' in catalog else set(profiles)
             primary_sources = [profile['sources'][0] for profile in profiles.values()]
             for key, profile in profiles.items():
                 for name in profile['sources']:
@@ -692,7 +695,7 @@ class Explorer:
                     opts = dict(token.split('=', 1) for token in shlex.split(match[4]))
                     members[sid] = {'id': sid, 'kind': match[1], 'title': opts.get('name') or match[3] or 'Definition', 'url': self.statement_url(sid)}
                 for kind, key in theorem_viewer.source_refs(page.body, self.records['declarations'],
-                                                          page.meta.get('arithmetic_models', [])):
+                                                          page.meta.get('arithmetic_models', []), self.legacy_profiles):
                     if kind == 'result':
                         record = self.records['results'][key]
                         sid = self.result_statement_ids[key]
@@ -1236,7 +1239,8 @@ class Explorer:
             if page.kind != 'implementation':
                 raise ValueError(f'{page.source}: implementation theorem requires an implementation page')
             rendered, identifier, sources = theorem_viewer.render(match['body'], page, markdown, self.viewer_evidence,
-                                                                  self.records['declarations'], optional_result=match['kind'] == 'implementation')
+                                                                  self.records['declarations'], optional_result=match['kind'] == 'implementation',
+                                                                  legacy_profiles=self.legacy_profiles)
             if identifier in viewers:
                 raise ValueError(f'{page.source}: duplicate implementation theorem id {identifier}')
             viewers.add(identifier)
@@ -1478,7 +1482,7 @@ class Explorer:
         for page in self.pages.values():
             ids = dict.fromkeys(item.uid for item in page.statement_imports.values())
             for kind, key in theorem_viewer.source_refs(page.body, self.records['declarations'],
-                                                      page.meta.get('arithmetic_models', [])):
+                                                      page.meta.get('arithmetic_models', []), self.legacy_profiles):
                 uid = self.viewer_statement_id(kind, key)
                 if uid in self.shared_uids:
                     ids[uid] = None

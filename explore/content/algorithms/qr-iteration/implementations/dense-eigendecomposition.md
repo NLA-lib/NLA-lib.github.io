@@ -59,7 +59,8 @@ models:
     sources:
     - decl:NLAlib.Schur.denseEig_work_le_polylog
     - decl:NLAlib.Schur.denseSchurAt_caps_le
-    - decl:NLAlib.Schur.denseEig_scratch_le
+    - if_declaration: NLAlib.Schur.denseEig_scratch_le
+      present: decl:NLAlib.Schur.denseEig_scratch_le
     - decl:NLAlib.Schur.denseEigAlgorithm
     - decl:NLAlib.Schur.denseEigClaim
     - decl:NLAlib.Schur.denseEig_algorithm_measureReal_not_accepts_le
@@ -367,14 +368,19 @@ models:
           guarantee: Enter the callee environment.
           contract: true
           work_per_call: 1 op
-    peak_memory: $O(N^2 L^5(1+\log_2 L)^3)$ real-word cells
+    peak_memory:
+      if_declaration: NLAlib.Schur.denseEig_scratch_le
+      present: $O(N^2 L^5(1+\log_2 L)^3)$ real-word cells
+      absent: Caller storage plus the static scratch bound of the executed program.
     storage:
     - name: Supplied storage
       count: $6N^2+n_r+n_q+n_e+1$ cells
       details: Three dense complex matrices, the three parameter arrays and one status flag.
-    - name: Peak scratch
-      count: $\le 182N^2(n_q+1)(k+1)^2(F+1)(T+1)$ cells
-      details: With the prescribed schedule, the word lists have bounded length, $k+1=O(L(1+\log_2 L))$, $F+1=O(L)$ and $T+1=O(L^2(1+\log_2 L))$.
+    - if_declaration: NLAlib.Schur.denseEig_scratch_le
+      present:
+        name: Peak scratch
+        count: $\le 182N^2(n_q+1)(k+1)^2(F+1)(T+1)$ cells
+        details: With the prescribed schedule, the word lists have bounded length, $k+1=O(L(1+\log_2 L))$, $F+1=O(L)$ and $T+1=O(L^2(1+\log_2 L))$.
 ::: end-implementation-theorem
 
 ## Related statements

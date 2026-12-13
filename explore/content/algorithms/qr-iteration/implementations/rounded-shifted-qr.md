@@ -420,7 +420,8 @@ models:
     - decl:NLAlib.ShiftedQR.shqrSmallEigRoutine
     - decl:NLAlib.ShiftedQR.roundedShQRSchur
     sources:
-    - decl:NLAlib.ShiftedQR.shqrSmallEig_scratch_le
+    - if_declaration: NLAlib.ShiftedQR.shqrSmallEig_scratch_le
+      present: decl:NLAlib.ShiftedQR.shqrSmallEig_scratch_le
     - decl:NLAlib.ShiftedQR.roundedShQRSchur_measureReal_not_schur_le
     - decl:NLAlib.ShiftedQR.shqrSmallEigWork
     - result:shifted-qr-rounded-small-eig-certificate-accuracy
@@ -458,14 +459,19 @@ models:
           count: $0$
       - *bgs-group-2
       - *bgs-group-3
-    peak_memory: $\le 4N^2+n_p+2+179N^2(k+1)^2(n_p+1)(F+1)(T+1)$ real-word cells
+    peak_memory:
+      if_declaration: NLAlib.ShiftedQR.shqrSmallEig_scratch_le
+      present: $\le 4N^2+n_p+2+179N^2(k+1)^2(n_p+1)(F+1)(T+1)$ real-word cells
+      absent: Caller storage plus the static scratch bound of the executed program.
     storage:
     - name: Supplied storage
       count: $4N^2+n_p+2$ cells
       details: Hessenberg matrix, accumulator, parameter array, threshold and flag.
-    - name: Peak scratch
-      count: $\le 179N^2(k+1)^2(n_p+1)(F+1)(T+1)$ cells
-      details: The bound uses the maximum across successive stages, branches and iterations and adds the sizes of nested live allocations.
+    - if_declaration: NLAlib.ShiftedQR.shqrSmallEig_scratch_le
+      present:
+        name: Peak scratch
+        count: $\le 179N^2(k+1)^2(n_p+1)(F+1)(T+1)$ cells
+        details: The bound uses the maximum across successive stages, branches and iterations and adds the sizes of nested live allocations.
 ::: end-implementation-theorem
 
 ## Algorithm

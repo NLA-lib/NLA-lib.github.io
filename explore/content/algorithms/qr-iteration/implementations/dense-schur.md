@@ -83,7 +83,8 @@ models:
     sources:
     - decl:NLAlib.Schur.denseSchur_work_le_polylog
     - decl:NLAlib.Schur.denseSchurAt_caps_le
-    - decl:NLAlib.Schur.denseSchur_scratch_le
+    - if_declaration: NLAlib.Schur.denseSchur_scratch_le
+      present: decl:NLAlib.Schur.denseSchur_scratch_le
     - decl:NLAlib.Schur.denseSchurAlgorithm
     - decl:NLAlib.Schur.denseSchurWork
     - decl:NLAlib.Schur.denseSchur_work_le
@@ -406,14 +407,19 @@ models:
           guarantee: Enter the callee environment.
           contract: true
           work_per_call: 1 op
-    peak_memory: $O(N^2 L^5(1+\log_2 L)^3)$ real-word cells
+    peak_memory:
+      if_declaration: NLAlib.Schur.denseSchur_scratch_le
+      present: $O(N^2 L^5(1+\log_2 L)^3)$ real-word cells
+      absent: Caller storage plus the static scratch bound of the executed program.
     storage:
     - name: Supplied storage
       count: $4N^2+n_r+n_q+1$ cells
       details: Matrix, accumulator, regularization and QR parameter words, and one status flag.
-    - name: Peak scratch
-      count: $\le 181N^2(n_q+1)(k+1)^2(F+1)(T+1)$ cells
-      details: With the prescribed schedule, the word lists have bounded length, $k+1=O(L(1+\log_2 L))$, $F+1=O(L)$ and $T+1=O(L^2(1+\log_2 L))$.
+    - if_declaration: NLAlib.Schur.denseSchur_scratch_le
+      present:
+        name: Peak scratch
+        count: $\le 181N^2(n_q+1)(k+1)^2(F+1)(T+1)$ cells
+        details: With the prescribed schedule, the word lists have bounded length, $k+1=O(L(1+\log_2 L))$, $F+1=O(L)$ and $T+1=O(L^2(1+\log_2 L))$.
   any-small-block:
     assumptions: |-
       Supply a leaf meeting the [Schur contract at the required tolerance](?model=any-small-block#section-model-of-arithmetic), including its failure and rotation bounds; require $u\le u_{\rm DenseSchurWith}$.
@@ -565,7 +571,8 @@ models:
     - decl:NLAlib.Schur.verifiedSchur
     sources:
     - decl:NLAlib.Schur.denseSchurAt_caps_le
-    - decl:NLAlib.Schur.verifiedSchur_scratch_le
+    - if_declaration: NLAlib.Schur.verifiedSchur_scratch_le
+      present: decl:NLAlib.Schur.verifiedSchur_scratch_le
     - decl:NLAlib.Schur.verifiedSchur_work_le
     - decl:NLAlib.Schur.denseSchur_work_le_polylog
     - result:verified-schur-every-tape
@@ -889,14 +896,19 @@ models:
           guarantee: Enter the callee environment.
           contract: true
           work_per_call: 1 op
-    peak_memory: $O(N^2 L^5(1+\log_2 L)^3)$ real-word cells
+    peak_memory:
+      if_declaration: NLAlib.Schur.verifiedSchur_scratch_le
+      present: $O(N^2 L^5(1+\log_2 L)^3)$ real-word cells
+      absent: Caller storage plus the static scratch bound of the executed program.
     storage:
     - name: Supplied storage
       count: $4N^2+n_r+n_q+3$ cells
       details: Matrix, accumulator, regularization and QR parameters, two checker parameters, and one status flag.
-    - name: Peak scratch
-      count: $\le 189N^2(n_q+1)(k+1)^2(F+1)(T+1)$ cells
-      details: With the prescribed schedule, the word lists have bounded length, $k+1=O(L(1+\log_2 L))$, $F+1=O(L)$ and $T+1=O(L^2(1+\log_2 L))$.
+    - if_declaration: NLAlib.Schur.verifiedSchur_scratch_le
+      present:
+        name: Peak scratch
+        count: $\le 189N^2(n_q+1)(k+1)^2(F+1)(T+1)$ cells
+        details: With the prescribed schedule, the word lists have bounded length, $k+1=O(L(1+\log_2 L))$, $F+1=O(L)$ and $T+1=O(L^2(1+\log_2 L))$.
   any-small-block:
     assumptions: |-
       Require a terminating underlying solver satisfying the generic write, accumulator, and probabilistic accuracy hypotheses of the checker. A supplied leaf alone does not establish those hypotheses for the full solver.

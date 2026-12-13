@@ -106,9 +106,11 @@ def model_available(model, declarations):
     return True
 
 
-def certified_profile(binding, declarations, algorithm_sources):
+def certified_profile(binding, declarations, algorithm_sources, legacy_profiles=None):
     """Resolve the result type of a compiled Ops.Algorithm, following a direct model alias."""
     profile, certificate = binding['profile'], binding['algorithm']
+    if legacy_profiles is not None and profile not in legacy_profiles:
+        return None
     record = declarations.get(certificate)
     if not record:
         return None
@@ -239,7 +241,7 @@ def theorem_data(body, declarations=()):
     return data
 
 
-def source_refs(text, declarations=(), models=()):
+def source_refs(text, declarations=(), models=(), legacy_profiles=None):
     """Formal sources visible in viewer evidence, including scoped model variants."""
     unavailable = {model['id'] for model in models if not model_available(model, declarations)}
     for block in BLOCK.finditer(text):
@@ -247,7 +249,7 @@ def source_refs(text, declarations=(), models=()):
         sections = [variant for key, variant in data.get('models', {}).items() if key not in unavailable]
         for section in [data, *sections]:
             binding = section.get('certified_model')
-            if binding and binding['algorithm'] in declarations:
+            if binding and binding['algorithm'] in declarations and (legacy_profiles is None or binding['profile'] in legacy_profiles):
                 yield 'decl', binding['algorithm']
             for field in ('algorithm_sources', 'cost_sources', 'sources'):
                 for ref in section.get(field, []):
@@ -309,7 +311,7 @@ def operation_contracts(rows, markdown, inline, *, prices=False, show_usage=True
     return ''.join(items)
 
 
-def render(body, page, markdown, evidence, declarations=(), *, primary=False, optional_result=False):
+def render(body, page, markdown, evidence, declarations=(), *, primary=False, optional_result=False, legacy_profiles=None):
     def require(condition, message):
         if not condition:
             raise ValueError(f'{page.source}: implementation theorem {message}')
@@ -726,7 +728,8 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
             require(isinstance(binding, dict) and set(binding) == {'profile', 'algorithm'} and
                     all(string(value) for value in binding.values()), 'invalid certified model')
             implementations = variants[key].get('algorithm_sources', data.get('algorithm_sources', []))
-            verified = certified_profile(binding, declarations, implementations) if isinstance(declarations, dict) else None
+            verified = (certified_profile(binding, declarations, implementations, legacy_profiles)
+                        if isinstance(declarations, dict) else None)
             if verified:
                 profile = verified
                 certified[key] = binding['algorithm']

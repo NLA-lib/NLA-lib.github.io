@@ -153,6 +153,7 @@ class ExtendedImplementationTests(unittest.TestCase):
                    'NLAlib.Ops.ScalarIndex.model': profile}
         source = ['decl:NLAlib.LU.factor']
         self.assertEqual(certified_profile(binding, records, source)[0], binding['profile'])
+        self.assertIsNone(certified_profile(binding, records, source, legacy_profiles={'scalar-index'}))
         with self.assertRaisesRegex(ValueError, 'cited implementation'):
             certified_profile(binding, records, ['decl:NLAlib.LU.factorPartial'])
         with self.assertRaisesRegex(ValueError, 'registered model'):

@@ -72,8 +72,10 @@ models:
     accuracy: |-
       The output is the spectrum of $\mathbf{H}+\mathbf{E}$ with $\|\mathbf{E}\|_2\le(N-1)\delta\|\mathbf{H}\|_{\rm F}$. Each output is within $B(N-1)\delta\|\mathbf{H}\|_{\rm F}/2$ of some input eigenvalue (a directed forward bound).
     sources:
-    - decl:NLAlib.ShiftedQR.exactDeflation_scratch_le
-    - decl:NLAlib.ShiftedQR.exactDeflation_unitInstructionBound
+    - if_declaration: NLAlib.ShiftedQR.exactDeflation_scratch_le
+      present: decl:NLAlib.ShiftedQR.exactDeflation_scratch_le
+    - if_declaration: NLAlib.ShiftedQR.exactDeflation_unitInstructionBound
+      present: decl:NLAlib.ShiftedQR.exactDeflation_unitInstructionBound
     - decl:NLAlib.ShiftedQR.countedDeflationAlgorithm
     - decl:NLAlib.ShiftedQR.exactPolynomialWork_eq
     - decl:NLAlib.ShiftedQR.forwardDeflationAlgorithm
@@ -84,8 +86,12 @@ models:
     operation_measure: work
     cost: $b=N+m+k+F+M+1$. $K(s)$ bounds the price of either spectral kernel through dimension $s$.
     model_note: Unit-cost scalar, index, comparison and control instructions. The Ritz and local eigenvalue kernels have separate user-supplied prices.
-    work_breakdown_note: |-
-      Put $b=N+m+k+F+M+1$ and $J=17205b^{14}$. The kernel-price envelope $K(s)$ is the maximum price for either spectral primitive over dimension lists of length at most two with entries at most $s$. The verified weighted bound is $J[1+K(b^5)]$ ops. The shape counts below use the independent unit-price bound $J$. Each listed primitive count is bounded by the same joint instruction budget.
+    work_breakdown_note:
+      if_declaration: NLAlib.ShiftedQR.exactDeflation_unitInstructionBound
+      present: >-
+        Put $b=N+m+k+F+M+1$ and $J=17205b^{14}$. The kernel-price envelope $K(s)$ is the maximum price for either spectral primitive over dimension lists of length at most two with entries at most $s$. The verified weighted bound is $J[1+K(b^5)]$ ops. The shape counts below use the independent unit-price bound $J$. Each listed primitive count is bounded by the same joint instruction budget.
+      absent: >-
+        The weighted work bound is $17205b^{14}[1+K(b^5)]$ ops. Pricing both spectral kernels at one op gives the joint instruction bound $J=34410b^{14}$.
     operations:
     - name: Total work
       total: true
@@ -384,14 +390,19 @@ models:
           guarantee: Enter the callee environment.
           contract: true
           work_per_call: 1 op
-    peak_memory: $\le 2N^2+2N+5+102N^2(k+1)+E$ real-word cells
+    peak_memory:
+      if_declaration: NLAlib.ShiftedQR.exactDeflation_scratch_le
+      present: $\le 2N^2+2N+5+102N^2(k+1)+E$ real-word cells
+      absent: Caller storage plus the static scratch bound of the executed program.
     storage:
     - name: Supplied storage
       count: $2N^2+2N+5$ cells
       details: Complex matrix, five parameter words and the complex eigenvalue output.
-    - name: Peak scratch
-      count: $\le 102N^2(k+1)+E$ cells
-      details: The program scopes its temporary matrices. $E$ bounds private workspace for any supported spectral call at its actual dimensions. Only one such call is active.
+    - if_declaration: NLAlib.ShiftedQR.exactDeflation_scratch_le
+      present:
+        name: Peak scratch
+        count: $\le 102N^2(k+1)+E$ cells
+        details: The program scopes its temporary matrices. $E$ bounds private workspace for any supported spectral call at its actual dimensions. Only one such call is active.
 ::: end-implementation-theorem
 
 ## Algorithm
