@@ -29,6 +29,37 @@ class ExtendedImplementationTests(unittest.TestCase):
     def setUpClass(cls):
         cls.pages = load_pages(CONTENT)
 
+    def test_matrix_oracle_pages_link_execution_and_separate_passes_from_products(self):
+        cases = {
+            'conjugate-gradient/batched': ('k+1', 'k+1', '0'),
+            'conjugate-gradient/batched-fixed': ('k+1', 'k+1', '0'),
+            'conjugate-gradient/batched-reorthogonalization': ('k+1', 'k+1', '0'),
+            'preconditioned-conjugate-gradient/batched': ('k+1', 'k+1', '0'),
+            'lanczos/batched': ('k', 'k', '0'),
+            'lanczos/batched-reorthogonalization': ('k', 'k', '0'),
+            'golub-kahan/batched': ('2q', 'qb', 'qb'),
+            'hutchpp/batched': ('2', r'2k+\ell', '0'),
+            'girard-hutchinson/batched': ('N', 'N', '0'),
+        }
+        for key, expected in cases.items():
+            with self.subTest(page=key):
+                page = self.pages['implementation:' + key]
+                routine = page.meta['implementation_declarations'][0]
+                certificate = routine + '_oracleCost'
+                self.assertEqual(page.meta['requires_certificate'], certificate)
+                data = theorem_data(BLOCK.search(page.body)['body'])
+                exact = data['models']['exact']
+                self.assertIn('decl:' + routine + '_meets', exact['sources'])
+                self.assertIn('decl:' + certificate, exact['cost_sources'])
+                counts = {op['name']: op['count'] for op in exact['operations']}
+                passes = 'Passes'
+                if key.startswith('preconditioned-'):
+                    passes = 'Passes over the system matrix'
+                    self.assertEqual(counts['Preconditioner passes'], '$k+1$')
+                for name, value in zip((passes, 'Forward products', 'Adjoint products'), expected):
+                    self.assertEqual(counts[name], '$' + value + '$')
+                self.assertTrue({'Local arithmetic', 'Output entries', 'Peak scratch entries'} <= counts.keys())
+
     def test_automatic_shah_resources_follow_the_selected_program(self):
         page = self.pages['implementation:hermitian-spectral-bisection/shah-eigh-automatic-scaling']
         data = theorem_data(BLOCK.search(page.body)['body'])

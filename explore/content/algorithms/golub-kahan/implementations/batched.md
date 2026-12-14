@@ -62,7 +62,7 @@ models:
     cost: |-
       The driver performs $1+2q$ extensions. Their local arithmetic cost is
       $$
-      E(n,0,b)+\sum_{j=0}^{q-1}\left[E(m,jb,b)+E(n,(j+1)b,b)\right].
+      F=E(n,0,b)+\sum_{j=0}^{q-1}\left[E(m,jb,b)+E(n,(j+1)b,b)\right].
       $$
     operations:
     - name: Passes
@@ -75,8 +75,8 @@ models:
       count: $qb$
       guarantee: One product per new left block column.
     - name: Local arithmetic
-      count: $1+2q$
-      guarantee: Basis extensions priced by the sum above.
+      count: $F$
+      guarantee: The $1+2q$ basis extensions are priced by the sum above.
     - name: Output entries
       count: $mqb+n(q+1)b+b^2(q+1)^2$
       guarantee: Both bases and all three coefficient arrays.

@@ -68,7 +68,7 @@ models:
     model_definition: |-
       One forward batch of width $w$ costs one pass and $w$ products. A vector occupies a block of width one. Every recurrence uses local scalar and BLAS operations. No spectral operation is called.
 
-      For local arithmetic, charge $2n$ for a dot product or an axpy, $n$ for reciprocal scaling and one for negation, division or square root. Exclude copies, tests, constants and the work inside either oracle. The formulas price the static operation counts.
+      For local arithmetic, charge $2n$ for a dot product or an axpy, $n$ for reciprocal scaling and one for negation, division or square root. Exclude copies, tests, constants and work inside oracle calls. The counts are upper bounds at the cap. Early termination can save passes and local work.
     cost: Each round costs $14n+3$ before history projections. Each of at most $k(k+1)/2$ projections adds two dots, a division, a negation and an axpy.
     operations:
     - name: Passes

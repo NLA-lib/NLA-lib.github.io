@@ -69,9 +69,9 @@ models:
     - decl:NLAlib.Krylov.Oracle.PCG.zero_meets
     model_note: Two distinct forward oracles supply $\mathbf{A}$ and $\mathbf{P}$. The latter already represents the applied inverse. Local arithmetic and BLAS operations are exact.
     model_definition: |-
-      One forward batch of width $w$ costs one pass and $w$ products. A vector occupies a block of width one. Every recurrence uses local scalar and BLAS operations. No spectral operation is called.
+      The cost theorem selects the system with `prec = false` and the inverse preconditioner with `prec = true`. One forward batch of width $w$ costs one pass and $w$ products. A vector occupies a block of width one. Every recurrence uses local scalar and BLAS operations. No spectral operation is called.
 
-      For local arithmetic, charge $2n$ for a dot product or an axpy, $n$ for reciprocal scaling and one for negation, division or square root. Exclude copies, tests, constants and the work inside either oracle. The formulas price the static operation counts.
+      For local arithmetic, charge $2n$ for a dot product or an axpy, $n$ for reciprocal scaling and one for negation, division or square root. Exclude copies, tests, constants and work inside oracle calls. The formulas price the static operation counts.
     cost: Initialization uses one axpy. Each round uses three dots, three axpy updates, two divisions and one negation.
     operations:
     - name: Passes over the system matrix
