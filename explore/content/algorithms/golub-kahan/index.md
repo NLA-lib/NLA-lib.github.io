@@ -31,6 +31,15 @@ result_ids:
 - block-golub-kahan-krylov-range
 - block-golub-kahan-band-structure
 - block-golub-kahan-factored-output
+implementation_groups:
+- title: Fully reorthogonalized block Golub–Kahan
+  summary: Alternate forward and adjoint products with basis extensions.
+  implementations:
+  - full-reorthogonalization
+  - batched
+  execution_labels:
+    full-reorthogonalization: Column calls
+    batched: Block calls
 ---
 
 Build a right basis $\mathbf{V}$ and a left basis $\mathbf{U}$ for a rectangular matrix $\mathbf{A}\in\Bbbk^{m\times n}$ from a start block $\mathbf\Omega\in\Bbbk^{n\times\ell}$, together with banded coefficient matrices $\mathbf{R}$ and $\mathbf{S}$ such that

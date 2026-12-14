@@ -29,6 +29,23 @@ result_ids:
 - random-start-lanczos
 - kaniel-paige-saad
 - ritz-value-gap-free
+implementation_groups:
+- title: Three-term Lanczos
+  summary: Build the basis and coefficients until breakdown or the cap.
+  implementations:
+  - ordinary
+  - batched
+  execution_labels:
+    ordinary: Vector and stored models
+    batched: Batched oracle
+- title: Fully reorthogonalized Lanczos
+  summary: Project against all previously retained vectors.
+  implementations:
+  - full-reorthogonalization
+  - batched-reorthogonalization
+  execution_labels:
+    full-reorthogonalization: Vector and stored models
+    batched-reorthogonalization: Batched oracle
 ---
 
 Build a Krylov basis and a tridiagonal compression of a symmetric operator. This shared factorization supports linear solves, spectral approximation, matrix functions, and quadrature. Its task placements all link to this one mathematical construction.

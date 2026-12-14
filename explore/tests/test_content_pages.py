@@ -51,6 +51,25 @@ class MarkdownExplorerTests(unittest.TestCase):
     def page(self, path, body='Some authored prose.', **meta):
         (self.content / path).write_text('---\n' + yaml.safe_dump(meta) + '---\n' + body)
 
+    def test_execution_switch_groups_recurrences_and_omits_unpublished_models(self):
+        group = {'title': 'Ordinary recurrence', 'summary': 'One algorithm.',
+                 'implementations': ['ordinary', 'batched'],
+                 'execution_labels': {'ordinary': 'Vector calls', 'batched': 'Block calls'}}
+        self.page('lanczos.md', '{{ generated:implementations }}', kind='algorithm', id='lanczos',
+                  title='Lanczos', implementation_groups=[group])
+        for key in group['implementations']:
+            self.page(key + '.md', kind='implementation', id=key, algorithm='lanczos', title=key, status='ready')
+        explorer = Explorer(self.site, self.content)
+        page = explorer.pages['implementation:lanczos/ordinary']
+        algorithm = explorer.pages['algorithm:lanczos']
+        cards = explorer.render_body(algorithm)
+        self.assertEqual(cards.count('explorer-card-title'), 1)
+        self.assertIn('Block calls', cards)
+        self.assertIn('aria-current="page">Vector calls', explorer.render_body(page))
+        del explorer.pages['implementation:lanczos/batched']
+        self.assertNotIn('Block calls', explorer.render_body(algorithm))
+        self.assertNotIn('execution-links', explorer.render_body(page))
+
     def test_related_implementations_follow_the_page_and_use_the_algorithm_groups(self):
         self.page('ordinary.md', kind='implementation', id='ordinary', algorithm='lanczos', title='Ordinary', status='ready')
         group = {'title': 'Radius selection', 'implementations': ['ordinary', 'automatic']}

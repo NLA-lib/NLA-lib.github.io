@@ -14,6 +14,7 @@ implementation_declarations:
 - NLAlib.Krylov.CG.HSPCG.solve
 - NLAlib.Krylov.CG.HSPCG.step
 - NLAlib.Krylov.Oracle.PCG.linkTable
+- NLAlib.Ops.IndexedOracle.matvec
 - NLAlib.Ops.BatchedOperatorOp.matvec
 - NLAlib.Ops.SingletonOracle.column
 - NLAlib.Krylov.Oracle.PCG.zero
@@ -55,6 +56,7 @@ algorithm_sources:
 - decl:NLAlib.Krylov.CG.HSPCG.solve
 - decl:NLAlib.Krylov.CG.HSPCG.step
 - decl:NLAlib.Krylov.Oracle.PCG.linkTable
+- decl:NLAlib.Ops.IndexedOracle.matvec
 - decl:NLAlib.Ops.BatchedOperatorOp.matvec
 - decl:NLAlib.Ops.SingletonOracle.column
 - decl:NLAlib.Krylov.Oracle.PCG.zero
@@ -99,6 +101,8 @@ models:
       count: $2n+4$
       guarantee: Upper bound for explicit temporary storage.
     cost_sources:
+    - decl:NLAlib.Ops.IndexedOracle.queries_one
+    - decl:NLAlib.Ops.Count.oracle_resources
     - decl:NLAlib.Ops.BatchedOperatorOp.matvec_oracleCost
     - decl:NLAlib.Krylov.Oracle.PCG.solve_oracleCost
     - decl:NLAlib.Krylov.CG.HSPCG.solveCount
