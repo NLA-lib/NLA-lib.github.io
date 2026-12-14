@@ -23,6 +23,15 @@ library_results: false
 result_ids:
 - rsi-gapped-error
 - rsi-gapless-error
+implementation_groups:
+- title: Subspace iteration
+  summary: Draw the starting block before the first query. Return two low-rank factors.
+  implementations:
+  - gaussian
+  - batched
+  execution_labels:
+    gaussian: Gaussian tape
+    batched: Supplied sketch
 ---
 
 Apply power iterations to the sketch, then project the matrix onto its range. This page concerns the untruncated projection. Its rank-$r$ truncation is a different output with its own statements, on the [late-truncated RSI](/explore/algorithms/late-truncated-rsi/) page.

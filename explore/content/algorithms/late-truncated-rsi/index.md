@@ -19,6 +19,15 @@ search_aliases:
 - rank-r subspace iteration approximation
 uses:
 - rsi
+implementation_groups:
+- title: Subspace iteration with late truncation
+  summary: Draw the starting block before the first query. Return two low-rank factors.
+  implementations:
+  - gaussian
+  - batched
+  execution_labels:
+    gaussian: Gaussian tape
+    batched: Supplied sketch
 ---
 
 {{ statement:late-truncated-rsi-c87bfc3a }}

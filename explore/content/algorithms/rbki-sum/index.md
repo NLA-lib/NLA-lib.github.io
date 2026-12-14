@@ -31,6 +31,23 @@ search_aliases:
 - two-block Krylov
 - rbkiSum
 - cube-root low-rank approximation
+implementation_groups:
+- title: Two-space block Krylov
+  summary: Draw two independent sketches before the first query. Return two low-rank factors.
+  implementations:
+  - gaussian
+  - batched
+  execution_labels:
+    gaussian: Gaussian tape
+    batched: Supplied sketches
+- title: Two-space block Krylov with late truncation
+  summary: Draw two independent sketches before the first query. Return two low-rank factors.
+  implementations:
+  - truncated-gaussian
+  - truncated-batched
+  execution_labels:
+    truncated-gaussian: Gaussian tape
+    truncated-batched: Supplied sketches
 ---
 
 Two-space block Krylov combines a narrow, deep Krylov sketch with a wider, shallower one. Its relative-error bounds have cube-root dependence on the accuracy parameter. BCW refers to Bakshi, Clarkson and Woodruff, whose [low-rank approximation method](/explore/references/#reference-BakshiClarksonWoodruff2022) motivates this construction.

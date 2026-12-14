@@ -29,6 +29,15 @@ result_ids:
 - rbki-single-vector-gapped-error
 - rbki-any-block-gapped-error
 - rbki-multiplicity-lower-bound
+implementation_groups:
+- title: Randomized block Krylov
+  summary: Draw the starting block before the first query. Return two low-rank factors.
+  implementations:
+  - gaussian
+  - batched
+  execution_labels:
+    gaussian: Gaussian tape
+    batched: Supplied sketch
 ---
 
 Project the matrix onto a block Krylov space generated from its sketch. This page concerns the untruncated projection. Its rank-$r$ truncation is a different output with its own statements, on the [late-truncated RBKI](/explore/algorithms/late-truncated-rbki/) page.

@@ -526,16 +526,19 @@ class ExtendedImplementationTests(unittest.TestCase):
             with self.subTest(page=page.key):
                 routine = page.meta['implementation_declarations'][0]
                 self.assertTrue(routine.endswith('Factors'))
-                self.assertEqual(page.meta['requires_certificate'], routine + '_resources')
+                sampled = routine.startswith('NLAlib.LowRank.Gaussian.')
+                core = routine.replace('.Gaussian.', '.Oracle.')
+                gate = '_gaussian' if sampled else '_resources'
+                self.assertEqual(page.meta['requires_certificate'], routine + gate)
                 data = theorem_data(BLOCK.search(page.body)['body'])
                 model = data['models']['exact']
                 self.assertEqual([field['name'] for field in data['output']],
                                  [r'$\mathbf{U}$', r'$\mathbf{V}^\top$'])
                 self.assertIn('decl:' + routine + '_writes', model['sources'])
                 for suffix in ('_oracleCost', '_resources'):
-                    self.assertIn('decl:' + routine + suffix, model['cost_sources'])
+                    self.assertIn('decl:' + core + suffix, model['cost_sources'])
                 rows = {row['name']: row['count'] for row in model['operations']}
-                late = 'late-truncated' in key or page.meta['id'] == 'truncated-batched'
+                late = 'late-truncated' in key or page.meta['id'] in ('truncated-batched', 'truncated-gaussian')
                 self.assertEqual(rows['Output entries'], '$(m+n)h$' if late else '$(m+n)b$')
                 self.assertEqual(late, r'\mathsf{C}' in rows['Local arithmetic'])
                 self.assertIn('Peak scratch entries', rows)
@@ -545,6 +548,45 @@ class ExtendedImplementationTests(unittest.TestCase):
         for key in variants:
             expected = {False, True} if key in {'nystrom', 'rbki-sum'} else {'late-truncated' in key}
             self.assertEqual(seen[key], expected, key)
+
+    def test_gaussian_oracle_starts_share_core_costs_and_charge_their_windows(self):
+        count = 0
+        for key, page in self.pages.items():
+            if page.kind != 'implementation' or not page.meta['id'].endswith('gaussian'):
+                continue
+            alg = page.meta['algorithm']
+            if not page.meta.get('requires_certificate', '').startswith('NLAlib.LowRank.Gaussian.'):
+                continue
+            count += 1
+            with self.subTest(page=key):
+                groups = self.pages['algorithm:' + alg].meta['implementation_groups']
+                group, = (g for g in groups if g['implementations'][0] == page.meta['id'])
+                core = self.pages['implementation:' + alg + '/' + group['implementations'][1]]
+                routine = page.meta['implementation_declarations'][0]
+                self.assertEqual(routine.replace('.Gaussian.', '.Oracle.'),
+                                 core.meta['implementation_declarations'][0])
+                data = theorem_data(BLOCK.search(page.body)['body'])
+                model = data['models']['exact']
+                self.assertIn('decl:' + routine + '_budget', model['cost_sources'])
+                self.assertIn('decl:' + routine + '_gaussian', model['sources'])
+                inputs = {item['name'] for item in data['input']}
+                self.assertIn(r'$\tau$', inputs)
+                self.assertFalse(inputs & {r'$\mathbf{X}$', r'$\mathbf{P}$', r'$\mathbf{S}$'})
+                charges = {x['name']: x['count'] for x in model['operations']}
+                deterministic = theorem_data(BLOCK.search(core.body)['body'])['models']['exact']
+                previous = {x['name']: x['count'] for x in deterministic['operations']}
+                draws = r'n\ell'
+                if 'generalized-nystrom' in alg:
+                    draws += '+mp'
+                elif alg == 'rbki-sum':
+                    draws += '+np'
+                self.assertEqual('decl:NLAlib.LowRank.Gaussian.indepFun_blocks' in model['sources'],
+                                 '+' in draws)
+                self.assertEqual(charges.pop('Gaussian draws'), '$' + draws + '$')
+                self.assertEqual(charges.pop('Peak scratch entries'),
+                                 '$' + draws + '+' + previous.pop('Peak scratch entries')[1:])
+                self.assertEqual(charges, previous)
+        self.assertEqual(count, 19)
 
     def test_ready_implementation_headlines_cover_the_declared_models(self):
         for page in self.pages.values():

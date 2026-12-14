@@ -22,6 +22,15 @@ result_ids:
 - nysbki-gapless-error
 - nysbki-gapped-error
 - nystrom-bki-simulated-block
+implementation_groups:
+- title: Block Krylov Nyström
+  summary: Draw the starting block before the first query. Return two low-rank factors.
+  implementations:
+  - gaussian
+  - batched
+  execution_labels:
+    gaussian: Gaussian tape
+    batched: Supplied sketch
 ---
 
 Use a block Krylov test matrix in a Nyström approximation of a positive-semidefinite matrix. This page concerns the untruncated approximation. Its rank-$r$ truncation is on the [late-truncated Nyström block Krylov iteration](/explore/algorithms/late-truncated-nystrom-bki/) page.

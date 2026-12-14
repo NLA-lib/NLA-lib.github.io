@@ -23,6 +23,15 @@ result_ids:
 - truncated-gn-lower-bound
 uses:
 - generalized-nystrom
+implementation_groups:
+- title: Generalized Nyström with late truncation
+  summary: Draw two independent sketches before the first query. Return two low-rank factors.
+  implementations:
+  - gaussian
+  - batched
+  execution_labels:
+    gaussian: Gaussian tape
+    batched: Supplied sketches
 ---
 
 Late-truncated generalized Nyström (TGN) truncates the completed GN approximation to the target rank.

@@ -11,6 +11,15 @@ theory:
 - singular-values
 - random-matrices
 - best-rank-approximation
+implementation_groups:
+- title: Randomized SVD with two rank caps
+  summary: Draw the starting block before the first query. Return two low-rank factors.
+  implementations:
+  - gaussian
+  - standard
+  execution_labels:
+    gaussian: Gaussian tape
+    standard: Supplied sketch
 ---
 
 {{ statement:early-and-late-truncation-200f4a3a }}

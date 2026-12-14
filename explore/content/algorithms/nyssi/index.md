@@ -21,6 +21,15 @@ library_results: false
 result_ids:
 - nyssi-gapped-error
 - nyssi-gapless-error
+implementation_groups:
+- title: Nyström subspace iteration
+  summary: Draw the starting block before the first query. Return two low-rank factors.
+  implementations:
+  - gaussian
+  - batched
+  execution_labels:
+    gaussian: Gaussian tape
+    batched: Supplied sketch
 ---
 
 Use a powered test matrix in a Nyström approximation of a positive-semidefinite matrix. This page concerns the untruncated approximation. Its rank-$r$ truncation is on the [late-truncated Nyström subspace iteration](/explore/algorithms/late-truncated-nyssi/) page.

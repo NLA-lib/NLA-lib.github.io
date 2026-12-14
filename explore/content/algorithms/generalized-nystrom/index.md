@@ -23,6 +23,15 @@ search_aliases:
 - generalized Nystrom
 - generalised Nystrom
 - two-sided sketch approximation
+implementation_groups:
+- title: Generalized Nyström
+  summary: Draw two independent sketches before the first query. Return two low-rank factors.
+  implementations:
+  - gaussian
+  - batched
+  execution_labels:
+    gaussian: Gaussian tape
+    batched: Supplied sketches
 ---
 
 Use two sketches to construct a low-rank approximation of a general matrix.

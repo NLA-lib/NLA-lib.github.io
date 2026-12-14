@@ -19,6 +19,15 @@ search_aliases:
 - early truncated generalized Nystrom
 result_ids:
 - etgn
+implementation_groups:
+- title: Generalized Nyström with early truncation
+  summary: Draw two independent sketches before the first query. Return two low-rank factors.
+  implementations:
+  - gaussian
+  - batched
+  execution_labels:
+    gaussian: Gaussian tape
+    batched: Supplied sketches
 ---
 
 Early-truncated generalized Nyström (ETGN) selects the smaller range from the sketch before completing the two-sided approximation.

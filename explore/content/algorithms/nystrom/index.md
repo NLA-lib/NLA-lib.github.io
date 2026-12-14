@@ -19,6 +19,23 @@ result_ids:
 - randomized-nystrom-tail
 - randomized-nystrom-lower-bound
 - nystrom-two-eigenvalue-instance
+implementation_groups:
+- title: Nyström
+  summary: Draw the starting block before the first query. Return two low-rank factors.
+  implementations:
+  - gaussian
+  - batched
+  execution_labels:
+    gaussian: Gaussian tape
+    batched: Supplied sketch
+- title: Nyström with late truncation
+  summary: Draw the starting block before the first query. Return two low-rank factors.
+  implementations:
+  - truncated-gaussian
+  - truncated-batched
+  execution_labels:
+    truncated-gaussian: Gaussian tape
+    truncated-batched: Supplied sketch
 ---
 
 Approximate a positive-semidefinite matrix using sampled or sketched columns.

@@ -19,6 +19,15 @@ result_ids:
 - early-truncated-rsvd-lower-bound
 - etrsvd
 library_results: false
+implementation_groups:
+- title: Randomized SVD with early truncation
+  summary: Draw the starting block before the first query. Return two low-rank factors.
+  implementations:
+  - gaussian
+  - standard
+  execution_labels:
+    gaussian: Gaussian tape
+    standard: Supplied sketch
 ---
 
 {{ statement:nlalib-earlytruncatedrsvd-a10be3ad }}

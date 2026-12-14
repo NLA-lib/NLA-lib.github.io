@@ -24,6 +24,15 @@ result_ids:
 - rbki-any-block-gapless-error
 uses:
 - rbki
+implementation_groups:
+- title: Randomized block Krylov with late truncation
+  summary: Draw the starting block before the first query. Return two low-rank factors.
+  implementations:
+  - gaussian
+  - batched
+  execution_labels:
+    gaussian: Gaussian tape
+    batched: Supplied sketch
 ---
 
 {{ statement:late-truncated-rbki-100d7ac0 }}

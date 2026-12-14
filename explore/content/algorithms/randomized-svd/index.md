@@ -23,6 +23,15 @@ result_ids:
 search_aliases:
 - randomized range finder
 - RSVD
+implementation_groups:
+- title: Randomized SVD
+  summary: Draw the starting block before the first query. Return two low-rank factors.
+  implementations:
+  - gaussian
+  - ordinary
+  execution_labels:
+    gaussian: Gaussian tape
+    ordinary: Supplied sketch
 ---
 
 Let $\mathbf{Y}=\mathbf{A}\mathbf\Omega$ and let $\mathbf{P}_{\mathbf{Y}}$ be the orthogonal projector onto its range.

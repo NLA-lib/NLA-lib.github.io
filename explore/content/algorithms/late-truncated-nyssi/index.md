@@ -17,6 +17,15 @@ search_aliases:
 - truncated Nyström subspace iteration
 uses:
 - nyssi
+implementation_groups:
+- title: Nyström subspace iteration with late truncation
+  summary: Draw the starting block before the first query. Return two low-rank factors.
+  implementations:
+  - gaussian
+  - batched
+  execution_labels:
+    gaussian: Gaussian tape
+    batched: Supplied sketch
 ---
 
 {{ statement:late-truncated-nystr-m-subspace-iteration-21bd0b0f }}
