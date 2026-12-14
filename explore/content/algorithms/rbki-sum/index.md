@@ -37,6 +37,10 @@ Two-space block Krylov combines a narrow, deep Krylov sketch with a wider, shall
 
 The library analyzes a variant that projects onto the **sum of the two spaces**, represented by `NLAlib.rbkiSum`. The paper selects one of two runs using estimated singular values. The guarantees below concern the combined-space output.
 
+## Implementations
+
+{{ generated:implementations }}
+
 ## Definition and outputs
 
 {{ statement:bcw-definition }}
