@@ -11,8 +11,8 @@ requires_certificate: NLAlib.LowRank.Oracle.nystromBKIFactors_resources
 implementation_declarations:
 - NLAlib.LowRank.Oracle.nystromBKIFactors
 - NLAlib.LowRank.Oracle.factor
-- NLAlib.LowRank.Oracle.pseudoinverse
-- NLAlib.LowRank.Oracle.transpose
+- NLAlib.SpectralKernels.pseudoinverse
+- NLAlib.SpectralKernels.transpose
 arithmetic_models:
 - id: exact
   custom_model: true
@@ -51,8 +51,8 @@ algorithm: |-
 algorithm_sources:
 - decl:NLAlib.LowRank.Oracle.nystromBKIFactors
 - decl:NLAlib.LowRank.Oracle.factor
-- decl:NLAlib.LowRank.Oracle.pseudoinverse
-- decl:NLAlib.LowRank.Oracle.transpose
+- decl:NLAlib.SpectralKernels.pseudoinverse
+- decl:NLAlib.SpectralKernels.transpose
 - decl:NLAlib.Ops.RealKernels.denseSpectralOracle
 models:
   exact:
@@ -63,8 +63,8 @@ models:
     - decl:NLAlib.LowRank.Oracle.nystromBKIFactors_writes
     - decl:NLAlib.LowRank.Oracle.Factored
     - decl:NLAlib.LowRank.Oracle.factor_writes
-    - decl:NLAlib.LowRank.Oracle.pseudoinverse_writes
-    - decl:NLAlib.LowRank.Oracle.exactLocal_of_contracts
+    - decl:NLAlib.SpectralKernels.pseudoinverse_writes
+    - decl:NLAlib.SpectralKernels.exactLocal_of_contracts
     - decl:NLAlib.Ops.RealKernels.Family.isBatchedOracle
     model_note: Only batched queries can read $\mathbf{H}$. The caller supplies the starting blocks in column-major order, including any random draws. Local operations use exact real scalars, zero tests, dense products and thin SVD on stored matrices.
     model_definition: |-
@@ -99,9 +99,9 @@ models:
     cost_sources:
     - decl:NLAlib.LowRank.Oracle.nystromBKIFactors_oracleCost
     - decl:NLAlib.LowRank.Oracle.nystromBKIFactors_resources
-    - decl:NLAlib.LowRank.Oracle.arithmeticPrice
+    - decl:NLAlib.SpectralKernels.arithmeticPrice
     - decl:NLAlib.LowRank.Oracle.factor_resources
-    - decl:NLAlib.LowRank.Oracle.pseudoinverse_resources
+    - decl:NLAlib.SpectralKernels.pseudoinverse_resources
     - decl:NLAlib.Ops.Count.oracleCost_le_of_evalCounted
     - decl:NLAlib.Ops.exec_within
     - decl:NLAlib.LowRank.Oracle.materializeFactors_resources

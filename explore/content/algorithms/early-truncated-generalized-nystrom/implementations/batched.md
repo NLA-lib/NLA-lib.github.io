@@ -10,11 +10,11 @@ order: 1
 requires_certificate: NLAlib.LowRank.Oracle.earlyGNFactors_resources
 implementation_declarations:
 - NLAlib.LowRank.Oracle.earlyGNFactors
-- NLAlib.LowRank.Oracle.truncate
+- NLAlib.SpectralKernels.truncate
 - NLAlib.LowRank.batchedGeneralizedNystrom
 - NLAlib.LowRank.Oracle.factor
-- NLAlib.LowRank.Oracle.pseudoinverse
-- NLAlib.LowRank.Oracle.transpose
+- NLAlib.SpectralKernels.pseudoinverse
+- NLAlib.SpectralKernels.transpose
 arithmetic_models:
 - id: exact
   custom_model: true
@@ -51,11 +51,11 @@ algorithm: |-
   $$ Return $\mathbf{U}=\mathbf{L}$ and $\mathbf{V}^\top=\mathbf{R}$ in consecutive column-major blocks.
 algorithm_sources:
 - decl:NLAlib.LowRank.Oracle.earlyGNFactors
-- decl:NLAlib.LowRank.Oracle.truncate
+- decl:NLAlib.SpectralKernels.truncate
 - decl:NLAlib.LowRank.batchedGeneralizedNystrom
 - decl:NLAlib.LowRank.Oracle.factor
-- decl:NLAlib.LowRank.Oracle.pseudoinverse
-- decl:NLAlib.LowRank.Oracle.transpose
+- decl:NLAlib.SpectralKernels.pseudoinverse
+- decl:NLAlib.SpectralKernels.transpose
 - decl:NLAlib.Ops.RealKernels.denseSpectralOracle
 models:
   exact:
@@ -66,10 +66,10 @@ models:
     - decl:NLAlib.LowRank.Oracle.earlyGNFactors_writes
     - decl:NLAlib.LowRank.Oracle.Factored
     - decl:NLAlib.LowRank.Oracle.factor_writes
-    - decl:NLAlib.LowRank.Oracle.pseudoinverse_writes
-    - decl:NLAlib.LowRank.Oracle.exactLocal_of_contracts
+    - decl:NLAlib.SpectralKernels.pseudoinverse_writes
+    - decl:NLAlib.SpectralKernels.exactLocal_of_contracts
     - decl:NLAlib.Ops.RealKernels.Family.isBatchedOracle
-    - decl:NLAlib.LowRank.Oracle.truncate_writes
+    - decl:NLAlib.SpectralKernels.truncate_writes
     model_note: Only batched queries can read $\mathbf{A}$. The caller supplies the starting blocks in column-major order, including any random draws. Local operations use exact real scalars, zero tests, dense products and thin SVD on stored matrices.
     model_definition: |-
       The [spectral oracle model](/explore/library/declarations/NLAlib.Ops.RealKernels.denseSpectralOracle/) extends dense spectral arithmetic with three kinds of batch. A forward batch returns $\mathbf{A}\mathbf{D}$, an adjoint batch returns $\mathbf{A}^\top \mathbf{E}$, and a joint batch fixes both inputs before either result is available. Each costs one pass, including an empty batch. Each column counts once in its own direction.
@@ -103,9 +103,9 @@ models:
     cost_sources:
     - decl:NLAlib.LowRank.Oracle.earlyGNFactors_oracleCost
     - decl:NLAlib.LowRank.Oracle.earlyGNFactors_resources
-    - decl:NLAlib.LowRank.Oracle.arithmeticPrice
+    - decl:NLAlib.SpectralKernels.arithmeticPrice
     - decl:NLAlib.LowRank.Oracle.factor_resources
-    - decl:NLAlib.LowRank.Oracle.pseudoinverse_resources
+    - decl:NLAlib.SpectralKernels.pseudoinverse_resources
     - decl:NLAlib.Ops.Count.oracleCost_le_of_evalCounted
     - decl:NLAlib.Ops.exec_within
     - decl:NLAlib.LowRank.Oracle.truncate_resources
