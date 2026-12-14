@@ -5,6 +5,11 @@ id: generalized-nystrom
 title: Generalized Nyström (GN)
 summary: Use two sketches to construct a low-rank approximation of a general matrix.
 status: outline
+implementation_groups:
+- title: Dense approximation
+  implementations: [batched]
+- title: Sketch buffers
+  implementations: [matvec]
 order: 15
 theory:
 - pseudoinverses

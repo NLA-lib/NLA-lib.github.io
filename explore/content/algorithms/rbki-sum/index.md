@@ -5,6 +5,11 @@ id: rbki-sum
 title: Two-space block Krylov (BCW)
 summary: Combine a narrow, deep Krylov sketch with a wide, shallow sketch for cube-root accuracy dependence.
 status: ready
+implementation_groups:
+- title: Dense approximation
+  implementations: [batched, truncated-batched]
+- title: Sketch buffers
+  implementations: [matvec]
 order: 12.75
 families:
 - block-krylov-methods
