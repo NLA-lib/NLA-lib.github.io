@@ -20,6 +20,15 @@ source_guides:
 - docs/algorithms/HutchPlusPlus.md
 result_ids:
 - hutchpp-unbiased
+implementation_groups:
+- title: Hutch++
+  summary: Estimate the projected trace and average the residual quadratic forms.
+  implementations:
+  - exact-linear
+  - batched
+  execution_labels:
+    exact-linear: Column calls
+    batched: Two forward batches
 ---
 
 Combine a low-rank approximation with residual trace estimation.

@@ -3,31 +3,86 @@ uid: 82590ab3-1ce7-59a7-93c5-90cf80ed66c7
 kind: implementation
 id: ordinary
 algorithm: arnoldi
-title: Ordinary Arnoldi
-summary: Build an orthonormal Krylov basis with full orthogonalization.
-status: placeholder
+title: Arnoldi with retained matrix products
+summary: Build a Krylov basis and keep the images needed for projected solves.
+status: ready
 order: 6
+requires_certificate: NLAlib.Krylov.Arnoldi.basis_oracleCost
+implementation_declarations:
+- NLAlib.Krylov.Arnoldi.basis
+- NLAlib.Krylov.Arnoldi.advance
+- NLAlib.MGS.factorColumn
+- NLAlib.Ops.BatchedOperatorOp.matvec
+- NLAlib.Ops.SingletonOracle.column
+arithmetic_models:
+- id: exact
+  custom_model: true
+  title: Exact real arithmetic with batched matrix access
+  guarantees: Use exact real kernels. Each access to $\mathbf{A}$ is one forward batch of width one.
 ---
 
-## Mathematical method
+::: implementation
+id: ordinary-execution
+label: Main theorem
+title: Arnoldi with retained matrix products
+input:
+- name: $\mathbf{A}$
+  type: Hidden real $n\times n$ matrix
+- name: $\mathbf{b}$
+  type: Input vector in $\mathbb{R}^n$
+- name: $k$
+  type: Number of steps, possibly zero
+output:
+- name: $\mathbf{V}$
+  type: $n\times(k+1)$ basis block
+- name: $\mathbf{Y}$
+  type: $n\times k$ block of forward products
+algorithm: |-
+  Normalize $\mathbf{b}$ to obtain the first column. At step $j$, query $\mathbf{y}_j=\mathbf{A}\mathbf{v}_j$ and keep it in $\mathbf{Y}$. Apply modified Gram–Schmidt to a copy against all $j$ columns already in $\mathbf{V}$, then normalize to obtain the next column.
 
-{{ generated:mathematical-method }}
+  A zero norm produces a zero column. Later steps still query the oracle, so breakdown leaves a zero-padded basis and the same query count.
+algorithm_sources:
+- decl:NLAlib.Krylov.Arnoldi.basis
+- decl:NLAlib.Krylov.Arnoldi.advance
+- decl:NLAlib.MGS.factorColumn
+- decl:NLAlib.Ops.BatchedOperatorOp.matvec
+- decl:NLAlib.Ops.SingletonOracle.column
+models:
+  exact:
+    assumptions: Any real square matrix and starting vector are allowed.
+    accuracy: The outputs are the modified Gram–Schmidt Arnoldi basis and $\mathbf{Y}=\mathbf{A}\mathbf{V}_k$, where $\mathbf{V}_k$ consists of the first $k$ columns. Their product $\mathbf{V}^{\top}\mathbf{Y}$ equals the Arnoldi Hessenberg matrix.
+    memory_notes: The caller owns both output blocks. Forming the optional Hessenberg matrix separately by dense multiplication costs another $2n(k+1)k$ operations.
+    sources:
+    - decl:NLAlib.Krylov.Arnoldi.basis_meets
+    - decl:NLAlib.Krylov.Arnoldi.projected_eq
+    model_note: Use exact real kernels. Each access to $\mathbf{A}$ is one forward batch of width one.
+    model_definition: Count $2n$ for a dot product or an axpy, $n$ for scaling and one for a square root or negation. Copies, tests and constants have zero arithmetic price. The static budget includes the guarded normalization even when a zero norm makes the routine skip it.
+    cost: Arnoldi costs $W=(k+1)(3n+1)+\frac{k(k+1)}{2}(4n+1)$ local arithmetic operations in the static budget. There are $k+1$ normalizations and $1+\cdots+k$ projections.
+    operations:
+    - name: Passes
+      count: $k$
+      guarantee: Each step uses the preceding basis column.
+    - name: Forward products
+      count: $k$
+      guarantee: One column per request.
+    - name: Adjoint products
+      count: $0$
+      guarantee: All products use the forward oracle.
+    - name: Local arithmetic
+      count: $W$
+      guarantee: Includes normalization of the start.
+    - name: Peak scratch entries
+      count: $2$
+      guarantee: Two reusable scalars.
+    - name: Output entries
+      count: $n(2k+1)$
+      guarantee: Both blocks are returned.
+    cost_sources:
+    - decl:NLAlib.Krylov.Arnoldi.basis_oracleCost
+    - decl:NLAlib.Krylov.Arnoldi.basis_resources
+    - decl:NLAlib.SpectralKernels.arithmeticPrice
+    - decl:NLAlib.Ops.Count.oracle_resources
+    - decl:NLAlib.Ops.exec_within
+::: end-implementation
 
-
-Build an orthonormal Krylov basis with full orthogonalization.
-
-## Definition
-
-Readable pseudocode and the implementation definition will be filled from reviewed source metadata.
-
-## Operations and Storage
-
-Operation counts, work assumptions, and storage bounds are not curated on this page yet.
-
-## Accuracy
-
-Arithmetic-model choices and checked execution-to-accuracy links will be added here. No model switch is shown until a coherent implementation and theorem are linked.
-
-## Results
-
-{{ generated:results }}
+{{ generated:implementation-source }}

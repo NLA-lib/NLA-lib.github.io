@@ -3,116 +3,139 @@ uid: 26eca8c0-5291-42fb-bb30-60d65bbb9b99
 kind: implementation
 id: batched
 algorithm: late-truncated-rbki
-title: Block Krylov iteration with late rank truncation
-summary: Compute the projection onto the block Krylov space, then take a local SVD of the completed matrix.
+title: Randomized block Krylov with late truncation
+summary: Compress the completed factors without another oracle pass.
 status: ready
 order: 1
-requires_certificate: NLAlib.LowRank.Oracle.truncatedRBKI_writes
+requires_certificate: NLAlib.LowRank.Oracle.lateRBKIFactors_resources
 implementation_declarations:
-- NLAlib.LowRank.Oracle.truncatedRBKI
-- NLAlib.LowRank.Oracle.truncate
-- NLAlib.LowRank.Oracle.rbki
-- NLAlib.LowRank.Oracle.rbkiSum
-- NLAlib.LowRank.Oracle.reconstruct
-- NLAlib.LowRank.Oracle.pseudoinverse
-- NLAlib.LowRank.Oracle.transpose
+- NLAlib.LowRank.Oracle.lateRBKIFactors
+- NLAlib.LowRank.Oracle.rbkiFactors
+- NLAlib.LowRank.Oracle.rbkiSumFactors
+- NLAlib.LowRank.Oracle.factor
+- NLAlib.SpectralKernels.pseudoinverse
+- NLAlib.SpectralKernels.transpose
+- NLAlib.LowRank.Oracle.compress
+- NLAlib.LowRank.Oracle.liftFactors
 arithmetic_models:
 - id: exact
   custom_model: true
   title: Exact real arithmetic with batched matrix access
-  guarantees: >-
-    A forward batch returns $AD$ for the submitted block $D$. An adjoint batch returns $A^\top D$. In a joint batch both inputs are fixed before either answer is available. Dense products and thin singular value decompositions are exact. Division is used only for nonzero singular values.
+  guarantees: A forward batch returns $\mathbf{A}\mathbf{D}$ for the submitted block $\mathbf{D}$. An adjoint batch returns $\mathbf{A}^\top \mathbf{D}$. In a joint batch both inputs are fixed before either answer is available. Dense products and thin singular value decompositions are exact. Division is used only for nonzero singular values.
 ---
 
 ::: implementation
-id: batched-queries
+id: batched-factors
 label: Main theorem
-title: Exact late truncation of the projection onto the block Krylov space
+title: Best rank-limited approximation of the completed estimator
 input:
-- name: $A$
+- name: $\mathbf{A}$
   type: Hidden real matrix of size $m\times n$
-- name: $X$
-  type: Stored starting block in $\mathbb R^{n\times\ell}$
+- name: $\mathbf{X}$
+  type: Stored starting block in $\mathbb{R}^{n\times\ell}$
 - name: $q$
   type: Number of Krylov blocks, $q\ge 0$ an integer
 - name: $k$
-  type: Nonnegative integer rank cap
+  type: Target rank, $k\ge 0$
 output:
-- name: $B$
-  type: Dense real $m\times n$ approximation
+- name: $\mathbf{U}$
+  type: Left factor in $\mathbb{R}^{m\times h}$ at offset zero
+- name: $\mathbf{V}^\top$
+  type: Transposed right factor in $\mathbb{R}^{h\times n}$ at offset $mh$
 algorithm: |-
-  1. Start with $D_0=X$.
-  2. For $j=0,\ldots,q-1$, query $Y_j=AD_j$, then $D_{j+1}=A^\top Y_j$.
-  3. Concatenate $Y=[Y_0,\ldots,Y_{q-1}]$ and $Z=[D_1,\ldots,D_q]$. Set $P=Y$.
+  Use $a=b=q\ell$.
 
-  The adjoint answers already supply $A^\top Y$. This is the two-space routine with the second start empty and all $q$ levels assigned to $X$. At $q=0$ both sketches have zero columns.
+  1. Start with $\mathbf{D}_0=\mathbf{X}$.
+  2. For $j=0,\ldots,q-1$, query $\mathbf{Y}_j=\mathbf{A}\mathbf{D}_j$, then $\mathbf{D}_{j+1}=\mathbf{A}^\top \mathbf{Y}_j$.
+  3. Concatenate $\mathbf{Y}=[\mathbf{Y}_0,\ldots,\mathbf{Y}_{q-1}]$ and $\mathbf{Z}=[\mathbf{D}_1,\ldots,\mathbf{D}_q]$. Set $\mathbf{P}=\mathbf{Y}$.
 
-  **Reconstruction.** Form $G=P^\top Y$ and compute its thin SVD $G=U\Sigma V^\top$. For each singular value $\sigma_j$, set $W_j=0$ if $\sigma_j=0$ and $W_j=V_j/\sigma_j$ otherwise, where subscripts denote columns. Compute
+  The adjoint answers already supply $\mathbf{A}^\top \mathbf{Y}$. This is the two-space routine with the second start empty and all $q$ levels assigned to $\mathbf{X}$. At $q=0$ both sketches have zero columns.
 
+  **Form the factors.** Compute $\mathbf{G}=\mathbf{P}^\top \mathbf{Y}$ and use its thin SVD to invert only nonzero singular values. Set
   $$
-  C=\bigl(Y(WU^\top)\bigr)Z^\top.
+  \mathbf{L}=\mathbf{Y}\mathbf{G}^\dagger,\qquad \mathbf{R}=\mathbf{Z}^\top.
   $$
 
-  The identity $WU^\top=G^\dagger$ holds even when $G$ is singular.
-
-  **Late truncation.** Compute the thin SVD of the full $m\times n$ matrix $C$. With $h=\min(k,m,n)$, retain the first $h$ singular triples and form the dense product $B=U_h\Sigma_h V_h^\top$. For $k=0$ the product is zero. This step uses only $C$.
+  **Compress the factors.** Let $u=\min(m,b)$, $v=\min(u,n)$ and $h=\min(k,v)$. Take the thin left singular frame $\mathbf{Q}$ of $\mathbf{L}$ and form $\mathbf{C}=(\mathbf{Q}^\top \mathbf{L})\mathbf{R}$. From the thin SVD of $\mathbf{C}$, take the first $h$ right singular vectors $\mathbf{W}_h$. Return
+  $$
+  \mathbf{U}=\mathbf{Q}(\mathbf{C}\mathbf{W}_h),\qquad \mathbf{V}^\top=\mathbf{W}_h^\top.
+  $$
+  The second SVD acts on a $u\times n$ matrix. Neither stage multiplies the two full factors together.
 algorithm_sources:
-- decl:NLAlib.LowRank.Oracle.truncatedRBKI
-- decl:NLAlib.LowRank.Oracle.truncate
-- decl:NLAlib.LowRank.Oracle.rbki
-- decl:NLAlib.LowRank.Oracle.rbkiSum
-- decl:NLAlib.LowRank.Oracle.reconstruct
-- decl:NLAlib.LowRank.Oracle.pseudoinverse
-- decl:NLAlib.LowRank.Oracle.transpose
+- decl:NLAlib.LowRank.Oracle.lateRBKIFactors
+- decl:NLAlib.LowRank.Oracle.rbkiFactors
+- decl:NLAlib.LowRank.Oracle.rbkiSumFactors
+- decl:NLAlib.LowRank.Oracle.factor
+- decl:NLAlib.SpectralKernels.pseudoinverse
+- decl:NLAlib.SpectralKernels.transpose
+- decl:NLAlib.LowRank.Oracle.compress
+- decl:NLAlib.LowRank.Oracle.liftFactors
 - decl:NLAlib.Ops.RealKernels.denseSpectralOracle
-- decl:NLAlib.LowRank.Oracle.mul_conjTranspose_svdU_eq_pinv
-- decl:NLAlib.LowRank.Oracle.reconstruction_eq_rbkiSum
 models:
   exact:
-    assumptions: Assume the exact spectral and batched operator contracts for the same hidden matrix. Supply the stated starting blocks in live buffers and a separate output buffer with at least $mn$ real entries. The starts are fixed for the run and may be rank deficient.
-    accuracy: Write $\Pi_D$ for the orthogonal projector onto the column space of $D$. Let $K_s(M,D)=[D,MD,\ldots,M^{s-1}D]$ with zero columns at $s=0$. Write $[C]_k$ for the truncation using the model’s chosen thin SVD. The run succeeds and writes $B=\left[\Pi_{A K_q(A^\top A,X)} A\right]_k$ at offset zero. It leaves the tape position and every cell outside the output block unchanged.
-    memory_notes: For separate buffers, the starts require $n\ell$ real entries and the returned matrix requires $mn$. The completed approximation occupies another $mn$ scratch entries before truncation. These sizes exclude other scratch and kernel workspace.
+    assumptions: Assume exact local kernels and exact batch responses for the same hidden matrix. Supply the stated inputs in live buffers and a separate output buffer of at least $(m+n)h$ real entries. The starting blocks may be rank deficient.
+    accuracy: Write $\mathbf{P}_{\mathbf{D}}$ for the orthogonal projector onto the column space of $\mathbf{D}$. Let $\mathbf{K}_s(\mathbf{M},\mathbf{D})=[\mathbf{D},\mathbf{M}\mathbf{D},\ldots,\mathbf{M}^{s-1}\mathbf{D}]$ with zero columns at $s=0$. Let $\mathbf{B}=\mathbf{P}_{\mathbf{A} \mathbf{K}_q(\mathbf{A}^\top \mathbf{A},\mathbf{X})} \mathbf{A}$. The run returns factors whose product $\mathbf{U}\mathbf{V}^\top$ minimizes $\|\mathbf{B}-\mathbf{D}\|_{\mathsf{F}}$ over $\operatorname{rank}(\mathbf{D})\le k$. At a tie the compressed SVD can select a different minimizer from a full SVD. The tape position and all cells outside the output block are unchanged.
+    memory_notes: The shared factor routine needs $\mathsf{P}=mb+2ab+(2a+2b+1)t$ scratch entries, including the guarded inverse. The initial stage needs $\mathsf{J}=n(\ell+b)+mb+\mathsf{P}$. Compression needs $\mathsf{L}=(2m+2b+n+1)u+(u+n+1)v+uh$. Both stages share scratch beyond the temporary pair of factors. The peak counts explicitly allocated real entries. Input buffers, the returned pair and private workspace inside primitive calls are excluded. If a dense matrix is needed, [multiply the packed factors](/explore/library/declarations/NLAlib.LowRank.Oracle.materializeFactors/) separately. This costs $2mnh$ additional operations and $mn$ output entries, with no further queries.
     sources:
-    - decl:NLAlib.LowRank.Oracle.truncatedRBKI_writes
-    - decl:NLAlib.LowRank.Oracle.exactLocal_of_contracts
+    - decl:NLAlib.LowRank.Oracle.lateRBKIFactors_writes
+    - decl:NLAlib.LowRank.Oracle.Factored
+    - decl:NLAlib.LowRank.Oracle.factor_writes
+    - decl:NLAlib.SpectralKernels.pseudoinverse_writes
+    - decl:NLAlib.SpectralKernels.exactLocal_of_contracts
     - decl:NLAlib.Ops.RealKernels.Family.isBatchedOracle
-    - decl:NLAlib.LowRank.Oracle.rbki_writes
-    - decl:NLAlib.LowRank.Oracle.truncate_writes
-    - decl:NLAlib.LowRank.Oracle.reconstruct_writes
-    - decl:NLAlib.LowRank.Oracle.pseudoinverse_writes
-    model_note: >-
-      Only batched queries can read $A$. The caller supplies the starting blocks in column-major order, including any random draws. Local operations use exact real scalars, zero tests, dense products and thin SVD on stored matrices.
+    - decl:NLAlib.LowRank.Oracle.rbkiFactors_writes
+    - decl:NLAlib.LowRank.Oracle.compress_writes
+    - decl:NLAlib.LowRank.Oracle.best_lift
+    - decl:NLAlib.LowRank.Oracle.BestFactors
+    model_note: Only batched queries can read $\mathbf{A}$. The caller supplies the starting blocks in column-major order, including any random draws. Local operations use exact real scalars, zero tests, dense products and thin SVD on stored matrices.
     model_definition: |-
-      The [spectral oracle model](/explore/library/declarations/NLAlib.Ops.RealKernels.denseSpectralOracle/) extends dense spectral arithmetic with three kinds of batch. For forward width $a$ and adjoint width $b$, the charges below are ordered as (passes, forward products, adjoint products).
+      The [spectral oracle model](/explore/library/declarations/NLAlib.Ops.RealKernels.denseSpectralOracle/) extends dense spectral arithmetic with three kinds of batch. A forward batch returns $\mathbf{A}\mathbf{D}$, an adjoint batch returns $\mathbf{A}^\top \mathbf{E}$, and a joint batch fixes both inputs before either result is available. Each costs one pass, including an empty batch. Each column counts once in its own direction.
 
-      - A forward batch returns $AD$ and costs $(1,a,0)$.
-      - An adjoint batch returns $A^\top E$ and costs $(1,0,b)$.
-      - A joint batch takes both $D$ and $E$ before returning either answer. It costs $(1,a,b)$.
+      For local arithmetic, charge $2xyz$ for an $x\times y$ by $y\times z$ product and $\mathsf{S}(x,y)$ for the supplied cost of a thin SVD. Each scalar multiply or divide costs one. Copies, tests, constants and oracle calls contribute zero to this arithmetic total.
+    cost: |-
+      For the $b\times a$ cross sketch, put $t=\min(a,b)$. The local work bound for forming the factors is
+      $$
+      \mathsf{F}=4mab+\mathsf{S}(b,a)+at+2atb.
+      $$
+      The term $at$ bounds the guarded divisions.
 
-      Stored matrix products, thin SVD, scalar copies, constants, multiplication, guarded division and zero tests are exact. They cost $(0,0,0)$ in these units. The model prices work and scratch separately for each kernel and its dimensions.
-    cost: >-
-      Each batch costs one pass, even at width zero. Each submitted column counts as one product in its direction. The bounds below cover successful executions.
+      Compression adds
+      $$
+      \mathsf{C}=\mathsf{S}(m,b)+2umb+2ubn+\mathsf{S}(u,n)+2unh+2muh.
+      $$
     operations:
     - name: Passes
       count: $2q$
       guarantee: Each of the $q$ levels uses a forward batch and a dependent adjoint batch.
     - name: Forward products
       count: $q\ell$
-      guarantee: One product per column submitted to $A$.
+      guarantee: One product per column submitted to $\mathbf{A}$.
     - name: Adjoint products
       count: $q\ell$
-      guarantee: One product per column submitted to $A^\top$.
-    - name: Local work
-      count: No bound given
-      guarantee: >-
-        The two SVDs act on $G$ and the completed approximation $C$. Dense products, copies and scalar operations contribute no queries. The query theorem gives no total arithmetic or peak storage bound.
+      guarantee: One product per column submitted to $\mathbf{A}^\top$.
+    - name: Local arithmetic
+      count: $\mathsf{F}+\mathsf{C}$
+      guarantee: Upper bound under the stated kernel prices.
+    - name: Output entries
+      count: $(m+n)h$
+      guarantee: Both factors share one buffer.
+    - name: Peak scratch entries
+      count: $(m+n)b+\max(\mathsf{J},\mathsf{L})$
+      guarantee: Additional storage for the routine.
     cost_sources:
-    - decl:NLAlib.LowRank.Oracle.truncatedRBKI_oracleCost
-    - decl:NLAlib.LowRank.Oracle.truncate_oracleCost
-    - decl:NLAlib.LowRank.Oracle.rbki_oracleCost
-    - decl:NLAlib.Ops.RealKernels.oracleCost_local
-    - decl:NLAlib.LowRank.Oracle.reconstruct_oracleCost
+    - decl:NLAlib.LowRank.Oracle.lateRBKIFactors_oracleCost
+    - decl:NLAlib.LowRank.Oracle.lateRBKIFactors_resources
+    - decl:NLAlib.SpectralKernels.arithmeticPrice
+    - decl:NLAlib.LowRank.Oracle.factor_resources
+    - decl:NLAlib.SpectralKernels.pseudoinverse_resources
     - decl:NLAlib.Ops.Count.oracleCost_le_of_evalCounted
+    - decl:NLAlib.Ops.exec_within
+    - decl:NLAlib.LowRank.Oracle.rbkiFactors_resources
+    - decl:NLAlib.LowRank.Oracle.compress_resources
+    - decl:NLAlib.LowRank.Oracle.liftFactors_resources
+    - decl:NLAlib.LowRank.Oracle.materializeFactors_resources
+    - decl:NLAlib.LowRank.Oracle.materializeFactors_oracleCost
+    - decl:NLAlib.LowRank.Oracle.materializeFactors_writes
 ::: end-implementation
 
 {{ generated:implementation-source }}

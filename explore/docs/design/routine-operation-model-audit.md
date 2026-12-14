@@ -51,9 +51,24 @@ The Lean fixture checks the scalar and BLAS specializations for Givens rotation,
 | Dense Schur and rounded shifted QR, supplied small-block solver | The leaf is a program parameter. Its body, work, termination and numerical guarantees must be supplied. Classify a concrete leaf substitution separately. |
 | Shifted QR, exact deflation | The solver calls priced Ritz and local eigenvalue kernels with specific guarantees. Exact symmetric eigendecomposition and thin SVD do not provide those contracts. |
 
-## Placeholders
+## Exact batched access
 
-Arnoldi, block CG, FOM, selective-reorthogonalization Lanczos, ordinary randomized SVD and the early, late and early-and-late truncated randomized SVD pages have no implementation model selector. Their Explorer pages need a linked program and corresponding execution evidence before assignment. This inventory makes no claim about the absence of related mathematics elsewhere in Lean.
+The [coverage report](routine-coverage.md) tracks current algorithm pages. The initial inventory above also includes stored and rounded choices that retain their own contracts.
+
+A batch fixes all of its columns before receiving a response. The width counts products and a request counts one pass. A vector call is a width-one request. For PCG, `IndexedOracle` separates the system and applied inverse preconditioner. For Golub–Kahan, forward and adjoint requests refer to the same matrix. The cost tables separate local arithmetic from oracle work.
+
+| Family | Execution evidence |
+| --- | --- |
+| CG, PCG and Lanczos | Width-one wrappers reuse the vector routines. Query bounds use the iteration cap. |
+| Block Golub–Kahan | Each round submits a forward block and an adjoint block. |
+| Arnoldi | Modified Gram–Schmidt builds the basis and retains each image. The projection identity recovers the Hessenberg matrix. |
+| GMRES and MINRES | The zero-start solver applies the pseudoinverse of the retained images locally. The MINRES equivalence requires an invertible symmetric matrix. The cost is for full storage. |
+| Generalized Nyström, randomized SVD and randomized block Krylov | The factor routines expose truncation choices and charge local spectral kernels separately. |
+| Hutch++ and Girard–Hutchinson | Hutch++ submits two dependent batches. The streaming estimator submits one probe at a time. |
+
+## Remaining Krylov work
+
+Block CG, FOM and selective reorthogonalization need their own execution evidence. A short MINRES recurrence would also need its own workspace proof. For LSQR and LSMR, specify the bidiagonalization and stopping rules before transferring any normal-equation results. Ritz value bounds for a supplied subspace leave the computation of the projected eigenpairs to be implemented.
 
 ## Catalog decisions to consider
 

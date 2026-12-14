@@ -65,11 +65,33 @@ models:
       The sampler consumes two words. Its complex output $z$ satisfies
       $|z-r\sqrt a\,e^{2\pi i v}|\le 2(15+2\pi)u|r|$.
       For independent uniform words, the reference point is uniform on the disk. The whole-solver backward-error and failure-probability bounds are open for this implementation.
+    operation_measure: work
     cost: >-
-      Whole-program work is bounded by the priced static instruction count of the linked Ops program at its input dimensions, including control and address calculations.
-      Each disk call contributes two tape reads, one square root, one addition, three multiplications, one cosPi and one sinPi. These primitive charges sum to $7+w_{\cos\pi}+w_{\sin\pi}$ ops before bookkeeping.
+      Let $J$ be the priced static instruction count of the linked program at the input dimensions. It includes control and address calculations.
+    operations:
+    - name: Total work
+      total: true
+      count: $\le J$
+      unit: ops
+      guarantee: The bound holds on each execution.
+      operations:
+      - name: Linked program instructions
+        charge: instructions
+        count: $\le J$
+        unit: ops
+        guarantee: >-
+          Each disk sample contributes $7+w_{\cos\pi}+w_{\sin\pi}$ ops before bookkeeping.
+          This includes two tape reads, one square root, one addition, three multiplications, one cosPi and one sinPi.
+    peak_memory: $\le S+2$ real scratch cells
     memory_notes: >-
-      For the same input dimensions and buffers, peak scratch is at most the original program's static scratch bound plus two real cells. Sequential disk calls reuse that space.
+      Here $S$ is the original program's static scratch bound at the same dimensions. Caller buffers are unchanged.
+    storage:
+    - name: Original scratch budget
+      count: $S$ cells
+      details: Includes simultaneous caller and callee scratch in the original program.
+    - name: Extra sampler scratch
+      count: $\le 2$ cells
+      details: Sequential disk calls reuse these cells.
     sources:
     - decl:NLAlib.Schur.ElementarySampling.disk_wp_model
     - decl:NLAlib.Schur.ElementarySampling.norm_diskValue_sub_le

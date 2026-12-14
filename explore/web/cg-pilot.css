@@ -155,6 +155,10 @@ article.explorer-link-card .explorer-card-note a { position: relative; }
   background: white;
   cursor: pointer;
 }
+.execution-links { display: flex; flex-wrap: wrap; gap: .45rem; margin-block: .65rem 1rem; }
+.execution-links a { border: 1px solid currentColor; border-radius: .35rem; padding: .3rem .65rem; font-size: .9rem; }
+.execution-links a[aria-current="page"] { font-weight: 700; text-decoration: none; background: color-mix(in srgb, currentColor 10%, transparent); }
+.explorer-card .execution-links { margin-bottom: 0; }
 .related-implementations { margin-block-start: 2rem; }
 .related-implementations ul { padding-inline-start: 1.2rem; }
 .related-implementations li + li { margin-top: .35rem; }

@@ -308,6 +308,12 @@ def load_pages(directory, overrides=None):
                         not group['title'].strip() or not isinstance(group.get('implementations'), list)
                         or not group['implementations']):
                     raise ValueError(f'{page.source}: each implementation group needs a title and implementation IDs')
+                if 'execution_labels' in group:
+                    labels = group['execution_labels']
+                    if (not isinstance(labels, dict) or set(labels) != set(group['implementations'])
+                            or not all(isinstance(label, str) and label.strip() for label in labels.values())
+                            or not isinstance(group.get('summary'), str)):
+                        raise ValueError(f'{page.source}: supply a summary and one execution label per implementation')
                 for identifier in group['implementations']:
                     key = f'implementation:{page.meta["id"]}/{identifier}'
                     if key not in pages or key in seen:
@@ -464,12 +470,57 @@ class Explorer:
                            sorted(siblings.values(), key=lambda p: (p.meta.get('order', 100), p.meta['title']))))
         return groups
 
+    @staticmethod
+    def execution_group(algorithm, member):
+        return next((g for g in algorithm.meta.get('implementation_groups', [])
+                     if member.meta['id'] in g.get('execution_labels', {})), None)
+
+    def execution_links(self, group, members, current=None):
+        links = []
+        for peer in members:
+            if self.status(peer) == 'placeholder':
+                continue
+            label = html.escape(group['execution_labels'][peer.meta['id']])
+            active = ' aria-current="page"' if peer is current else ''
+            links.append(f'<a href="{html.escape(peer.url, quote=True)}"{active}>{label}</a>')
+        if not links or (current is not None and len(links) == 1):
+            return ''
+        return ('<nav class="execution-links" aria-label="' + html.escape(group['title'], quote=True)
+                + ' execution models">' + ''.join(links) + '</nav>')
+
+    def implementation_cards(self, algorithm):
+        cards = []
+        for title, members in self.implementation_groups(algorithm):
+            group = self.execution_group(algorithm, members[0])
+            if group:
+                cards.append(explorer_link_card(
+                    title, members[0].url, markdown(group['summary']),
+                    self.execution_links(group, members), identifier='execution-' + members[0].meta['id']))
+            else:
+                if title:
+                    cards.append('<h3 class="implementation-group-title">' + html.escape(title) + '</h3>')
+                cards.append(self.cards(members, preserve_order=True))
+        return ''.join(cards)
+
+    def execution_switch(self, page):
+        if page.kind != 'implementation':
+            return ''
+        algorithm = self.pages['algorithm:' + page.meta['algorithm']]
+        group = self.execution_group(algorithm, page)
+        if not group:
+            return ''
+        members = next(peers for _, peers in self.implementation_groups(algorithm) if page in peers)
+        return self.execution_links(group, members, page)
+
     def related_implementations(self, page):
         if page.kind != 'implementation':
             return ''
         algorithm = self.pages['algorithm:' + page.meta['algorithm']]
         groups = self.implementation_groups(algorithm)
         groups.sort(key=lambda group: page not in group[1])
+        current = self.execution_group(algorithm, page)
+        if current:
+            groups = [(title, members) for title, members in groups if page not in members]
         links = []
         for peer in (p for _, members in groups for p in members):
             if peer is page or self.status(peer) == 'placeholder':
@@ -1119,9 +1170,7 @@ class Explorer:
                               [p for p in self.pages.values() if p.kind == 'family' and
                                (page.kind != 'task' or page.meta['id'] in p.meta.get('tasks', []))])
         if slot == 'implementations':
-            return ''.join(('<h3 class="implementation-group-title">' + html.escape(title) + '</h3>'
-                            if title else '') + self.cards(members, preserve_order=True)
-                           for title, members in self.implementation_groups(page))
+            return self.implementation_cards(page)
         if slot == 'mathematical-method':
             return self.cards([self.pages['algorithm:' + page.meta['algorithm']]])
         if slot == 'theory':
@@ -1290,7 +1339,7 @@ class Explorer:
                     '</summary><div class="explorer-section-body">' + section_body + '</div></details>'
         else:
             rendered = markdown(text)
-        return re.sub(r'<p>EXPLORERGENERATEDBLOCK(\d+)END</p>', lambda m: slots[int(m[1])], rendered) + self.related_implementations(page)
+        return self.execution_switch(page) + re.sub(r'<p>EXPLORERGENERATEDBLOCK(\d+)END</p>', lambda m: slots[int(m[1])], rendered) + self.related_implementations(page)
 
     def write(self, path, title, body, active='', breadcrumb=''):
         body = statement_links(body)

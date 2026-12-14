@@ -31,6 +31,15 @@ result_ids:
 - block-golub-kahan-krylov-range
 - block-golub-kahan-band-structure
 - block-golub-kahan-factored-output
+implementation_groups:
+- title: Fully reorthogonalized block Golub–Kahan
+  summary: Alternate forward and adjoint products with basis extensions.
+  implementations:
+  - full-reorthogonalization
+  - batched
+  execution_labels:
+    full-reorthogonalization: Column calls
+    batched: Block calls
 ---
 
 Build a right basis $\mathbf{V}$ and a left basis $\mathbf{U}$ for a rectangular matrix $\mathbf{A}\in\Bbbk^{m\times n}$ from a start block $\mathbf\Omega\in\Bbbk^{n\times\ell}$, together with banded coefficient matrices $\mathbf{R}$ and $\mathbf{S}$ such that
@@ -39,7 +48,7 @@ $$\mathbf{A}\mathbf{V}_{<q}=\mathbf{U}\mathbf{R},\qquad\mathbf{A}^{\mathsf{H}}\m
 
 The process alternates products with $\mathbf{A}$ and $\mathbf{A}^{\mathsf{H}}$. It is a shared Krylov factorization for a rectangular operator, as the Lanczos process is for a Hermitian one; randomized block Krylov iteration specifies how to use it for low-rank approximation. The library states the block form, with block width $\ell$ (named `b` in the Lean statements); $\ell=1$ gives bidiagonalization from a single start vector.
 
-This page holds the exact mathematical process and its theory. The implementation page presents the actual stored driver, operation and memory bounds, exact and rounded execution connections, and generic certificates for substituting a concrete orthogonalization program.
+The column driver applies each operator one vector at a time. With block access, each round submits one forward batch and then one adjoint batch. The second input depends on the newly extended left basis.
 
 {{ generated:source-guides }}
 

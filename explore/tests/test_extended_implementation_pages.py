@@ -29,6 +29,40 @@ class ExtendedImplementationTests(unittest.TestCase):
     def setUpClass(cls):
         cls.pages = load_pages(CONTENT)
 
+    def test_matrix_oracle_pages_link_execution_and_separate_passes_from_products(self):
+        cases = {
+            'conjugate-gradient/batched': ('k+1', 'k+1', '0'),
+            'conjugate-gradient/batched-fixed': ('k+1', 'k+1', '0'),
+            'conjugate-gradient/batched-reorthogonalization': ('k+1', 'k+1', '0'),
+            'preconditioned-conjugate-gradient/batched': ('k+1', 'k+1', '0'),
+            'arnoldi/ordinary': ('k', 'k', '0'),
+            'gmres/batched': ('k', 'k', '0'),
+            'minres/full-orthogonalization': ('k', 'k', '0'),
+            'lanczos/batched': ('k', 'k', '0'),
+            'lanczos/batched-reorthogonalization': ('k', 'k', '0'),
+            'golub-kahan/batched': ('2q', 'qb', 'qb'),
+            'hutchpp/batched': ('2', r'2k+\ell', '0'),
+            'girard-hutchinson/batched': ('N', 'N', '0'),
+        }
+        for key, expected in cases.items():
+            with self.subTest(page=key):
+                page = self.pages['implementation:' + key]
+                routine = page.meta['implementation_declarations'][0]
+                certificate = routine + '_oracleCost'
+                self.assertEqual(page.meta['requires_certificate'], certificate)
+                data = theorem_data(BLOCK.search(page.body)['body'])
+                exact = data['models']['exact']
+                self.assertIn('decl:' + routine + '_meets', exact['sources'])
+                self.assertIn('decl:' + certificate, exact['cost_sources'])
+                counts = {op['name']: op['count'] for op in exact['operations']}
+                passes = 'Passes'
+                if key.startswith('preconditioned-'):
+                    passes = 'Passes over the system matrix'
+                    self.assertEqual(counts['Preconditioner passes'], '$k+1$')
+                for name, value in zip((passes, 'Forward products', 'Adjoint products'), expected):
+                    self.assertEqual(counts[name], '$' + value + '$')
+                self.assertTrue({'Local arithmetic', 'Output entries', 'Peak scratch entries'} <= counts.keys())
+
     def test_automatic_shah_resources_follow_the_selected_program(self):
         page = self.pages['implementation:hermitian-spectral-bisection/shah-eigh-automatic-scaling']
         data = theorem_data(BLOCK.search(page.body)['body'])
@@ -474,6 +508,43 @@ class ExtendedImplementationTests(unittest.TestCase):
                 self.assertTrue(method.meta['tasks'])
                 self.assertIn('{{ generated:implementation-source }}', page.body)
                 self.assertTrue(page.meta['implementation_declarations'])
+
+    def test_low_rank_factor_outputs_and_resource_evidence(self):
+        variants = {
+            'generalized-nystrom', 'randomized-svd', 'rbki-sum', 'rbki', 'rsi',
+            'nystrom', 'nyssi', 'nystrom-bki', 'early-truncated-generalized-nystrom',
+            'early-truncated-rsvd', 'early-and-late-truncated-rsvd',
+            'late-truncated-generalized-nystrom', 'late-truncated-rsvd',
+            'late-truncated-rsi', 'late-truncated-rbki', 'late-truncated-nyssi',
+            'late-truncated-nystrom-bki',
+        }
+        seen = {key: set() for key in variants}
+        for page in self.pages.values():
+            key = page.meta.get('algorithm')
+            if page.kind != 'implementation' or key not in variants:
+                continue
+            with self.subTest(page=page.key):
+                routine = page.meta['implementation_declarations'][0]
+                self.assertTrue(routine.endswith('Factors'))
+                self.assertEqual(page.meta['requires_certificate'], routine + '_resources')
+                data = theorem_data(BLOCK.search(page.body)['body'])
+                model = data['models']['exact']
+                self.assertEqual([field['name'] for field in data['output']],
+                                 [r'$\mathbf{U}$', r'$\mathbf{V}^\top$'])
+                self.assertIn('decl:' + routine + '_writes', model['sources'])
+                for suffix in ('_oracleCost', '_resources'):
+                    self.assertIn('decl:' + routine + suffix, model['cost_sources'])
+                rows = {row['name']: row['count'] for row in model['operations']}
+                late = 'late-truncated' in key or page.meta['id'] == 'truncated-batched'
+                self.assertEqual(rows['Output entries'], '$(m+n)h$' if late else '$(m+n)b$')
+                self.assertEqual(late, r'\mathsf{C}' in rows['Local arithmetic'])
+                self.assertIn('Peak scratch entries', rows)
+                if key in {'early-truncated-rsvd', 'early-and-late-truncated-rsvd'}:
+                    self.assertEqual(rows['Adjoint products'], '$b$')
+                seen[key].add(late)
+        for key in variants:
+            expected = {False, True} if key in {'nystrom', 'rbki-sum'} else {'late-truncated' in key}
+            self.assertEqual(seen[key], expected, key)
 
     def test_ready_implementation_headlines_cover_the_declared_models(self):
         for page in self.pages.values():
