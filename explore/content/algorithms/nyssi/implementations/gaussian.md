@@ -125,6 +125,7 @@ models:
     cost_sources:
     - decl:NLAlib.LowRank.Gaussian.nystromSIFactors_budget
     - decl:NLAlib.LowRank.Gaussian.budgetCost_prices
+    - decl:NLAlib.LowRank.Gaussian.Budget.exec
     - decl:NLAlib.LowRank.Gaussian.price
     - decl:NLAlib.LowRank.Gaussian.one_budget
     - decl:NLAlib.LowRank.Oracle.nystromSIFactors_oracleCost

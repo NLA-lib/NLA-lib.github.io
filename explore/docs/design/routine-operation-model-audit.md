@@ -63,7 +63,7 @@ A batch fixes all of its columns before receiving a response. The width counts p
 | Block Golub–Kahan | Each round submits a forward block and an adjoint block. |
 | Arnoldi | Modified Gram–Schmidt builds the basis and retains each image. The projection identity recovers the Hessenberg matrix. |
 | GMRES and MINRES | The zero-start solver applies the pseudoinverse of the retained images locally. The MINRES equivalence requires an invertible symmetric matrix. The cost is for full storage. |
-| Generalized Nyström, randomized SVD and randomized block Krylov | The factor routines expose truncation choices and charge local spectral kernels separately. |
+| Generalized Nyström, randomized SVD and randomized block Krylov | Each Gaussian routine draws its starting blocks from the tape and calls the supplied-sketch routine. The two versions have identical query, pass and local arithmetic bounds. The Gaussian version also charges draws and scratch space for the blocks. |
 | Hutch++ and Girard–Hutchinson | Hutch++ submits two dependent batches. The streaming estimator submits one probe at a time. |
 
 ## Remaining Krylov work

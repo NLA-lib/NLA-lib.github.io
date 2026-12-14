@@ -568,6 +568,7 @@ class ExtendedImplementationTests(unittest.TestCase):
                 data = theorem_data(BLOCK.search(page.body)['body'])
                 model = data['models']['exact']
                 self.assertIn('decl:' + routine + '_budget', model['cost_sources'])
+                self.assertIn('decl:NLAlib.LowRank.Gaussian.Budget.exec', model['cost_sources'])
                 self.assertIn('decl:' + routine + '_gaussian', model['sources'])
                 inputs = {item['name'] for item in data['input']}
                 self.assertIn(r'$\tau$', inputs)
