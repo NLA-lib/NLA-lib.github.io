@@ -12,8 +12,8 @@ implementation_declarations:
 - NLAlib.LowRank.Oracle.earlyLateRSVDFactors
 - NLAlib.LowRank.Oracle.earlyRSVDFactors
 - NLAlib.LowRank.Oracle.factor
-- NLAlib.LowRank.Oracle.pseudoinverse
-- NLAlib.LowRank.Oracle.transpose
+- NLAlib.SpectralKernels.pseudoinverse
+- NLAlib.SpectralKernels.transpose
 - NLAlib.LowRank.Oracle.compress
 - NLAlib.LowRank.Oracle.liftFactors
 arithmetic_models:
@@ -62,8 +62,8 @@ algorithm_sources:
 - decl:NLAlib.LowRank.Oracle.earlyLateRSVDFactors
 - decl:NLAlib.LowRank.Oracle.earlyRSVDFactors
 - decl:NLAlib.LowRank.Oracle.factor
-- decl:NLAlib.LowRank.Oracle.pseudoinverse
-- decl:NLAlib.LowRank.Oracle.transpose
+- decl:NLAlib.SpectralKernels.pseudoinverse
+- decl:NLAlib.SpectralKernels.transpose
 - decl:NLAlib.LowRank.Oracle.compress
 - decl:NLAlib.LowRank.Oracle.liftFactors
 - decl:NLAlib.Ops.RealKernels.denseSpectralOracle
@@ -76,8 +76,8 @@ models:
     - decl:NLAlib.LowRank.Oracle.earlyLateRSVDFactors_writes
     - decl:NLAlib.LowRank.Oracle.Factored
     - decl:NLAlib.LowRank.Oracle.factor_writes
-    - decl:NLAlib.LowRank.Oracle.pseudoinverse_writes
-    - decl:NLAlib.LowRank.Oracle.exactLocal_of_contracts
+    - decl:NLAlib.SpectralKernels.pseudoinverse_writes
+    - decl:NLAlib.SpectralKernels.exactLocal_of_contracts
     - decl:NLAlib.Ops.RealKernels.Family.isBatchedOracle
     - decl:NLAlib.LowRank.Oracle.earlyRSVDFactors_writes
     - decl:NLAlib.LowRank.Oracle.compress_writes
@@ -122,9 +122,9 @@ models:
     cost_sources:
     - decl:NLAlib.LowRank.Oracle.earlyLateRSVDFactors_oracleCost
     - decl:NLAlib.LowRank.Oracle.earlyLateRSVDFactors_resources
-    - decl:NLAlib.LowRank.Oracle.arithmeticPrice
+    - decl:NLAlib.SpectralKernels.arithmeticPrice
     - decl:NLAlib.LowRank.Oracle.factor_resources
-    - decl:NLAlib.LowRank.Oracle.pseudoinverse_resources
+    - decl:NLAlib.SpectralKernels.pseudoinverse_resources
     - decl:NLAlib.Ops.Count.oracleCost_le_of_evalCounted
     - decl:NLAlib.Ops.exec_within
     - decl:NLAlib.LowRank.Oracle.earlyRSVDFactors_resources
