@@ -479,22 +479,25 @@ class ExtendedImplementationTests(unittest.TestCase):
         for page in self.pages.values():
             if page.kind != 'implementation' or page.meta.get('status') != 'ready':
                 continue
-            with self.subTest(page=page.key):
-                blocks = list(BLOCK.finditer(page.body))
-                self.assertTrue(blocks, 'ready implementation needs a program description')
-                viewers = [yaml.safe_load(match['body']) for match in blocks]
-                self.assertNotRegex(page.body[:blocks[0].start()], r'(?m)^## ')
-                if blocks[0]['kind'] == 'implementation-theorem' or 'label' in viewers[0]:
-                    self.assertEqual(viewers[0].get('label'), 'Main theorem')
-                models = {model['id'] for model in page.meta['arithmetic_models']}
-                presented = {model for viewer in viewers for model in viewer.get('models', {})}
-                if len(models) > 1 or presented:
-                    self.assertEqual(presented, models)
-                for viewer in viewers:
-                    for variant in viewer.get('models', {}).values() or [{}]:
-                        effective = viewer | variant
-                        field = 'sources' if 'label' in viewer or 'accuracy' in effective else 'algorithm_sources'
-                        self.assertTrue(effective.get(field))
+            blocks = list(BLOCK.finditer(page.body))
+            self.assertTrue(blocks, 'ready implementation needs a program description')
+            # Check the program before and after conditional certificates are published.
+            names = set(re.findall(r"if_declaration:\s+(NLAlib[.\w']+)", page.body))
+            for declarations in (set(), names) if names else (set(),):
+                with self.subTest(page=page.key, declarations=declarations):
+                    viewers = [theorem_data(match['body'], declarations) for match in blocks]
+                    self.assertNotRegex(page.body[:blocks[0].start()], r'(?m)^## ')
+                    if blocks[0]['kind'] == 'implementation-theorem' or 'label' in viewers[0]:
+                        self.assertEqual(viewers[0].get('label'), 'Main theorem')
+                    models = {model['id'] for model in page.meta['arithmetic_models']}
+                    presented = {model for viewer in viewers for model in viewer.get('models', {})}
+                    if len(models) > 1 or presented:
+                        self.assertEqual(presented, models)
+                    for viewer in viewers:
+                        for variant in viewer.get('models', {}).values() or [{}]:
+                            effective = viewer | variant
+                            field = 'sources' if 'label' in viewer or 'accuracy' in effective else 'algorithm_sources'
+                            self.assertTrue(effective.get(field))
 
 
 @unittest.skipUnless(os.environ.get('NLA_DENSE_DATA') and os.environ.get('NLA_DENSE_SOURCE'),

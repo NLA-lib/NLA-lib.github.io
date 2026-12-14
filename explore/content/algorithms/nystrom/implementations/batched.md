@@ -23,6 +23,12 @@ arithmetic_models:
 
 ::: implementation
 id: batched-queries
+label:
+  if_declaration: NLAlib.LowRank.Oracle.nystrom_writes
+  present: Main theorem
+title:
+  if_declaration: NLAlib.LowRank.Oracle.nystrom_writes
+  present: Exact execution returns the Nyström approximation
 input:
 - name: $H$
   type: Hidden real symmetric positive semidefinite matrix of size $n\times n$
@@ -51,6 +57,23 @@ algorithm_sources:
 - decl:NLAlib.LowRank.Oracle.reconstruction_eq_nystrom
 models:
   exact:
+    assumptions:
+      if_declaration: NLAlib.LowRank.Oracle.nystrom_writes
+      present: Assume the exact spectral and batched operator contracts for the same hidden matrix. Supply the stated starting blocks in live buffers and a separate output buffer with at least $nn$ real entries. The starts are fixed for the run and may be rank deficient. Assume $H$ is symmetric positive semidefinite.
+    accuracy:
+      if_declaration: NLAlib.LowRank.Oracle.nystrom_writes
+      present: The run succeeds and writes $B=HX(X^\top HX)^\dagger X^\top H$ at offset zero. It leaves the tape position and every cell outside the output block unchanged.
+    memory_notes:
+      if_declaration: NLAlib.LowRank.Oracle.nystrom_writes
+      present: For separate buffers, the starts require $n\ell$ real entries and the returned matrix requires $nn$. These sizes exclude other scratch and kernel workspace.
+    sources:
+      if_declaration: NLAlib.LowRank.Oracle.nystrom_writes
+      present:
+        - decl:NLAlib.LowRank.Oracle.nystrom_writes
+        - decl:NLAlib.LowRank.Oracle.exactLocal_of_contracts
+        - decl:NLAlib.Ops.RealKernels.Family.isBatchedOracle
+        - decl:NLAlib.LowRank.Oracle.reconstruct_writes
+        - decl:NLAlib.LowRank.Oracle.pseudoinverse_writes
     model_note: >-
       Only batched queries can read $H$. The caller supplies the starting blocks in column-major order, including any random draws. Local operations use exact real scalars, zero tests, dense products and thin SVD on stored matrices.
     model_definition: |-

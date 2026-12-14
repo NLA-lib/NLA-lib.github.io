@@ -25,6 +25,12 @@ arithmetic_models:
 
 ::: implementation
 id: batched-queries
+label:
+  if_declaration: NLAlib.LowRank.Oracle.rsi_writes
+  present: Main theorem
+title:
+  if_declaration: NLAlib.LowRank.Oracle.rsi_writes
+  present: Exact execution returns the projection onto the powered sketch
 input:
 - name: $A$
   type: Hidden real matrix of size $m\times n$
@@ -61,6 +67,23 @@ algorithm_sources:
 - decl:NLAlib.LowRank.Oracle.reconstruction_eq_rsvd
 models:
   exact:
+    assumptions:
+      if_declaration: NLAlib.LowRank.Oracle.rsi_writes
+      present: Assume the exact spectral and batched operator contracts for the same hidden matrix. Supply the stated starting blocks in live buffers and a separate output buffer with at least $mn$ real entries. The starts are fixed for the run and may be rank deficient.
+    accuracy:
+      if_declaration: NLAlib.LowRank.Oracle.rsi_writes
+      present: Write $\Pi_D$ for the orthogonal projector onto the column space of $D$. The run succeeds and writes $B=\Pi_{A(A^\top A)^qX} A$ at offset zero. It leaves the tape position and every cell outside the output block unchanged.
+    memory_notes:
+      if_declaration: NLAlib.LowRank.Oracle.rsi_writes
+      present: For separate buffers, the starts require $n\ell$ real entries and the returned matrix requires $mn$. These sizes exclude other scratch and kernel workspace.
+    sources:
+      if_declaration: NLAlib.LowRank.Oracle.rsi_writes
+      present:
+        - decl:NLAlib.LowRank.Oracle.rsi_writes
+        - decl:NLAlib.LowRank.Oracle.exactLocal_of_contracts
+        - decl:NLAlib.Ops.RealKernels.Family.isBatchedOracle
+        - decl:NLAlib.LowRank.Oracle.reconstruct_writes
+        - decl:NLAlib.LowRank.Oracle.pseudoinverse_writes
     model_note: >-
       Only batched queries can read $A$. The caller supplies the starting blocks in column-major order, including any random draws. Local operations use exact real scalars, zero tests, dense products and thin SVD on stored matrices.
     model_definition: |-

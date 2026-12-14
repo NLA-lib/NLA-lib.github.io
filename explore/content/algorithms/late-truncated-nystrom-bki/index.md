@@ -23,6 +23,10 @@ uses:
 
 Singular values are indexed from zero, $\sigma_0\ge\sigma_1\ge\cdots$; for a positive-semidefinite matrix they are its eigenvalues. $\|\cdot\|_*$ denotes the nuclear norm. Statements about the untruncated approximation are on the [Nyström block Krylov iteration](/explore/algorithms/nystrom-bki/) page.
 
+## Implementations
+
+{{ generated:implementations }}
+
 ## Mathematical guarantees
 
 The library states the truncated output in the nuclear norm, with a gap. These are upper bounds for a real positive-semidefinite $\mathbf{A}$ of order $n$ and an $n\times\ell$ start block $\mathbf{X}$ with independent standard normal entries.
