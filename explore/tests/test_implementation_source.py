@@ -72,6 +72,20 @@ class ImplementationSourceTests(unittest.TestCase):
         theorem['source']['definition_verified'] = True
         self.assertNotIn('SENTINEL_PROOF', self.explorer.evidence(theorem))
 
+    def test_declarations_link_back_to_the_implementation_once(self):
+        self.implementation.body += """
+::: implementation
+id: program
+algorithm_sources: [decl:N.program]
+cost_sources: [decl:N.claim]
+::: end-implementation
+"""
+        self.explorer.render_library()
+        for name in ('N.program', 'N.claim'):
+            html = (self.site / 'library/declarations' / name / 'index.html').read_text()
+            self.assertIn('Referenced by implementations', html)
+            self.assertEqual(html.count('href="' + self.implementation.url + '"'), 1)
+
     def test_missing_unverified_or_admitted_source_rejects_ready_listing(self):
         definition = self.explorer.records['declarations']['N.program']
         for change in [{'source': {'url': None, 'definition_verified': False}},

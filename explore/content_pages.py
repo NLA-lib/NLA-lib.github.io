@@ -1314,8 +1314,24 @@ class Explorer:
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(page)
 
+    def implementation_references(self):
+        """Index visible program definitions and evidence by Lean declaration."""
+        references = {}
+        for page in self.pages.values():
+            if page.kind != 'implementation':
+                continue
+            names = set(page.meta.get('implementation_declarations', []))
+            for kind, key in theorem_viewer.source_refs(page.body, self.records['declarations'],
+                                                       page.meta.get('arithmetic_models', []), self.legacy_profiles):
+                if kind == 'decl':
+                    names.add(key)
+            for name in names:
+                references.setdefault(name, []).append(page)
+        return references
+
     def render_library(self):
         from source_documents import rewrite_links
+        references = self.implementation_references()
         for kind in ['results', 'declarations', 'modules']:
             for key, record in self.records[kind].items():
                 if kind == 'results':
@@ -1354,6 +1370,9 @@ class Explorer:
                         docs = re.sub(r'href="([^\"]+\.(?:lean|md)(?:#[^\"]*)?)"', lambda m:
                             'href="' + html.escape(urljoin(record['source']['url'], html.unescape(m[1])), quote=True) + '"', docs)
                     body += docs + self.evidence(record)
+                    if key in references:
+                        links = ''.join('<li>' + self.link(page) + '</li>' for page in references[key])
+                        body += '<h2>Referenced by implementations</h2><ul>' + links + '</ul>'
                     body += '<p>Import <code>' + html.escape(record['module']) + '</code>.</p>'
                     if record.get('results') and record.get('index_typed_sizes'):
                         body += '<p class="explorer-card-note">' + html.escape(INDEX_SIZES_LABEL + '. ' + INDEX_SIZES_TIP) + '</p>'
