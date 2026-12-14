@@ -1,18 +1,16 @@
 # Algorithm implementation coverage
 
-Library snapshot `91c1d204e4` contains 19,512 exported declarations. Of 70 Explorer algorithms, 39 have a ready implementation and 31 do not. Of those gaps, 24 have at least one linked result in the export.
+Library snapshot `60c17bcf82` contains 19,544 exported declarations. Of 70 Explorer algorithms, 42 have a ready implementation and 28 do not. Of those gaps, 21 have at least one linked result in the export.
 
 A gap means the catalog has no ready implementation page with its required certificate available. A result can be a bound, an existence theorem or a component. Check its scope before choosing a routine. A blank result count means the catalog supplies no matching result ID.
 
 | Algorithm | Result groups | Example Lean declaration |
 | --- | ---: | --- |
-| [arnoldi](../../content/algorithms/arnoldi/index.md) | 6 | `NLAlib.IsGradedKrylovBasis.eq_arnoldiMatrix` |
 | [block-conjugate-gradient](../../content/algorithms/block-conjugate-gradient/index.md) | — | — |
 | [cgls](../../content/algorithms/cgls/index.md) | 1 | `NLAlib.re_quadForm_sub_cgIterate_conjTranspose_mul_le_four_mul_pow` |
 | [countsketch](../../content/algorithms/countsketch/index.md) | 4 | `NLAlib.HasOrthonormalCols.integral_frobNorm_conjTranspose_mul_self_sub_one_sq_of_hasLaw_countSketch` |
 | [filtered-randomized-svd](../../content/algorithms/filtered-randomized-svd/index.md) | 1 | `NLAlib.HasOrthonormalCols.frobNorm_sub_rsvd_cfc_sq_le` |
 | [fom](../../content/algorithms/fom/index.md) | — | — |
-| [gmres](../../content/algorithms/gmres/index.md) | 9 | `NLAlib.isMinOn_gmresIterate` |
 | [householder-qr](../../content/algorithms/householder-qr/index.md) | — | — |
 | [iterative-sketching](../../content/algorithms/iterative-sketching/index.md) | 1 | `NLAlib.IsSubspaceEmbedding.norm_mulVec_sub_iterativeSketching_sq_le` |
 | [jacobi-eigenvalue](../../content/algorithms/jacobi-eigenvalue/index.md) | — | — |
@@ -21,7 +19,6 @@ A gap means the catalog has no ready implementation page with its required certi
 | [landweber-iteration](../../content/algorithms/landweber-iteration/index.md) | 1 | `NLAlib.IsSVD.one_sub_smul_conjTranspose_mul_self_pow` |
 | [lsqr](../../content/algorithms/lsqr/index.md) | — | — |
 | [matrix-sign-newton](../../content/algorithms/matrix-sign-newton/index.md) | 1 | `NLAlib.IsMatrixSign.signNewtonIterate_eq` |
-| [minres](../../content/algorithms/minres/index.md) | 11 | `Matrix.IsHermitian.norm_sub_mulVec_gmresIterate_le_two_mul_pow` |
 | [polar-minimax-polynomial](../../content/algorithms/polar-minimax-polynomial/index.md) | 1 | `NLAlib.IsGreedyOddMinimax.specNorm_polarFactor_sub_oddMatrixIterate_le` |
 | [polar-newton](../../content/algorithms/polar-newton/index.md) | 1 | `NLAlib.IsSVD.polarNewtonIterate_eq` |
 | [polar-newton-schulz](../../content/algorithms/polar-newton-schulz/index.md) | 1 | `NLAlib.IsSVD.polarSchulzIterate_eq` |
