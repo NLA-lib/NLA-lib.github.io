@@ -518,6 +518,9 @@ class Explorer:
         algorithm = self.pages['algorithm:' + page.meta['algorithm']]
         groups = self.implementation_groups(algorithm)
         groups.sort(key=lambda group: page not in group[1])
+        current = self.execution_group(algorithm, page)
+        if current:
+            groups = [(title, members) for title, members in groups if page not in members]
         links = []
         for peer in (p for _, members in groups for p in members):
             if peer is page or self.status(peer) == 'placeholder':

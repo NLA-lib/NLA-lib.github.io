@@ -66,6 +66,7 @@ class MarkdownExplorerTests(unittest.TestCase):
         self.assertEqual(cards.count('explorer-card-title'), 1)
         self.assertIn('Block calls', cards)
         self.assertIn('aria-current="page">Vector calls', explorer.render_body(page))
+        self.assertNotIn('related-implementations', explorer.render_body(page))
         del explorer.pages['implementation:lanczos/batched']
         self.assertNotIn('Block calls', explorer.render_body(algorithm))
         self.assertNotIn('execution-links', explorer.render_body(page))
