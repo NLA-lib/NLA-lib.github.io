@@ -14,6 +14,7 @@ implementation_declarations:
 - NLAlib.Krylov.Lanczos.solve
 - NLAlib.Krylov.Lanczos.advance
 - NLAlib.Ops.SingletonOracle.table
+- NLAlib.Ops.BatchedOperatorOp.matvec
 - NLAlib.Ops.SingletonOracle.column
 arithmetic_models:
 - id: exact
@@ -45,6 +46,7 @@ algorithm_sources:
 - decl:NLAlib.Krylov.Lanczos.solve
 - decl:NLAlib.Krylov.Lanczos.advance
 - decl:NLAlib.Ops.SingletonOracle.table
+- decl:NLAlib.Ops.BatchedOperatorOp.matvec
 - decl:NLAlib.Ops.SingletonOracle.column
 models:
   exact:
@@ -52,6 +54,7 @@ models:
     accuracy: The packed output satisfies the exact guarded Lanczos recurrence through termination or the cap. A zero norm stops the recurrence before division.
     memory_notes: The caller supplies separate state buffers. The scratch bound excludes primitive workspace and the returned arrays. The block adapter uses the existing vector buffers.
     sources:
+    - decl:NLAlib.Ops.BatchedOperatorOp.matvec_meets
     - decl:NLAlib.Krylov.Oracle.lanczos_meets
     - decl:NLAlib.Krylov.Lanczos.solveSpec
     - decl:NLAlib.Krylov.Oracle.local_of_contracts
@@ -82,6 +85,7 @@ models:
       count: $2n+2$
       guarantee: Upper bound for explicit temporary storage.
     cost_sources:
+    - decl:NLAlib.Ops.BatchedOperatorOp.matvec_oracleCost
     - decl:NLAlib.Krylov.Oracle.lanczos_oracleCost
     - decl:NLAlib.Krylov.Lanczos.solveCount
     - decl:NLAlib.Krylov.Lanczos.solvePeak

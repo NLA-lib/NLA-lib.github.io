@@ -13,6 +13,7 @@ implementation_declarations:
 - NLAlib.Ops.Examples.hutchRoutine
 - NLAlib.Ops.Examples.hutch
 - NLAlib.Ops.Examples.Batched.route
+- NLAlib.Ops.BatchedOperatorOp.matvec
 - NLAlib.Ops.SingletonOracle.column
 arithmetic_models:
 - id: exact
@@ -41,6 +42,7 @@ algorithm_sources:
 - decl:NLAlib.Ops.Examples.hutchRoutine
 - decl:NLAlib.Ops.Examples.hutch
 - decl:NLAlib.Ops.Examples.Batched.route
+- decl:NLAlib.Ops.BatchedOperatorOp.matvec
 - decl:NLAlib.Ops.SingletonOracle.column
 models:
   exact:
@@ -53,6 +55,7 @@ models:
       For the usual estimate start at zero and divide by $N>0$ after the routine returns.
     memory_notes: Two probe-sized buffers and a temporary scalar suffice. The input accumulator is overwritten.
     sources:
+    - decl:NLAlib.Ops.BatchedOperatorOp.matvec_meets
     - decl:NLAlib.Ops.Examples.Batched.traceSum_meets
     - decl:NLAlib.Ops.Examples.Batched.randLin
     - decl:NLAlib.Ops.Examples.hutchRel
@@ -79,6 +82,7 @@ models:
       count: $2n+1$
       guarantee: Excludes primitive workspace.
     cost_sources:
+    - decl:NLAlib.Ops.BatchedOperatorOp.matvec_oracleCost
     - decl:NLAlib.Ops.Examples.Batched.traceSum_oracleCost
     - decl:NLAlib.Ops.Examples.hutchCount
     - decl:NLAlib.Ops.Examples.hutchPeak

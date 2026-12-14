@@ -14,6 +14,7 @@ implementation_declarations:
 - NLAlib.Krylov.CG.Reorth.solve
 - NLAlib.Krylov.CG.Reorth.round
 - NLAlib.Ops.SingletonOracle.table
+- NLAlib.Ops.BatchedOperatorOp.matvec
 - NLAlib.Ops.SingletonOracle.column
 - NLAlib.Krylov.Oracle.reorthCGZero
 - NLAlib.Krylov.CG.Reorth.zeroStartRoutine
@@ -50,6 +51,7 @@ algorithm_sources:
 - decl:NLAlib.Krylov.CG.Reorth.solve
 - decl:NLAlib.Krylov.CG.Reorth.round
 - decl:NLAlib.Ops.SingletonOracle.table
+- decl:NLAlib.Ops.BatchedOperatorOp.matvec
 - decl:NLAlib.Ops.SingletonOracle.column
 - decl:NLAlib.Krylov.Oracle.reorthCGZero
 - decl:NLAlib.Krylov.CG.Reorth.zeroStartRoutine
@@ -59,6 +61,7 @@ models:
     accuracy: The output is the exact CG state after $\min(k,g)$ rounds, where $g$ is the Krylov grade at the initial residual.
     memory_notes: The caller supplies separate state buffers. The scratch bound excludes primitive workspace and the returned arrays. The solver reserves $nk$ entries for residual history.
     sources:
+    - decl:NLAlib.Ops.BatchedOperatorOp.matvec_meets
     - decl:NLAlib.Krylov.Oracle.reorthCG_meets
     - decl:NLAlib.Krylov.CG.Reorth.solveSpec
     - decl:NLAlib.Krylov.Oracle.local_of_contracts
@@ -90,6 +93,7 @@ models:
       count: $nk+2n+7$
       guarantee: Upper bound for explicit temporary storage.
     cost_sources:
+    - decl:NLAlib.Ops.BatchedOperatorOp.matvec_oracleCost
     - decl:NLAlib.Krylov.Oracle.reorthCG_oracleCost
     - decl:NLAlib.Krylov.CG.Reorth.solveCount
     - decl:NLAlib.Krylov.CG.Reorth.solvePeak

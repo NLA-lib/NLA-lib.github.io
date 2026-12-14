@@ -14,6 +14,7 @@ implementation_declarations:
 - NLAlib.Krylov.CG.HSPCG.solve
 - NLAlib.Krylov.CG.HSPCG.step
 - NLAlib.Krylov.Oracle.PCG.linkTable
+- NLAlib.Ops.BatchedOperatorOp.matvec
 - NLAlib.Ops.SingletonOracle.column
 - NLAlib.Krylov.Oracle.PCG.zero
 - NLAlib.Krylov.CG.HSPCG.zeroStartRoutine
@@ -54,6 +55,7 @@ algorithm_sources:
 - decl:NLAlib.Krylov.CG.HSPCG.solve
 - decl:NLAlib.Krylov.CG.HSPCG.step
 - decl:NLAlib.Krylov.Oracle.PCG.linkTable
+- decl:NLAlib.Ops.BatchedOperatorOp.matvec
 - decl:NLAlib.Ops.SingletonOracle.column
 - decl:NLAlib.Krylov.Oracle.PCG.zero
 - decl:NLAlib.Krylov.CG.HSPCG.zeroStartRoutine
@@ -63,6 +65,7 @@ models:
     accuracy: The output is the exact preconditioned CG state after $k$ rounds.
     memory_notes: The caller supplies separate state buffers. The scratch bound excludes primitive workspace and the returned arrays. The block adapter uses the existing vector buffers.
     sources:
+    - decl:NLAlib.Ops.BatchedOperatorOp.matvec_meets
     - decl:NLAlib.Krylov.Oracle.PCG.solve_meets
     - decl:NLAlib.Krylov.CG.HSPCG.solveSpec
     - decl:NLAlib.Krylov.Oracle.PCG.system
@@ -96,6 +99,7 @@ models:
       count: $2n+4$
       guarantee: Upper bound for explicit temporary storage.
     cost_sources:
+    - decl:NLAlib.Ops.BatchedOperatorOp.matvec_oracleCost
     - decl:NLAlib.Krylov.Oracle.PCG.solve_oracleCost
     - decl:NLAlib.Krylov.CG.HSPCG.solveCount
     - decl:NLAlib.Krylov.CG.HSPCG.solvePeak
