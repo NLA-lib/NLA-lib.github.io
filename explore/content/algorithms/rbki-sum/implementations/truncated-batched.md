@@ -25,6 +25,12 @@ arithmetic_models:
 
 ::: implementation
 id: truncated-batched-queries
+label:
+  if_declaration: NLAlib.LowRank.Oracle.truncatedRBKISum_writes
+  present: Main theorem
+title:
+  if_declaration: NLAlib.LowRank.Oracle.truncatedRBKISum_writes
+  present: Exact late truncation of the projection onto the sum of the two spaces
 input:
 - name: $A$
   type: Hidden real matrix of size $m\times n$
@@ -69,6 +75,25 @@ algorithm_sources:
 - decl:NLAlib.LowRank.Oracle.mul_conjTranspose_svdV_eq_truncatedSVD
 models:
   exact:
+    assumptions:
+      if_declaration: NLAlib.LowRank.Oracle.truncatedRBKISum_writes
+      present: Assume the exact spectral and batched operator contracts for the same hidden matrix. Supply the stated starting blocks in live buffers and a separate output buffer with at least $mn$ real entries. The starts are fixed for the run and may be rank deficient.
+    accuracy:
+      if_declaration: NLAlib.LowRank.Oracle.truncatedRBKISum_writes
+      present: Write $\Pi_D$ for the orthogonal projector onto the column space of $D$. Let $K_s(M,D)=[D,MD,\ldots,M^{s-1}D]$ with zero columns at $s=0$. Write $[C]_k$ for the truncation using the model’s chosen thin SVD. The run succeeds and writes $B=\left[\Pi_{A[K_{r+d}(A^\top A,X),\,K_r(A^\top A,S)]} A\right]_k$ at offset zero. It leaves the tape position and every cell outside the output block unchanged.
+    memory_notes:
+      if_declaration: NLAlib.LowRank.Oracle.truncatedRBKISum_writes
+      present: For separate buffers, the starts require $n\ell+np$ real entries and the returned matrix requires $mn$. The completed approximation occupies another $mn$ scratch entries before truncation. These sizes exclude other scratch and kernel workspace.
+    sources:
+      if_declaration: NLAlib.LowRank.Oracle.truncatedRBKISum_writes
+      present:
+        - decl:NLAlib.LowRank.Oracle.truncatedRBKISum_writes
+        - decl:NLAlib.LowRank.Oracle.exactLocal_of_contracts
+        - decl:NLAlib.Ops.RealKernels.Family.isBatchedOracle
+        - decl:NLAlib.LowRank.Oracle.rbkiSum_writes
+        - decl:NLAlib.LowRank.Oracle.truncate_writes
+        - decl:NLAlib.LowRank.Oracle.reconstruct_writes
+        - decl:NLAlib.LowRank.Oracle.pseudoinverse_writes
     model_note: >-
       Only batched queries can read $A$. The caller supplies the starting blocks in column-major order, including any random draws. Local operations use exact real scalars, zero tests, dense products and thin SVD on stored matrices.
     model_definition: |-

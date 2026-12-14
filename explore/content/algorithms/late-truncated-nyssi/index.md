@@ -23,6 +23,10 @@ uses:
 
 Singular values are indexed from zero, $\sigma_0\ge\sigma_1\ge\cdots$; for a positive-semidefinite matrix they are its eigenvalues. $\|\cdot\|_*$ denotes the nuclear norm. Statements about the untruncated approximation are on the [Nyström subspace iteration](/explore/algorithms/nyssi/) page.
 
+## Implementations
+
+{{ generated:implementations }}
+
 ## Mathematical guarantees
 
 The library states the truncated output in the nuclear norm, with a gap. These are upper bounds for a real positive-semidefinite $\mathbf{A}$ of order $n$, an $n\times\ell$ test matrix $\mathbf{X}$ with independent standard normal entries, and every number of power steps $p\ge0$.

@@ -25,6 +25,10 @@ uses:
 
 Singular values are indexed from zero, $\sigma_0\ge\sigma_1\ge\cdots$, so the best rank-$r$ spectral error is $\sigma_r$. For a head index $h$ and a tail index $t$, the relative gap is $\gamma=(\sigma_h-\sigma_t)/(\sigma_h+\sigma_t)$, with $\gamma=0$ when both singular values vanish. Statements about the untruncated projection are on the [randomized subspace iteration](/explore/algorithms/rsi/) page.
 
+## Implementations
+
+{{ generated:implementations }}
+
 ## Mathematical guarantees
 
 These are upper bounds on the expected squared error for a real matrix $\mathbf{A}$ with $n$ columns, an $n\times\ell$ test matrix $\mathbf{X}$ with independent standard normal entries, and every number of power steps $p\ge0$. The truncated output satisfies each bound with the same right side as the untruncated projection.

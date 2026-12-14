@@ -30,6 +30,10 @@ uses:
 
 Singular values are indexed from zero, $\sigma_0\ge\sigma_1\ge\cdots$, so the best rank-$r$ spectral error is $\sigma_r$. For a head index $h$ and a tail index $t$, the relative gap is $\gamma=(\sigma_h-\sigma_t)/(\sigma_h+\sigma_t)$, with $\gamma=0$ when both singular values vanish. Statements about the untruncated projection are on the [randomized block Krylov iteration](/explore/algorithms/rbki/) page.
 
+## Implementations
+
+{{ generated:implementations }}
+
 ## Mathematical guarantees
 
 These are upper bounds for a real matrix $\mathbf{A}$ with $n$ columns and a start block with independent standard normal entries. Where the library also states a bound for the untruncated projection, the truncated output satisfies it with the same right side.
