@@ -3,113 +3,110 @@ uid: 95e9d458-b13e-5c87-acc9-47bba80f7841
 kind: implementation
 id: ordinary
 algorithm: randomized-svd
-title: Two-pass randomized SVD
-summary: Project onto the sampled range using a forward batch followed by its adjoint image.
+title: Randomized SVD in low-rank factors
+summary: Return the two factors directly from the sketches.
 status: ready
 order: 9
-requires_certificate: NLAlib.LowRank.Oracle.rsvd_oracleCost
+requires_certificate: NLAlib.LowRank.Oracle.rsvdFactors_resources
 implementation_declarations:
-- NLAlib.LowRank.Oracle.rsvd
+- NLAlib.LowRank.Oracle.rsvdFactors
 - NLAlib.LowRank.batchedRSVD
-- NLAlib.LowRank.Oracle.reconstruct
+- NLAlib.LowRank.Oracle.factor
 - NLAlib.LowRank.Oracle.pseudoinverse
 - NLAlib.LowRank.Oracle.transpose
 arithmetic_models:
 - id: exact
   custom_model: true
   title: Exact real arithmetic with batched matrix access
-  guarantees: >-
-    A forward batch returns $AD$ for the submitted block $D$. An adjoint batch returns $A^\top D$. In a joint batch both inputs are fixed before either answer is available. Dense products and thin singular value decompositions are exact. Division is used only for nonzero singular values.
+  guarantees: A forward batch returns $\mathbf{A}\mathbf{D}$ for the submitted block $\mathbf{D}$. An adjoint batch returns $\mathbf{A}^\top \mathbf{D}$. In a joint batch both inputs are fixed before either answer is available. Dense products and thin singular value decompositions are exact. Division is used only for nonzero singular values.
 ---
 
 ::: implementation
-id: ordinary-queries
-label:
-  if_declaration: NLAlib.LowRank.Oracle.rsvd_writes
-  present: Main theorem
-title:
-  if_declaration: NLAlib.LowRank.Oracle.rsvd_writes
-  present: Exact execution returns the projection onto the sampled range
+id: ordinary-factors
+label: Main theorem
+title: Exact factor product
 input:
-- name: $A$
+- name: $\mathbf{A}$
   type: Hidden real matrix of size $m\times n$
-- name: $X$
-  type: Stored starting block in $\mathbb R^{n\times\ell}$
+- name: $\mathbf{X}$
+  type: Stored starting block in $\mathbb{R}^{n\times\ell}$
 output:
-- name: $B$
-  type: Dense real $m\times n$ approximation
+- name: $\mathbf{U}$
+  type: Left factor in $\mathbb{R}^{m\times b}$ at offset zero
+- name: $\mathbf{V}^\top$
+  type: Transposed right factor in $\mathbb{R}^{b\times n}$ at offset $mb$
 algorithm: |-
-  1. Query $Y=AX$ and retain all $\ell$ columns.
-  2. Set $P=Y$. Query $Z=A^\top P$ using the first answer.
+  Use $a=b=\ell$.
 
-  Here $G=Y^\top Y$ is the Gram matrix. The reconstruction gives the range projection $Y(Y^\top Y)^\dagger Y^\top A$ without a separate rank cutoff.
+  1. Query $\mathbf{Y}=\mathbf{A}\mathbf{X}$ and retain all $\ell$ columns.
+  2. Set $\mathbf{P}=\mathbf{Y}$. Query $\mathbf{Z}=\mathbf{A}^\top \mathbf{P}$ using the first answer.
 
-  **Reconstruction.** Form $G=P^\top Y$ and compute its thin SVD $G=U\Sigma V^\top$. For each singular value $\sigma_j$, set $W_j=0$ if $\sigma_j=0$ and $W_j=V_j/\sigma_j$ otherwise, where subscripts denote columns. Compute
+  Here $\mathbf{G}=\mathbf{Y}^\top \mathbf{Y}$ is the Gram matrix. The reconstruction gives the range projection $\mathbf{Y}(\mathbf{Y}^\top \mathbf{Y})^\dagger \mathbf{Y}^\top \mathbf{A}$ without a separate rank cutoff.
 
+  **Form the factors.** Compute $\mathbf{G}=\mathbf{P}^\top \mathbf{Y}$ and use its thin SVD to invert only nonzero singular values. Set
   $$
-  B=\bigl(Y(WU^\top)\bigr)Z^\top.
-  $$
-
-  The identity $WU^\top=G^\dagger$ holds even when $G$ is singular.
+  \mathbf{L}=\mathbf{Y}\mathbf{G}^\dagger,\qquad \mathbf{R}=\mathbf{Z}^\top.
+  $$ Return $\mathbf{U}=\mathbf{L}$ and $\mathbf{V}^\top=\mathbf{R}$ in consecutive column-major blocks.
 algorithm_sources:
-- decl:NLAlib.LowRank.Oracle.rsvd
+- decl:NLAlib.LowRank.Oracle.rsvdFactors
 - decl:NLAlib.LowRank.batchedRSVD
-- decl:NLAlib.LowRank.Oracle.reconstruct
+- decl:NLAlib.LowRank.Oracle.factor
 - decl:NLAlib.LowRank.Oracle.pseudoinverse
 - decl:NLAlib.LowRank.Oracle.transpose
 - decl:NLAlib.Ops.RealKernels.denseSpectralOracle
-- decl:NLAlib.LowRank.Oracle.mul_conjTranspose_svdU_eq_pinv
-- decl:NLAlib.LowRank.Oracle.reconstruction_eq_rsvd
 models:
   exact:
-    assumptions:
-      if_declaration: NLAlib.LowRank.Oracle.rsvd_writes
-      present: Assume the exact spectral and batched operator contracts for the same hidden matrix. Supply the stated starting blocks in live buffers and a separate output buffer with at least $mn$ real entries. The starts are fixed for the run and may be rank deficient.
-    accuracy:
-      if_declaration: NLAlib.LowRank.Oracle.rsvd_writes
-      present: Write $\Pi_D$ for the orthogonal projector onto the column space of $D$. The run succeeds and writes $B=\Pi_{AX} A$ at offset zero. It leaves the tape position and every cell outside the output block unchanged.
-    memory_notes:
-      if_declaration: NLAlib.LowRank.Oracle.rsvd_writes
-      present: For separate buffers, the starts require $n\ell$ real entries and the returned matrix requires $mn$. These sizes exclude other scratch and kernel workspace.
+    assumptions: Assume exact local kernels and exact batch responses for the same hidden matrix. Supply the stated inputs in live buffers and a separate output buffer of at least $(m+n)b$ real entries. The starting blocks may be rank deficient.
+    accuracy: Write $\mathbf{P}_{\mathbf{D}}$ for the orthogonal projector onto the column space of $\mathbf{D}$. The run succeeds and returns $\mathbf{U}\mathbf{V}^\top=\mathbf{P}_{\mathbf{A}\mathbf{X}} \mathbf{A}$. The tape position and all cells outside the output block are unchanged.
+    memory_notes: The shared factor routine needs $\mathsf{P}=mb+2ab+(2a+2b+1)t$ scratch entries, including the guarded inverse. The peak counts explicitly allocated real entries. Input buffers, the returned pair and private workspace inside primitive calls are excluded. If a dense matrix is needed, [multiply the packed factors](/explore/library/declarations/NLAlib.LowRank.Oracle.materializeFactors/) separately. This costs $2mnb$ additional operations and $mn$ output entries, with no further queries.
     sources:
-      if_declaration: NLAlib.LowRank.Oracle.rsvd_writes
-      present:
-        - decl:NLAlib.LowRank.Oracle.rsvd_writes
-        - decl:NLAlib.LowRank.Oracle.exactLocal_of_contracts
-        - decl:NLAlib.Ops.RealKernels.Family.isBatchedOracle
-        - decl:NLAlib.LowRank.Oracle.reconstruct_writes
-        - decl:NLAlib.LowRank.Oracle.pseudoinverse_writes
-    model_note: >-
-      Only batched queries can read $A$. The caller supplies the starting blocks in column-major order, including any random draws. Local operations use exact real scalars, zero tests, dense products and thin SVD on stored matrices.
+    - decl:NLAlib.LowRank.Oracle.rsvdFactors_writes
+    - decl:NLAlib.LowRank.Oracle.Factored
+    - decl:NLAlib.LowRank.Oracle.factor_writes
+    - decl:NLAlib.LowRank.Oracle.pseudoinverse_writes
+    - decl:NLAlib.LowRank.Oracle.exactLocal_of_contracts
+    - decl:NLAlib.Ops.RealKernels.Family.isBatchedOracle
+    model_note: Only batched queries can read $\mathbf{A}$. The caller supplies the starting blocks in column-major order, including any random draws. Local operations use exact real scalars, zero tests, dense products and thin SVD on stored matrices.
     model_definition: |-
-      The [spectral oracle model](/explore/library/declarations/NLAlib.Ops.RealKernels.denseSpectralOracle/) extends dense spectral arithmetic with three kinds of batch. For forward width $a$ and adjoint width $b$, the charges below are ordered as (passes, forward products, adjoint products).
+      The [spectral oracle model](/explore/library/declarations/NLAlib.Ops.RealKernels.denseSpectralOracle/) extends dense spectral arithmetic with three kinds of batch. A forward batch returns $\mathbf{A}\mathbf{D}$, an adjoint batch returns $\mathbf{A}^\top \mathbf{E}$, and a joint batch fixes both inputs before either result is available. Each costs one pass, including an empty batch. Each column counts once in its own direction.
 
-      - A forward batch returns $AD$ and costs $(1,a,0)$.
-      - An adjoint batch returns $A^\top E$ and costs $(1,0,b)$.
-      - A joint batch takes both $D$ and $E$ before returning either answer. It costs $(1,a,b)$.
-
-      Stored matrix products, thin SVD, scalar copies, constants, multiplication, guarded division and zero tests are exact. They cost $(0,0,0)$ in these units. The model prices work and scratch separately for each kernel and its dimensions.
-    cost: >-
-      Each batch costs one pass, even at width zero. Each submitted column counts as one product in its direction. The bounds below cover successful executions.
+      For local arithmetic, charge $2xyz$ for an $x\times y$ by $y\times z$ product and $\mathsf{S}(x,y)$ for the supplied cost of a thin SVD. Each scalar multiply or divide costs one. Copies, tests, constants and oracle calls contribute zero to this arithmetic total.
+    cost: |-
+      For the $b\times a$ cross sketch, put $t=\min(a,b)$. The local work bound for forming the factors is
+      $$
+      \mathsf{F}=4mab+\mathsf{S}(b,a)+at+2atb.
+      $$
+      The term $at$ bounds the guarded divisions.
     operations:
     - name: Passes
       count: $2$
       guarantee: The adjoint block depends on the first answer.
     - name: Forward products
       count: $\ell$
-      guarantee: One product per column submitted to $A$.
+      guarantee: One product per column submitted to $\mathbf{A}$.
     - name: Adjoint products
       count: $\ell$
-      guarantee: One product per column submitted to $A^\top$.
-    - name: Local work
-      count: No bound given
-      guarantee: >-
-        The SVD acts only on $G$. Dense products, copies and scalar operations contribute no queries. The query theorem gives no total arithmetic or peak storage bound.
+      guarantee: One product per column submitted to $\mathbf{A}^\top$.
+    - name: Local arithmetic
+      count: $\mathsf{F}$
+      guarantee: Upper bound under the stated kernel prices.
+    - name: Output entries
+      count: $(m+n)b$
+      guarantee: Both factors share one buffer.
+    - name: Peak scratch entries
+      count: $(m+n)\ell+\mathsf{P}$
+      guarantee: Additional storage for the routine.
     cost_sources:
-    - decl:NLAlib.LowRank.Oracle.rsvd_oracleCost
-    - decl:NLAlib.Ops.RealKernels.oracleCost_local
-    - decl:NLAlib.LowRank.Oracle.reconstruct_oracleCost
+    - decl:NLAlib.LowRank.Oracle.rsvdFactors_oracleCost
+    - decl:NLAlib.LowRank.Oracle.rsvdFactors_resources
+    - decl:NLAlib.LowRank.Oracle.arithmeticPrice
+    - decl:NLAlib.LowRank.Oracle.factor_resources
+    - decl:NLAlib.LowRank.Oracle.pseudoinverse_resources
     - decl:NLAlib.Ops.Count.oracleCost_le_of_evalCounted
+    - decl:NLAlib.Ops.exec_within
+    - decl:NLAlib.LowRank.Oracle.materializeFactors_resources
+    - decl:NLAlib.LowRank.Oracle.materializeFactors_oracleCost
+    - decl:NLAlib.LowRank.Oracle.materializeFactors_writes
 ::: end-implementation
 
 {{ generated:implementation-source }}

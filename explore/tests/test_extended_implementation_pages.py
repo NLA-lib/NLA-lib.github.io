@@ -475,6 +475,43 @@ class ExtendedImplementationTests(unittest.TestCase):
                 self.assertIn('{{ generated:implementation-source }}', page.body)
                 self.assertTrue(page.meta['implementation_declarations'])
 
+    def test_low_rank_factor_outputs_and_resource_evidence(self):
+        variants = {
+            'generalized-nystrom', 'randomized-svd', 'rbki-sum', 'rbki', 'rsi',
+            'nystrom', 'nyssi', 'nystrom-bki', 'early-truncated-generalized-nystrom',
+            'early-truncated-rsvd', 'early-and-late-truncated-rsvd',
+            'late-truncated-generalized-nystrom', 'late-truncated-rsvd',
+            'late-truncated-rsi', 'late-truncated-rbki', 'late-truncated-nyssi',
+            'late-truncated-nystrom-bki',
+        }
+        seen = {key: set() for key in variants}
+        for page in self.pages.values():
+            key = page.meta.get('algorithm')
+            if page.kind != 'implementation' or key not in variants:
+                continue
+            with self.subTest(page=page.key):
+                routine = page.meta['implementation_declarations'][0]
+                self.assertTrue(routine.endswith('Factors'))
+                self.assertEqual(page.meta['requires_certificate'], routine + '_resources')
+                data = theorem_data(BLOCK.search(page.body)['body'])
+                model = data['models']['exact']
+                self.assertEqual([field['name'] for field in data['output']],
+                                 [r'$\mathbf{U}$', r'$\mathbf{V}^\top$'])
+                self.assertIn('decl:' + routine + '_writes', model['sources'])
+                for suffix in ('_oracleCost', '_resources'):
+                    self.assertIn('decl:' + routine + suffix, model['cost_sources'])
+                rows = {row['name']: row['count'] for row in model['operations']}
+                late = 'late-truncated' in key or page.meta['id'] == 'truncated-batched'
+                self.assertEqual(rows['Output entries'], '$(m+n)h$' if late else '$(m+n)b$')
+                self.assertEqual(late, r'\mathsf{C}' in rows['Local arithmetic'])
+                self.assertIn('Peak scratch entries', rows)
+                if key in {'early-truncated-rsvd', 'early-and-late-truncated-rsvd'}:
+                    self.assertEqual(rows['Adjoint products'], '$b$')
+                seen[key].add(late)
+        for key in variants:
+            expected = {False, True} if key in {'nystrom', 'rbki-sum'} else {'late-truncated' in key}
+            self.assertEqual(seen[key], expected, key)
+
     def test_ready_implementation_headlines_cover_the_declared_models(self):
         for page in self.pages.values():
             if page.kind != 'implementation' or page.meta.get('status') != 'ready':

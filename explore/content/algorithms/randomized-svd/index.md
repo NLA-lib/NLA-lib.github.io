@@ -5,11 +5,6 @@ id: randomized-svd
 title: Range-finder approximation (RSVD)
 summary: Project the matrix onto the full range of its sketch.
 status: outline
-implementation_groups:
-- title: Dense approximation
-  implementations: [ordinary]
-- title: Sketch buffers
-  implementations: [matvec]
 order: 10
 theory:
 - singular-values

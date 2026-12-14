@@ -3,117 +3,114 @@ uid: a093581e-3d3e-45eb-88ac-c42e6209d9be
 kind: implementation
 id: batched
 algorithm: rbki-sum
-title: Batched two-space projection
-summary: Advance both Krylov spaces in the same batches until the shorter run ends.
+title: Two-space block Krylov in low-rank factors
+summary: Return the two factors directly from the sketches.
 status: ready
 order: 1
-requires_certificate: NLAlib.LowRank.Oracle.rbkiSum_oracleCost
+requires_certificate: NLAlib.LowRank.Oracle.rbkiSumFactors_resources
 implementation_declarations:
-- NLAlib.LowRank.Oracle.rbkiSum
-- NLAlib.LowRank.Oracle.reconstruct
+- NLAlib.LowRank.Oracle.rbkiSumFactors
+- NLAlib.LowRank.Oracle.factor
 - NLAlib.LowRank.Oracle.pseudoinverse
 - NLAlib.LowRank.Oracle.transpose
 arithmetic_models:
 - id: exact
   custom_model: true
   title: Exact real arithmetic with batched matrix access
-  guarantees: >-
-    A forward batch returns $AD$ for the submitted block $D$. An adjoint batch returns $A^\top D$. In a joint batch both inputs are fixed before either answer is available. Dense products and thin singular value decompositions are exact. Division is used only for nonzero singular values.
+  guarantees: A forward batch returns $\mathbf{A}\mathbf{D}$ for the submitted block $\mathbf{D}$. An adjoint batch returns $\mathbf{A}^\top \mathbf{D}$. In a joint batch both inputs are fixed before either answer is available. Dense products and thin singular value decompositions are exact. Division is used only for nonzero singular values.
 ---
 
 ::: implementation
-id: batched-queries
-label:
-  if_declaration: NLAlib.LowRank.Oracle.rbkiSum_writes
-  present: Main theorem
-title:
-  if_declaration: NLAlib.LowRank.Oracle.rbkiSum_writes
-  present: Exact execution returns the projection onto the sum of the two spaces
+id: batched-factors
+label: Main theorem
+title: Exact factor product
 input:
-- name: $A$
+- name: $\mathbf{A}$
   type: Hidden real matrix of size $m\times n$
-- name: $X$
-  type: Stored starting block in $\mathbb R^{n\times\ell}$
-- name: $S$
-  type: Second stored start in $\mathbb R^{n\times p}$
+- name: $\mathbf{X}$
+  type: Stored starting block in $\mathbb{R}^{n\times\ell}$
+- name: $\mathbf{S}$
+  type: Second stored start in $\mathbb{R}^{n\times p}$
 - name: $r,d$
   type: Nonnegative integer counts of shared and additional levels
 output:
-- name: $B$
-  type: Dense real $m\times n$ approximation
+- name: $\mathbf{U}$
+  type: Left factor in $\mathbb{R}^{m\times b}$ at offset zero
+- name: $\mathbf{V}^\top$
+  type: Transposed right factor in $\mathbb{R}^{b\times n}$ at offset $mb$
 algorithm: |-
-  1. Pack $D=[S,X]$. Start empty column lists $Y$ and $Z$.
-  2. For $r$ levels, query $F=AD$, then $T=A^\top F$. Append $F$ to $Y$ and $T$ to $Z$. Replace $D$ by $T$.
-  3. Keep only the last $\ell$ columns of $D$. Repeat step 2 for $d$ more levels on this narrower block.
-  4. Set $P=Y$. The columns of $Z=A^\top Y$ follow the same order as those of $Y$.
+  Use $a=b=r(p+\ell)+d\ell$.
 
-  The two runs contribute $rp$ and $(r+d)\ell$ columns. When $r=0$, the $X$ run starts directly at $X$.
+  1. Pack $\mathbf{D}=[\mathbf{S},\mathbf{X}]$. Start empty column lists $\mathbf{Y}$ and $\mathbf{Z}$.
+  2. For $r$ levels, query $\mathbf{F}=\mathbf{A}\mathbf{D}$, then $\mathbf{T}=\mathbf{A}^\top \mathbf{F}$. Append $\mathbf{F}$ to $\mathbf{Y}$ and $\mathbf{T}$ to $\mathbf{Z}$. Replace $\mathbf{D}$ by $\mathbf{T}$.
+  3. Keep only the last $\ell$ columns of $\mathbf{D}$. Repeat step 2 for $d$ more levels on this narrower block.
+  4. Set $\mathbf{P}=\mathbf{Y}$. The columns of $\mathbf{Z}=\mathbf{A}^\top \mathbf{Y}$ follow the same order as those of $\mathbf{Y}$.
 
-  **Reconstruction.** Form $G=P^\top Y$ and compute its thin SVD $G=U\Sigma V^\top$. For each singular value $\sigma_j$, set $W_j=0$ if $\sigma_j=0$ and $W_j=V_j/\sigma_j$ otherwise, where subscripts denote columns. Compute
+  The two runs contribute $rp$ and $(r+d)\ell$ columns. When $r=0$, the $\mathbf{X}$ run starts directly at $\mathbf{X}$.
 
+  **Form the factors.** Compute $\mathbf{G}=\mathbf{P}^\top \mathbf{Y}$ and use its thin SVD to invert only nonzero singular values. Set
   $$
-  B=\bigl(Y(WU^\top)\bigr)Z^\top.
-  $$
-
-  The identity $WU^\top=G^\dagger$ holds even when $G$ is singular.
+  \mathbf{L}=\mathbf{Y}\mathbf{G}^\dagger,\qquad \mathbf{R}=\mathbf{Z}^\top.
+  $$ Return $\mathbf{U}=\mathbf{L}$ and $\mathbf{V}^\top=\mathbf{R}$ in consecutive column-major blocks.
 algorithm_sources:
-- decl:NLAlib.LowRank.Oracle.rbkiSum
-- decl:NLAlib.LowRank.Oracle.reconstruct
+- decl:NLAlib.LowRank.Oracle.rbkiSumFactors
+- decl:NLAlib.LowRank.Oracle.factor
 - decl:NLAlib.LowRank.Oracle.pseudoinverse
 - decl:NLAlib.LowRank.Oracle.transpose
 - decl:NLAlib.Ops.RealKernels.denseSpectralOracle
-- decl:NLAlib.LowRank.Oracle.mul_conjTranspose_svdU_eq_pinv
-- decl:NLAlib.LowRank.Oracle.reconstruction_eq_rbkiSum
 models:
   exact:
-    assumptions:
-      if_declaration: NLAlib.LowRank.Oracle.rbkiSum_writes
-      present: Assume the exact spectral and batched operator contracts for the same hidden matrix. Supply the stated starting blocks in live buffers and a separate output buffer with at least $mn$ real entries. The starts are fixed for the run and may be rank deficient.
-    accuracy:
-      if_declaration: NLAlib.LowRank.Oracle.rbkiSum_writes
-      present: Write $\Pi_D$ for the orthogonal projector onto the column space of $D$. Let $K_s(M,D)=[D,MD,\ldots,M^{s-1}D]$ with zero columns at $s=0$. The run succeeds and writes $B=\Pi_{A[K_{r+d}(A^\top A,X),\,K_r(A^\top A,S)]} A$ at offset zero. It leaves the tape position and every cell outside the output block unchanged.
-    memory_notes:
-      if_declaration: NLAlib.LowRank.Oracle.rbkiSum_writes
-      present: For separate buffers, the starts require $n\ell+np$ real entries and the returned matrix requires $mn$. These sizes exclude other scratch and kernel workspace.
+    assumptions: Assume exact local kernels and exact batch responses for the same hidden matrix. Supply the stated inputs in live buffers and a separate output buffer of at least $(m+n)b$ real entries. The starting blocks may be rank deficient.
+    accuracy: Write $\mathbf{P}_{\mathbf{D}}$ for the orthogonal projector onto the column space of $\mathbf{D}$. Let $\mathbf{K}_s(\mathbf{M},\mathbf{D})=[\mathbf{D},\mathbf{M}\mathbf{D},\ldots,\mathbf{M}^{s-1}\mathbf{D}]$ with zero columns at $s=0$. The run succeeds and returns $\mathbf{U}\mathbf{V}^\top=\mathbf{P}_{\mathbf{A}[\mathbf{K}_{r+d}(\mathbf{A}^\top \mathbf{A},\mathbf{X}),\,\mathbf{K}_r(\mathbf{A}^\top \mathbf{A},\mathbf{S})]} \mathbf{A}$. The tape position and all cells outside the output block are unchanged.
+    memory_notes: The shared factor routine needs $\mathsf{P}=mb+2ab+(2a+2b+1)t$ scratch entries, including the guarded inverse. The peak counts explicitly allocated real entries. Input buffers, the returned pair and private workspace inside primitive calls are excluded. If a dense matrix is needed, [multiply the packed factors](/explore/library/declarations/NLAlib.LowRank.Oracle.materializeFactors/) separately. This costs $2mnb$ additional operations and $mn$ output entries, with no further queries.
     sources:
-      if_declaration: NLAlib.LowRank.Oracle.rbkiSum_writes
-      present:
-        - decl:NLAlib.LowRank.Oracle.rbkiSum_writes
-        - decl:NLAlib.LowRank.Oracle.exactLocal_of_contracts
-        - decl:NLAlib.Ops.RealKernels.Family.isBatchedOracle
-        - decl:NLAlib.LowRank.Oracle.reconstruct_writes
-        - decl:NLAlib.LowRank.Oracle.pseudoinverse_writes
-    model_note: >-
-      Only batched queries can read $A$. The caller supplies the starting blocks in column-major order, including any random draws. Local operations use exact real scalars, zero tests, dense products and thin SVD on stored matrices.
+    - decl:NLAlib.LowRank.Oracle.rbkiSumFactors_writes
+    - decl:NLAlib.LowRank.Oracle.Factored
+    - decl:NLAlib.LowRank.Oracle.factor_writes
+    - decl:NLAlib.LowRank.Oracle.pseudoinverse_writes
+    - decl:NLAlib.LowRank.Oracle.exactLocal_of_contracts
+    - decl:NLAlib.Ops.RealKernels.Family.isBatchedOracle
+    model_note: Only batched queries can read $\mathbf{A}$. The caller supplies the starting blocks in column-major order, including any random draws. Local operations use exact real scalars, zero tests, dense products and thin SVD on stored matrices.
     model_definition: |-
-      The [spectral oracle model](/explore/library/declarations/NLAlib.Ops.RealKernels.denseSpectralOracle/) extends dense spectral arithmetic with three kinds of batch. For forward width $a$ and adjoint width $b$, the charges below are ordered as (passes, forward products, adjoint products).
+      The [spectral oracle model](/explore/library/declarations/NLAlib.Ops.RealKernels.denseSpectralOracle/) extends dense spectral arithmetic with three kinds of batch. A forward batch returns $\mathbf{A}\mathbf{D}$, an adjoint batch returns $\mathbf{A}^\top \mathbf{E}$, and a joint batch fixes both inputs before either result is available. Each costs one pass, including an empty batch. Each column counts once in its own direction.
 
-      - A forward batch returns $AD$ and costs $(1,a,0)$.
-      - An adjoint batch returns $A^\top E$ and costs $(1,0,b)$.
-      - A joint batch takes both $D$ and $E$ before returning either answer. It costs $(1,a,b)$.
-
-      Stored matrix products, thin SVD, scalar copies, constants, multiplication, guarded division and zero tests are exact. They cost $(0,0,0)$ in these units. The model prices work and scratch separately for each kernel and its dimensions.
-    cost: >-
-      Each batch costs one pass, even at width zero. Each submitted column counts as one product in its direction. The bounds below cover successful executions.
+      For local arithmetic, charge $2xyz$ for an $x\times y$ by $y\times z$ product and $\mathsf{S}(x,y)$ for the supplied cost of a thin SVD. Each scalar multiply or divide costs one. Copies, tests, constants and oracle calls contribute zero to this arithmetic total.
+    cost: |-
+      For the $b\times a$ cross sketch, put $t=\min(a,b)$. The local work bound for forming the factors is
+      $$
+      \mathsf{F}=4mab+\mathsf{S}(b,a)+at+2atb.
+      $$
+      The term $at$ bounds the guarded divisions.
     operations:
     - name: Passes
       count: $2(r+d)$
       guarantee: Each of the $r$ shared levels has width $p+\ell$. The remaining $d$ levels have width $\ell$. Each level takes two passes.
     - name: Forward products
       count: $rp+(r+d)\ell$
-      guarantee: One product per column submitted to $A$.
+      guarantee: One product per column submitted to $\mathbf{A}$.
     - name: Adjoint products
       count: $rp+(r+d)\ell$
-      guarantee: One product per column submitted to $A^\top$.
-    - name: Local work
-      count: No bound given
-      guarantee: >-
-        The SVD acts only on $G$. Dense products, copies and scalar operations contribute no queries. The query theorem gives no total arithmetic or peak storage bound.
+      guarantee: One product per column submitted to $\mathbf{A}^\top$.
+    - name: Local arithmetic
+      count: $\mathsf{F}$
+      guarantee: Upper bound under the stated kernel prices.
+    - name: Output entries
+      count: $(m+n)b$
+      guarantee: Both factors share one buffer.
+    - name: Peak scratch entries
+      count: $n((r+1)(p+\ell)+d\ell)+mb+\mathsf{P}$
+      guarantee: Additional storage for the routine.
     cost_sources:
-    - decl:NLAlib.LowRank.Oracle.rbkiSum_oracleCost
-    - decl:NLAlib.Ops.RealKernels.oracleCost_local
-    - decl:NLAlib.LowRank.Oracle.reconstruct_oracleCost
+    - decl:NLAlib.LowRank.Oracle.rbkiSumFactors_oracleCost
+    - decl:NLAlib.LowRank.Oracle.rbkiSumFactors_resources
+    - decl:NLAlib.LowRank.Oracle.arithmeticPrice
+    - decl:NLAlib.LowRank.Oracle.factor_resources
+    - decl:NLAlib.LowRank.Oracle.pseudoinverse_resources
     - decl:NLAlib.Ops.Count.oracleCost_le_of_evalCounted
+    - decl:NLAlib.Ops.exec_within
+    - decl:NLAlib.LowRank.Oracle.materializeFactors_resources
+    - decl:NLAlib.LowRank.Oracle.materializeFactors_oracleCost
+    - decl:NLAlib.LowRank.Oracle.materializeFactors_writes
 ::: end-implementation
 
 {{ generated:implementation-source }}
