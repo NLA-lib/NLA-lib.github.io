@@ -75,9 +75,13 @@ models:
       Write $\mathbf{P}_{\mathbf{D}}$ for the orthogonal projector onto the column space of $\mathbf{D}$. The run succeeds and returns $\mathbf{U}\mathbf{V}^\top=\mathbf{P}_{\mathbf{A}\mathbf{X}} \mathbf{A}$. The cursor advances by $n\ell$ positions. Cells outside the output block are preserved.
 
       **Gaussian error bound.** For $\ell\ge k+2$ the expected squared Frobenius error is at most $1+k/(\ell-k-1)$ times the optimal squared error at rank $k$.
+
+      **Deviation probability.** The linked deviation bounds control both the squared Frobenius and squared spectral errors of the stored product.
     memory_notes: The sampled blocks occupy $n\ell$ scratch entries throughout the solve. The shared factor routine needs $\mathsf{P}=mb+2ab+(2a+2b+1)t$ scratch entries, including the guarded inverse. The peak counts explicitly allocated real entries. The returned pair and private workspace inside primitive calls are excluded. If a dense matrix is needed, [multiply the packed factors](/explore/library/declarations/NLAlib.LowRank.Oracle.materializeFactors/) separately. This costs $2mnb$ additional operations and $mn$ output entries, with no further queries.
     sources:
     - decl:NLAlib.LowRank.Gaussian.rsvdFactors_gaussian
+    - decl:NLAlib.LowRank.Gaussian.measureReal_frobNorm_sub_rsvdFactors_sq_gt_le
+    - decl:NLAlib.LowRank.Gaussian.measureReal_specNorm_sub_rsvdFactors_sq_gt_le
     - decl:NLAlib.LowRank.Gaussian.rsvdFactors_writes
     - decl:NLAlib.LowRank.Gaussian.hasLaw_block
     - decl:NLAlib.LowRank.Gaussian.result_of_writes

@@ -71,10 +71,14 @@ algorithm_sources:
 models:
   exact:
     assumptions: Assume exact local kernels and exact batch responses for the same hidden matrix. Provide an output buffer of at least $(m+n)b$ real entries. The starting blocks may be rank deficient. Fix the oracle, initial memory and cursor independently of the draws. The distributional statement assumes independent standard normal entries on the Gaussian stream.
-    accuracy: Let $\mathbf{K}_s(\mathbf{M},\mathbf{D})=[\mathbf{D},\mathbf{M}\mathbf{D},\ldots,\mathbf{M}^{s-1}\mathbf{D}]$ with zero columns at $s=0$. Take $\mathbf{D}=\mathbf{K}_q(\mathbf{H},\mathbf{X})$. The run succeeds and returns $\mathbf{U}\mathbf{V}^\top=\mathbf{H}\mathbf{D}(\mathbf{D}^\top \mathbf{H}\mathbf{D})^\dagger \mathbf{D}^\top \mathbf{H}$. The cursor advances by $n\ell$ positions. Cells outside the output block are preserved.
+    accuracy: |-
+      Let $\mathbf{K}_s(\mathbf{M},\mathbf{D})=[\mathbf{D},\mathbf{M}\mathbf{D},\ldots,\mathbf{M}^{s-1}\mathbf{D}]$ with zero columns at $s=0$. Take $\mathbf{D}=\mathbf{K}_q(\mathbf{H},\mathbf{X})$. The run succeeds and returns $\mathbf{U}\mathbf{V}^\top=\mathbf{H}\mathbf{D}(\mathbf{D}^\top \mathbf{H}\mathbf{D})^\dagger \mathbf{D}^\top \mathbf{H}$. The cursor advances by $n\ell$ positions. Cells outside the output block are preserved.
+
+      **Gaussian error bound.** For positive semidefinite $\mathbf{H}$, $\ell\ge k+2$, $\eta>0$, $q\ge1$, write $E=(1+\eta)^2\sigma_{k+1}(\mathbf{H})+c\frac{k}{\ell-k-1}\|\mathbf{H}-[\mathbf{H}]_k\|_*$ with $c=4\exp(-8(q-1)\sqrt{\eta/(2+\eta)})$. The expected spectral error is at most $E$. Singular values here start at index one.
     memory_notes: The sampled blocks occupy $n\ell$ scratch entries throughout the solve. The shared factor routine needs $\mathsf{P}=mb+2ab+(2a+2b+1)t$ scratch entries, including the guarded inverse. The peak counts explicitly allocated real entries. The returned pair and private workspace inside primitive calls are excluded. If a dense matrix is needed, [multiply the packed factors](/explore/library/declarations/NLAlib.LowRank.Oracle.materializeFactors/) separately. This costs $2mnb$ additional operations and $mn$ output entries, with no further queries.
     sources:
     - decl:NLAlib.LowRank.Gaussian.nystromBKIFactors_gaussian
+    - decl:NLAlib.LowRank.Gaussian.integral_specNorm_sub_nystromBKIFactors_le
     - decl:NLAlib.LowRank.Gaussian.nystromBKIFactors_writes
     - decl:NLAlib.LowRank.Gaussian.hasLaw_block
     - decl:NLAlib.LowRank.Gaussian.result_of_writes

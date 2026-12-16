@@ -75,10 +75,14 @@ algorithm_sources:
 models:
   exact:
     assumptions: Assume exact local kernels and exact batch responses for the same hidden matrix. Provide an output buffer of at least $(m+n)b$ real entries. The starting blocks may be rank deficient. Fix the oracle, initial memory and cursor independently of the draws. The distributional statement assumes independent standard normal entries on the Gaussian stream.
-    accuracy: Write $\mathbf{P}_{\mathbf{D}}$ for the orthogonal projector onto the column space of $\mathbf{D}$. Let $\mathbf{K}_s(\mathbf{M},\mathbf{D})=[\mathbf{D},\mathbf{M}\mathbf{D},\ldots,\mathbf{M}^{s-1}\mathbf{D}]$ with zero columns at $s=0$. The run succeeds and returns $\mathbf{U}\mathbf{V}^\top=\mathbf{P}_{\mathbf{A}[\mathbf{K}_{r+d}(\mathbf{A}^\top \mathbf{A},\mathbf{X}),\,\mathbf{K}_r(\mathbf{A}^\top \mathbf{A},\mathbf{S})]} \mathbf{A}$. The cursor advances by $n\ell+np$ positions. Cells outside the output block are preserved.
+    accuracy: |-
+      Write $\mathbf{P}_{\mathbf{D}}$ for the orthogonal projector onto the column space of $\mathbf{D}$. Let $\mathbf{K}_s(\mathbf{M},\mathbf{D})=[\mathbf{D},\mathbf{M}\mathbf{D},\ldots,\mathbf{M}^{s-1}\mathbf{D}]$ with zero columns at $s=0$. The run succeeds and returns $\mathbf{U}\mathbf{V}^\top=\mathbf{P}_{\mathbf{A}[\mathbf{K}_{r+d}(\mathbf{A}^\top \mathbf{A},\mathbf{X}),\,\mathbf{K}_r(\mathbf{A}^\top \mathbf{A},\mathbf{S})]} \mathbf{A}$. The cursor advances by $n\ell+np$ positions. Cells outside the output block are preserved.
+
+      **Gaussian error bound.** For $r\ge1$, $\ell\ge k+2$, $p\ge k+j+2$ and $0<\gamma\le1$, the expected squared Frobenius error is at most the optimal squared rank-$k$ error times $1+\frac{2k\gamma}{j+1}+\frac{4k\exp(-2\sqrt{2}(r+d-1)\sqrt{\gamma})}{\ell-k-1}+\frac{4(k+j)\exp(-3(r-1))}{p-k-j-1}$.
     memory_notes: The sampled blocks occupy $n\ell+np$ scratch entries throughout the solve. The shared factor routine needs $\mathsf{P}=mb+2ab+(2a+2b+1)t$ scratch entries, including the guarded inverse. The peak counts explicitly allocated real entries. The returned pair and private workspace inside primitive calls are excluded. If a dense matrix is needed, [multiply the packed factors](/explore/library/declarations/NLAlib.LowRank.Oracle.materializeFactors/) separately. This costs $2mnb$ additional operations and $mn$ output entries, with no further queries.
     sources:
     - decl:NLAlib.LowRank.Gaussian.rbkiSumFactors_gaussian
+    - decl:NLAlib.LowRank.Gaussian.integral_frobNorm_sub_rbkiSumFactors_sq_le
     - decl:NLAlib.LowRank.Gaussian.rbkiSumFactors_writes
     - decl:NLAlib.LowRank.Gaussian.hasLaw_block
     - decl:NLAlib.LowRank.Gaussian.indepFun_blocks

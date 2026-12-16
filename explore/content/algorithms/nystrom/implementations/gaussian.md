@@ -70,9 +70,12 @@ models:
       The run succeeds and returns $\mathbf{U}\mathbf{V}^\top=\mathbf{H}\mathbf{X}(\mathbf{X}^\top \mathbf{H}\mathbf{X})^\dagger \mathbf{X}^\top \mathbf{H}$. The cursor advances by $n\ell$ positions. Cells outside the output block are preserved.
 
       **Gaussian error bound.** For positive semidefinite $\mathbf{H}$ and $\ell\ge k+2$ the expected nuclear norm error is at most $1+k/(\ell-k-1)$ times the nuclear norm of the rank-$k$ tail.
+
+      **Deviation probability.** For a positive semidefinite input the spectral deviation inequality bounds the probability of exceeding a threshold set by the nuclear tail and first omitted singular value.
     memory_notes: The sampled blocks occupy $n\ell$ scratch entries throughout the solve. The shared factor routine needs $\mathsf{P}=mb+2ab+(2a+2b+1)t$ scratch entries, including the guarded inverse. The peak counts explicitly allocated real entries. The returned pair and private workspace inside primitive calls are excluded. If a dense matrix is needed, [multiply the packed factors](/explore/library/declarations/NLAlib.LowRank.Oracle.materializeFactors/) separately. This costs $2mnb$ additional operations and $mn$ output entries, with no further queries.
     sources:
     - decl:NLAlib.LowRank.Gaussian.nystromFactors_gaussian
+    - decl:NLAlib.LowRank.Gaussian.measureReal_specNorm_sub_nystromFactors_gt_le
     - decl:NLAlib.LowRank.Gaussian.nystromFactors_writes
     - decl:NLAlib.LowRank.Gaussian.hasLaw_block
     - decl:NLAlib.LowRank.Gaussian.result_of_writes

@@ -84,10 +84,17 @@ algorithm_sources:
 models:
   exact:
     assumptions: Assume exact local kernels and exact batch responses for the same hidden matrix. Provide an output buffer of at least $(m+n)h$ real entries. The starting blocks may be rank deficient. Fix the oracle, initial memory and cursor independently of the draws. The distributional statement assumes independent standard normal entries on the Gaussian stream.
-    accuracy: Let $\mathbf{B}=\mathbf{A}\mathbf{X}(\mathbf{P}^\top \mathbf{A}\mathbf{X})^\dagger \mathbf{P}^\top \mathbf{A}$. The run returns factors whose product $\mathbf{U}\mathbf{V}^\top$ minimizes $\|\mathbf{B}-\mathbf{D}\|_{\mathsf{F}}$ over $\operatorname{rank}(\mathbf{D})\le k$. At a tie the compressed SVD can select a different minimizer from a full SVD. The cursor advances by $n\ell+mp$ positions. Cells outside the output block are preserved.
+    accuracy: |-
+      Let $\mathbf{B}=\mathbf{A}\mathbf{X}(\mathbf{P}^\top \mathbf{A}\mathbf{X})^\dagger \mathbf{P}^\top \mathbf{A}$. The run returns factors whose product $\mathbf{U}\mathbf{V}^\top$ minimizes $\|\mathbf{B}-\mathbf{D}\|_{\mathsf{F}}$ over $\operatorname{rank}(\mathbf{D})\le k$. At a tie the compressed SVD can select a different minimizer from a full SVD. The cursor advances by $n\ell+mp$ positions. Cells outside the output block are preserved.
+
+      **Gaussian error bound.** For $\ell\ge k+2$ and $p\ge\ell+2$, put $g(a,b)=1+a/(b-a-1)$. The expected squared Frobenius error is at most $2+8g(\ell,p)g(k,\ell)$ times the optimal squared rank-$k$ error. This perturbation estimate allows a measurable choice of minimizer.
+
+      **Necessary width.** Suppose the squared Frobenius error is within a factor $1+\varepsilon$ of optimal with probability at least $1/2$ for every real symmetric input of order $k+3\lfloor k/(8\varepsilon)\rfloor$. For $0<\varepsilon\le\min(1/6500,k/14000)$, the first sketch must have $\ell>k/(12800\varepsilon)$ columns. This hypothesis includes indefinite inputs.
     memory_notes: The sampled blocks occupy $n\ell+mp$ scratch entries throughout the solve. The shared factor routine needs $\mathsf{P}=mb+2ab+(2a+2b+1)t$ scratch entries, including the guarded inverse. The initial stage needs $\mathsf{J}=m\ell+np+\mathsf{P}$. Compression needs $\mathsf{L}=(2m+2b+n+1)u+(u+n+1)v+uh$. Both stages share scratch beyond the temporary pair of factors. The peak counts explicitly allocated real entries. The returned pair and private workspace inside primitive calls are excluded. If a dense matrix is needed, [multiply the packed factors](/explore/library/declarations/NLAlib.LowRank.Oracle.materializeFactors/) separately. This costs $2mnh$ additional operations and $mn$ output entries, with no further queries.
     sources:
     - decl:NLAlib.LowRank.Gaussian.lateGNFactors_gaussian
+    - decl:NLAlib.LowRank.Gaussian.integral_frobNorm_sub_lateGNFactors_sq_le
+    - decl:NLAlib.LowRank.Gaussian.natCast_div_lt_of_lateGNFactors
     - decl:NLAlib.LowRank.Gaussian.lateGNFactors_writes
     - decl:NLAlib.LowRank.Gaussian.hasLaw_block
     - decl:NLAlib.LowRank.Gaussian.indepFun_blocks

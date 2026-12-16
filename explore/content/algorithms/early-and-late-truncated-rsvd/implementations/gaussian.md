@@ -84,10 +84,14 @@ algorithm_sources:
 models:
   exact:
     assumptions: Assume exact local kernels and exact batch responses for the same hidden matrix. Provide an output buffer of at least $(m+n)h$ real entries. The starting blocks may be rank deficient. Fix the oracle, initial memory and cursor independently of the draws. The distributional statement assumes independent standard normal entries on the Gaussian stream.
-    accuracy: Write $\mathbf{P}_{\mathbf{D}}$ for the orthogonal projector onto the column space of $\mathbf{D}$. Let $\mathbf{B}=\mathbf{P}_{[\mathbf{A}\mathbf{X}]_s}\mathbf{A}$. The run returns factors whose product $\mathbf{U}\mathbf{V}^\top$ minimizes $\|\mathbf{B}-\mathbf{D}\|_{\mathsf{F}}$ over $\operatorname{rank}(\mathbf{D})\le k$. At a tie the compressed SVD can select a different minimizer from a full SVD. The cursor advances by $n\ell$ positions. Cells outside the output block are preserved.
+    accuracy: |-
+      Write $\mathbf{P}_{\mathbf{D}}$ for the orthogonal projector onto the column space of $\mathbf{D}$. Let $\mathbf{B}=\mathbf{P}_{[\mathbf{A}\mathbf{X}]_s}\mathbf{A}$. The run returns factors whose product $\mathbf{U}\mathbf{V}^\top$ minimizes $\|\mathbf{B}-\mathbf{D}\|_{\mathsf{F}}$ over $\operatorname{rank}(\mathbf{D})\le k$. At a tie the compressed SVD can select a different minimizer from a full SVD. The cursor advances by $n\ell$ positions. Cells outside the output block are preserved.
+
+      **Gaussian error bound.** For $\ell\ge\max(100s,900)$ and a measurable final cut, the expected squared Frobenius error is at most twice the optimal squared rank-$k$ error plus eight times the early RSVD bound at rank $s$.
     memory_notes: The sampled blocks occupy $n\ell$ scratch entries throughout the solve. The shared factor routine needs $\mathsf{P}=mb+2ab+(2a+2b+1)t$ scratch entries, including the guarded inverse. The initial stage needs $\mathsf{J}=m\ell+(m+\ell+1)\min(m,\ell)+(m+n)b+\mathsf{P}$. Compression needs $\mathsf{L}=(2m+2b+n+1)u+(u+n+1)v+uh$. Both stages share scratch beyond the temporary pair of factors. The peak counts explicitly allocated real entries. The returned pair and private workspace inside primitive calls are excluded. If a dense matrix is needed, [multiply the packed factors](/explore/library/declarations/NLAlib.LowRank.Oracle.materializeFactors/) separately. This costs $2mnh$ additional operations and $mn$ output entries, with no further queries.
     sources:
     - decl:NLAlib.LowRank.Gaussian.earlyLateRSVDFactors_gaussian
+    - decl:NLAlib.LowRank.Gaussian.integral_frobNorm_sub_earlyLateRSVDFactors_sq_le
     - decl:NLAlib.LowRank.Gaussian.earlyLateRSVDFactors_writes
     - decl:NLAlib.LowRank.Gaussian.hasLaw_block
     - decl:NLAlib.LowRank.Gaussian.best_result_of_writes

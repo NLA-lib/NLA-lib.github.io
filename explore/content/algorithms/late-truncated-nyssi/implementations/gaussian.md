@@ -87,10 +87,14 @@ algorithm_sources:
 models:
   exact:
     assumptions: Assume exact local kernels and exact batch responses for the same hidden matrix. Provide an output buffer of at least $(m+n)h$ real entries. The starting blocks may be rank deficient. Fix the oracle, initial memory and cursor independently of the draws. The distributional statement assumes independent standard normal entries on the Gaussian stream.
-    accuracy: Take $\mathbf{D}=\mathbf{H}^q\mathbf{X}$. Let $\mathbf{B}=\mathbf{H}\mathbf{D}(\mathbf{D}^\top \mathbf{H}\mathbf{D})^\dagger \mathbf{D}^\top \mathbf{H}$. The run returns factors whose product $\mathbf{U}\mathbf{V}^\top$ minimizes $\|\mathbf{B}-\mathbf{D}\|_{\mathsf{F}}$ over $\operatorname{rank}(\mathbf{D})\le k$. At a tie the compressed SVD can select a different minimizer from a full SVD. The cursor advances by $n\ell$ positions. Cells outside the output block are preserved.
+    accuracy: |-
+      Take $\mathbf{D}=\mathbf{H}^q\mathbf{X}$. Let $\mathbf{B}=\mathbf{H}\mathbf{D}(\mathbf{D}^\top \mathbf{H}\mathbf{D})^\dagger \mathbf{D}^\top \mathbf{H}$. The run returns factors whose product $\mathbf{U}\mathbf{V}^\top$ minimizes $\|\mathbf{B}-\mathbf{D}\|_{\mathsf{F}}$ over $\operatorname{rank}(\mathbf{D})\le k$. At a tie the compressed SVD can select a different minimizer from a full SVD. The cursor advances by $n\ell$ positions. Cells outside the output block are preserved.
+
+      **Gaussian error bound.** For positive semidefinite $\mathbf{H}$, $\ell\ge k+2$, $\eta>0$, write $E=(1+\eta)^2\sigma_{k+1}(\mathbf{H})+c\frac{k}{\ell-k-1}\|\mathbf{H}-[\mathbf{H}]_k\|_*$ with $c=\exp(-8q\eta/(2+\eta))$. The expected spectral error is at most $\sigma_{k+1}(\mathbf{H})+2E$ for a measurable cut. Singular values here start at index one.
     memory_notes: The sampled blocks occupy $n\ell$ scratch entries throughout the solve. The shared factor routine needs $\mathsf{P}=mb+2ab+(2a+2b+1)t$ scratch entries, including the guarded inverse. The initial stage needs $\mathsf{J}=2n\ell+\mathsf{P}$. Compression needs $\mathsf{L}=(2m+2b+n+1)u+(u+n+1)v+uh$. Both stages share scratch beyond the temporary pair of factors. The peak counts explicitly allocated real entries. The returned pair and private workspace inside primitive calls are excluded. If a dense matrix is needed, [multiply the packed factors](/explore/library/declarations/NLAlib.LowRank.Oracle.materializeFactors/) separately. This costs $2mnh$ additional operations and $mn$ output entries, with no further queries.
     sources:
     - decl:NLAlib.LowRank.Gaussian.lateNystromSIFactors_gaussian
+    - decl:NLAlib.LowRank.Gaussian.integral_specNorm_sub_lateNystromSIFactors_le
     - decl:NLAlib.LowRank.Gaussian.lateNystromSIFactors_writes
     - decl:NLAlib.LowRank.Gaussian.hasLaw_block
     - decl:NLAlib.LowRank.Gaussian.best_result_of_writes
