@@ -5,9 +5,9 @@ id: basis
 algorithm: fom
 title: FOM with an Arnoldi basis
 summary: Form the projected Galerkin system from stored Arnoldi images.
-status: outline
+status: ready
 order: 2
-requires_certificate: NLAlib.Krylov.OracleSolvers.fom_oracleCost
+requires_certificate: NLAlib.Krylov.OracleSolvers.fom_meets
 implementation_declarations:
 - NLAlib.Krylov.OracleSolvers.fom
 - NLAlib.Krylov.Arnoldi.basis
@@ -22,7 +22,7 @@ arithmetic_models:
 
 ::: implementation
 id: basis-resources
-label: Resource bounds
+label: Main theorem
 title: FOM with an Arnoldi basis
 input:
 - name: $\mathbf{A}$
@@ -46,9 +46,12 @@ algorithm_sources:
 models:
   exact:
     assumptions: Start at zero and use exact local operations and a fixed matrix oracle.
-    accuracy: Lean verifies the static query, local arithmetic and scratch bounds. Equivalence of this routine to the mathematical iterate remains open.
+    accuracy: Lean proves that the routine returns the zero-start Galerkin iterate for every $k$, including after Arnoldi breakdown. For positive definite $\mathbf{A}$ this is the CG iterate. A singular projected system uses the pseudoinverse and need not have zero projected residual.
     memory_notes: Count explicitly allocated entries above the input and output buffers. The bound excludes scratch internal to primitive kernels.
     sources:
+    - decl:NLAlib.Krylov.OracleSolvers.fom_meets
+    - decl:NLAlib.Krylov.OracleSolvers.fom_eq
+    - decl:NLAlib.Krylov.OracleSolvers.fomSpec
     - decl:NLAlib.Krylov.OracleSolvers.fom
     - decl:NLAlib.Ops.IsBatchedOracle
     model_note: Only oracle calls can access the input matrix.

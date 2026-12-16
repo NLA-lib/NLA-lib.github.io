@@ -56,9 +56,16 @@ algorithm_sources:
 models:
   exact:
     assumptions: Start at zero and use exact local operations and a fixed matrix oracle.
-    accuracy: Lean verifies the static query, local arithmetic and scratch bounds. Equivalence of this routine to the mathematical iterate remains open.
+    accuracy: The exact LSQR recurrence produces $\mathbf{x}_k\in\mathcal{K}_k(\mathbf{A}^\top\mathbf{A},\mathbf{A}^\top\mathbf{b})$ even at breakdown. The two Golub–Kahan product identities hold at every step. Its normal residual is $\mathbf{A}^\top(\mathbf{b}-\mathbf{A}\mathbf{x}_k)=u_k f_k\mathbf{v}_{k+1}$, where $u_k$ and $f_k$ are the trailing diagonal and right-hand side. The iterate equals $\mathbf{A}^\dagger\mathbf{b}$ exactly when this product vanishes. The routine has verified resource bounds. Its equivalence to this recurrence remains open.
     memory_notes: Count explicitly allocated entries above the input and output buffers. The bound excludes scratch internal to primitive kernels.
     sources:
+    - decl:NLAlib.Krylov.OracleSolvers.qrState
+    - decl:NLAlib.Krylov.OracleSolvers.qrStep
+    - decl:NLAlib.Krylov.OracleSolvers.qrState_normalResidual
+    - decl:NLAlib.Krylov.OracleSolvers.qrState_eq_pinv_iff
+    - decl:NLAlib.Krylov.OracleSolvers.qrState_mem
+    - decl:NLAlib.Krylov.OracleSolvers.shared_directions
+    - decl:NLAlib.Krylov.OracleSolvers.gkStep_products
     - decl:NLAlib.Krylov.OracleSolvers.lsqr
     - decl:NLAlib.Ops.IsBatchedOracle
     model_note: Only oracle calls can access the input matrix.

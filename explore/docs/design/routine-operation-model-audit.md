@@ -68,7 +68,7 @@ A batch fixes all of its columns before receiving a response. The width counts p
 
 ## Remaining Krylov work
 
-Block CG, FOM, short-recurrence MINRES, LSQR and LSMR have fixed-step routines with query, arithmetic and workspace proofs. Proving their output specifications remains open. Selective reorthogonalization still needs execution evidence. Ritz value bounds for a supplied subspace leave the computation of the projected eigenpairs to be implemented.
+Block CG, FOM, short-recurrence MINRES, LSQR and LSMR have fixed-step routines with query, arithmetic and workspace proofs. FOM has a verified Galerkin output specification. The remaining four have mathematical recurrence theorems and still need routine output proofs. Selective reorthogonalization still needs execution evidence. Ritz value bounds for a supplied subspace leave the computation of the projected eigenpairs to be implemented.
 
 ## Catalog decisions to consider
 

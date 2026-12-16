@@ -52,9 +52,13 @@ algorithm_sources:
 models:
   exact:
     assumptions: Start at zero and use exact local operations and a fixed matrix oracle.
-    accuracy: Lean verifies the static query, local arithmetic and scratch bounds. Equivalence of this routine to the mathematical iterate remains open.
+    accuracy: The real short recurrence agrees with the unpreconditioned Paige–Saunders recurrence, including at zero pivots. For symmetric invertible $\mathbf{A}$ it produces the zero-start GMRES iterate at every step. The routine has verified resource bounds. Its equivalence to this recurrence remains open.
     memory_notes: Count explicitly allocated entries above the input and output buffers. The bound excludes scratch internal to primitive kernels.
     sources:
+    - decl:NLAlib.Krylov.OracleSolvers.shortState
+    - decl:NLAlib.Krylov.OracleSolvers.shortStep
+    - decl:NLAlib.Krylov.OracleSolvers.shortState_eq
+    - decl:NLAlib.Krylov.OracleSolvers.shortState_x_eq_gmresIterate
     - decl:NLAlib.Krylov.OracleSolvers.minres
     - decl:NLAlib.Ops.IsBatchedOracle
     model_note: Only oracle calls can access the input matrix.
