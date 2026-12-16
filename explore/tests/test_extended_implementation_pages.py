@@ -549,6 +549,28 @@ class ExtendedImplementationTests(unittest.TestCase):
             expected = {False, True} if key in {'nystrom', 'rbki-sum'} else {'late-truncated' in key}
             self.assertEqual(seen[key], expected, key)
 
+    def test_krylov_recurrences_cite_only_the_proved_resource_bounds(self):
+        for key, passes, forward, adjoint in [
+            ('fom/basis', 'k', 'k', '0'),
+            ('block-conjugate-gradient/batched', 'k', r'k\ell', '0'),
+            ('minres/short-recurrence', 'k', 'k', '0'),
+            ('lsqr/batched', '2k+1', 'k', 'k+1'),
+            ('lsmr/batched', '2k+1', 'k', 'k+1'),
+        ]:
+            with self.subTest(page=key):
+                page = self.pages['implementation:' + key]
+                routine = page.meta['implementation_declarations'][0]
+                model = theorem_data(BLOCK.search(page.body)['body'])['models']['exact']
+                self.assertIn('remains open', model['accuracy'])
+                self.assertEqual(page.meta['requires_certificate'], routine + '_oracleCost')
+                for suffix in ['_oracleCost', '_localWork',
+                               '_stmtPeak_le' if 'block-conjugate' in key else '_stmtPeak']:
+                    self.assertIn('decl:' + routine + suffix, model['cost_sources'])
+                counts = {o['name']: o['count'].strip('$') for o in model['operations']}
+                self.assertEqual([counts[row] for row in
+                                  ['Passes', 'Forward products', 'Adjoint products']],
+                                 [passes, forward, adjoint])
+
     def test_gaussian_oracle_starts_share_core_costs_and_charge_their_windows(self):
         count = 0
         for key, page in self.pages.items():
@@ -570,6 +592,12 @@ class ExtendedImplementationTests(unittest.TestCase):
                 self.assertIn('decl:' + routine + '_budget', model['cost_sources'])
                 self.assertIn('decl:NLAlib.LowRank.Gaussian.Budget.exec', model['cost_sources'])
                 self.assertIn('decl:' + routine + '_gaussian', model['sources'])
+                name = routine.rsplit('.', 1)[1]
+                self.assertTrue(any('.integral_' in ref and '_' + name + '_' in ref
+                                    for ref in model['sources']))
+                if name in {'lateGNFactors', 'lateRSVDFactors', 'lateNystromFactors'}:
+                    self.assertIn('decl:NLAlib.LowRank.Gaussian.natCast_div_lt_of_' + name,
+                                  model['sources'])
                 inputs = {item['name'] for item in data['input']}
                 self.assertIn(r'$\tau$', inputs)
                 self.assertFalse(inputs & {r'$\mathbf{X}$', r'$\mathbf{P}$', r'$\mathbf{S}$'})

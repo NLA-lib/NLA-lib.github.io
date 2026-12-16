@@ -68,7 +68,7 @@ A batch fixes all of its columns before receiving a response. The width counts p
 
 ## Remaining Krylov work
 
-Block CG, FOM and selective reorthogonalization need their own execution evidence. A short MINRES recurrence would also need its own workspace proof. For LSQR and LSMR, specify the bidiagonalization and stopping rules before transferring any normal-equation results. Ritz value bounds for a supplied subspace leave the computation of the projected eigenpairs to be implemented.
+Block CG, FOM, short-recurrence MINRES, LSQR and LSMR have fixed-step routines with query, arithmetic and workspace proofs. Proving their output specifications remains open. Selective reorthogonalization still needs execution evidence. Ritz value bounds for a supplied subspace leave the computation of the projected eigenpairs to be implemented.
 
 ## Catalog decisions to consider
 

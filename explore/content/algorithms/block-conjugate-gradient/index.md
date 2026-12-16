@@ -4,7 +4,7 @@ kind: algorithm
 id: block-conjugate-gradient
 title: Block CG
 summary: Solve several positive-definite systems together using block Krylov spaces.
-status: placeholder
+status: outline
 order: 2
 families:
 - galerkin-methods
@@ -12,9 +12,7 @@ theory:
 - krylov-spaces
 ---
 
-Block CG advances a block of right-hand sides together. This page reserves a mathematical definition, treatment of rank loss, and convergence analysis; no particular block recurrence or guarantee has been curated yet.
-
-
+Block CG advances a block of right-hand sides together. The batched implementation uses small Gram matrices and pseudoinverses. Lean verifies its costs. Convergence at rank loss remains open.
 
 ## Implementations
 
