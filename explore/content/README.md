@@ -1,5 +1,7 @@
 # Editing the explorer
 
+See the [page lifecycle specification](../docs/design/page-lifecycle.md) for the proposed shared layout and update process. The syntax below applies today.
+
 These Markdown files are the editable source of the new explorer. The old topic
 navigation is replaced. HTML, relationship lists, theorem signatures, and the full
 Library reference are generated at build time.

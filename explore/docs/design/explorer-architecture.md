@@ -1,5 +1,7 @@
 # Markdown explorer architecture
 
+The [page lifecycle specification](page-lifecycle.md) describes the proposed migration and the current presentation audit.
+
 The primary explorer has Algorithms, Theory, and Library entry points. Algorithms
 can be discovered through overlapping tasks. Theory has its own canonical topics;
 the Library is the generated full reference, not a competing editorial taxonomy.
