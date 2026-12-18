@@ -1144,7 +1144,86 @@ class Explorer:
                            '<p><a href="/explore/operation-models/">Browse current operation models</a></p>'
                            '<script>location.replace("/explore/operation-models/")</script>', 'theory', breadcrumb)
 
+    def explorer_map(self):
+        """Render the visible catalog after certificate filtering and retirement redirects."""
+        def pages(kind):
+            return sorted((p for p in self.pages.values() if p.kind == kind),
+                          key=lambda p: (p.meta.get('order', 100), p.meta['title']))
+
+        def row(label, children='', note='', aliases=()):
+            text = label + (f'<span class="map-note">{html.escape(note)}</span>' if note else '')
+            attrs = ' data-map-node data-aliases="' + html.escape(' '.join(aliases), quote=True) + '"'
+            if not children:
+                return f'<div{attrs}><div class="map-line">{text}</div></div>'
+            return (f'<details{attrs}><summary class="map-line">{text}</summary>'
+                    f'<div class="map-children">{children}</div></details>')
+
+        def count(n, label):
+            return f'{n} {label}' + ('' if n == 1 else 's')
+
+        def implementation(p):
+            models = [m for m in p.meta.get('arithmetic_models', [])
+                      if theorem_viewer.model_available(m, self.records['declarations'])]
+            children = ''.join(row(f'<a href="{p.url}?model={m["id"]}">{html.escape(m["title"])}</a>')
+                               for m in models)
+            note = 'Planned' if self.status(p) == 'placeholder' else count(len(models), 'model') if models else ''
+            return row(self.link(p), children, note)
+
+        analyses = pages('analysis')
+        def method(p):
+            key = p.meta['id']
+            groups = self.implementation_groups(p)
+            programs = [i for _, group in groups for i in group if self.status(i) != 'placeholder']
+            results = [a for a in analyses if a.meta['algorithm'] == key]
+            children = ''
+            for title, group in groups:
+                children += row(html.escape(title or 'Implementations'), ''.join(implementation(i) for i in group))
+            if results:
+                children += row('Mathematical analyses', ''.join(row(self.link(a)) for a in results))
+            note = count(len(programs), 'implementation') + ' · ' + str(len(results)) + (
+                ' analysis' if len(results) == 1 else ' analyses')
+            return row(self.link(p), children, note, [key, *p.meta.get('search_aliases', [])])
+
+        algorithms = pages('algorithm')
+        placed = set()
+        tasks = ''
+        for task in pages('task'):
+            children = ''
+            keys = set()
+            for group in task.meta.get('groups', []):
+                label = inline_title(mathematics(group['title']))
+                if group.get('family'):
+                    family = self.pages['family:' + group['family']]
+                    label = f'<a href="{family.url}">{label}</a>'
+                keys.update(group['algorithms'])
+                children += row(label, ''.join(method(self.pages['algorithm:' + k]) for k in group['algorithms']))
+            for p in algorithms:
+                if task.meta['id'] in p.meta.get('tasks', []) and p.meta['id'] not in keys:
+                    keys.add(p.meta['id'])
+                    children += method(p)
+            placed.update(keys)
+            tasks += row(self.link(task), children, count(len(keys), 'method'))
+        other = ''.join(method(p) for p in algorithms if p.meta['id'] not in placed)
+        if other:
+            tasks += row('Without a task', other)
+
+        topics = pages('theory')
+        def topic(p):
+            return row(self.link(p), ''.join(topic(t) for t in topics if p.meta['id'] in t.meta.get('parents', [])))
+        theory = ''.join(topic(p) for p in topics if not p.meta.get('parents'))
+        references = ''.join(row(self.link(self.pages['index:' + k])) for k in
+                             ['operation-models', 'software', 'library', 'api-reference'] if 'index:' + k in self.pages)
+        sections = ''.join(f'<section><h2>{name}</h2>{body}</section>' for name, body in
+                           [('Algorithms by task', tasks), ('Theory', theory), ('Reference', references)] if body)
+        return ('<div class="explorer-map"><div class="map-controls" hidden>'
+                '<input type="search" aria-label="Filter the map" placeholder="Filter the map, e.g. Lanczos">'
+                '<button type="button" data-expand>Expand all</button>'
+                '<button type="button" data-collapse>Collapse all</button></div>'
+                '<p role="status" hidden>No matching pages.</p>' + sections + '</div>')
+
     def generated(self, slot, page, viewer_sources=()):
+        if slot == 'explorer-map':
+            return self.explorer_map()
         if slot == 'operation-models':
             return self.operation_models()
         if slot == 'software':

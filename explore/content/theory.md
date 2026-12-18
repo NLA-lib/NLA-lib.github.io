@@ -11,4 +11,6 @@ order: 1
 
 Theory pages organize definitions, assumptions, and reusable results. Their connections to algorithms are generated from metadata.
 
+[View the Explorer map](/explore/map/)
+
 {{ generated:theory-topics }}

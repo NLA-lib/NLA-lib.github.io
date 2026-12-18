@@ -285,6 +285,30 @@ class MarkdownExplorerTests(unittest.TestCase):
         self.assertEqual(entry['aliases'], ['special recurrence'])
         self.assertIn('special recurrence', entry['search_text'])
 
+    def test_explorer_map_tracks_task_paths_models_and_analyses(self):
+        self.page('map.md', '{{ generated:explorer-map }}', kind='index', id='map', title='Explorer map')
+        self.page('eigenvalues.md', kind='task', id='eigenvalues', title='Eigenvalues', groups=[
+            {'id': 'krylov', 'title': 'Krylov methods', 'algorithms': ['lanczos']}])
+        self.page('lanczos.md', '{{ generated:analyses }}', kind='algorithm', id='lanczos', title='Lanczos',
+                  tasks=['functions'])
+        self.page('exact.md', '{{ generated:analysis-applications }}', kind='analysis', algorithm='lanczos',
+                  id='exact', title='Exact Lanczos')
+        self.page('ordinary.md', kind='implementation', id='ordinary', algorithm='lanczos', title='Ordinary',
+                  status='ready', arithmetic_models=[dict(id='exact', arithmetic='exact'),
+                      dict(id='future', title='Future', requires_program='NLAlib.Unavailable')])
+        self.page('legacy.md', kind='implementation', id='legacy', algorithm='lanczos', title='Legacy',
+                  status='placeholder', superseded_by='ordinary')
+        self.page('child.md', kind='theory', id='child', title='Child', parents=['spectral'])
+        explorer = Explorer(self.site, self.content)
+        tree = explorer.render_body(explorer.pages['index:map'])
+        self.assertEqual(tree.count('/algorithms/lanczos/implementations/ordinary/?model=exact'), 2)
+        self.assertEqual(tree.count('/algorithms/lanczos/analyses/exact/'), 2)
+        self.assertIn('1 implementation · 1 analysis', tree)
+        self.assertIn('Krylov methods', tree)
+        self.assertNotIn('Legacy', tree)
+        self.assertNotIn('model=future', tree)
+        self.assertLess(tree.index('/theory/spectral/'), tree.index('/theory/child/'))
+
     def test_task_local_groups_share_canonical_methods_and_derive_membership(self):
         self.page('eigenvalues.md', '{{ generated:task-groups }}', kind='task', id='eigenvalues', title='Eigenvalues', groups=[
             {'id': 'krylov', 'title': 'Krylov eigenvalue methods', 'algorithms': ['lanczos'],
