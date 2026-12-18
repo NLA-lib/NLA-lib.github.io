@@ -71,7 +71,7 @@ main[data-profile-id] h2{font-style:normal;font-size:1.2rem}.profile-actions .ed
 .theorem-statement .theorem-reaction-slot{position:absolute;right:1rem;bottom:-.9rem;margin:0;z-index:1;max-width:calc(100% - 2rem)}
 .theorem-reaction-slot .editor-reactions,.statement-expanded-activity{gap:.35rem;justify-content:flex-end;padding:.2rem .3rem;background:#ccc;border:0;border-radius:999px}
 .explore-pages .statement-overview:has(details[open]){padding-bottom:1.7rem;margin-bottom:2rem}
-.statement-expanded-activity{display:none;position:absolute;right:1rem;bottom:-.85rem;z-index:1;align-items:center;max-width:calc(100% - 2rem);flex-wrap:wrap;justify-content:flex-end}
+.statement-expanded-activity{display:none;position:absolute;right:2.7rem;bottom:-.85rem;z-index:1;align-items:center;max-width:calc(100% - 3.7rem);flex-wrap:wrap;justify-content:flex-end}
 .explore-pages .theorem-reaction-slot .editor-reaction-chip,.explore-pages .statement-expanded-activity .editor-reaction-chip,.statement-expanded-activity>a{display:inline-flex;box-sizing:border-box;height:28px;align-items:center;justify-content:center;gap:.3rem;padding:0 .5rem;border:1px solid #d5d9df;border-radius:999px;background:#fff;color:inherit;font-size:.85rem;line-height:1;text-decoration:none}
 .explore-pages :is(.theorem-reaction-slot,.statement-expanded-activity) .editor-reaction-chip[aria-pressed="true"]{background:#edf4ff;border-color:#779bd0;color:#234c85}
 .explore-pages :is(.theorem-reaction-slot,.statement-expanded-activity) .editor-reaction-add{color:#fff;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:28px;height:28px;padding:0;border-radius:999px;font-size:1.2rem;line-height:1}

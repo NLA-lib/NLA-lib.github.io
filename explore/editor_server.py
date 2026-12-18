@@ -101,8 +101,9 @@ class Handler(SimpleHTTPRequestHandler):
             if name not in {'editor.js', 'editor.css', 'discussion.js', 'discussion.css', 'discussion.js.LEGAL.txt'}:
                 return self.reply({'error': 'Not found'}, 404)
             return self.reply((ASSETS / name).read_text(), content_type='text/javascript; charset=utf-8' if name.endswith('.js') else 'text/css; charset=utf-8')
-        if not path.startswith('/explore/'):
-            public = {'/': 'index.html', '/design/': 'design/index.html', '/design': 'design/index.html', '/design/routines.html': 'design/routines.html', '/favicon.ico': 'favicon.ico', '/apple-touch-icon.png': 'apple-touch-icon.png'}
+        # The authored home page is built in the Explorer output before site assembly.
+        if path != '/' and not path.startswith('/explore/'):
+            public = {'/design/': 'design/index.html', '/design': 'design/index.html', '/design/routines.html': 'design/routines.html', '/favicon.ico': 'favicon.ico', '/apple-touch-icon.png': 'apple-touch-icon.png'}
             relative = public.get(path)
             if relative is None and re.fullmatch(r'/(?:css|font|vendor)/[A-Za-z0-9_./-]+\.(?:css|js|woff2?|ttf|svg|png)', path):
                 relative = path.lstrip('/')
@@ -113,9 +114,7 @@ class Handler(SimpleHTTPRequestHandler):
                     return self.reply(target.read_bytes(), content_type=self.guess_type(str(target)))
             return self.reply({'error': 'Not found'}, 404)
         # Only built public assets are served, never repository sources or the database.
-        relative = unquote(path.removeprefix('/explore/')) if path.startswith('/explore/') else None
-        if relative is None:
-            return self.reply({'error': 'Not found'}, 404)
+        relative = 'index.html' if path == '/' else unquote(path.removeprefix('/explore/'))
         root = self.application.catalog.explorer.site.resolve()
         file = (root / relative).resolve()
         if not file.is_relative_to(root) or any(part.startswith('.') for part in Path(relative).parts):

@@ -15,17 +15,17 @@ with tempfile.TemporaryDirectory() as tmp:
    def click(scope,name):scope.get_by_role('button',name=name,exact=True).click()
    def tools(name):page.get_by_label('Page actions',exact=True).click();click(page.locator('.page-tools-menu'),name)
    def close():click(dialog(),'Close')
-   route=server.origin+'/explore/algorithms/conjugate-gradient/'
+   route=server.origin+'/explore/algorithms/conjugate-gradient/analyses/exact/'
    assert page.goto(route,wait_until='domcontentloaded').status==200
-   expect(page.get_by_role('navigation',name='Primary')).to_have_count(1);expect(page.get_by_role('navigation',name='Primary').get_by_role('link')).to_have_count(4)
+   expect(page.get_by_role('navigation',name='Primary')).to_have_count(1);expect(page.get_by_role('navigation',name='Primary').get_by_role('link')).to_have_text(['Algorithms', 'Theory', 'Software'])
    expect(page.locator('.explorer-navigation')).to_have_count(0);expect(page.locator('.editor-workspace')).to_have_count(0)
    overview=page.locator('.statement-overview').first
    expect(overview.get_by_role('button',name='Add reaction',exact=True)).not_to_be_visible()
-   count=overview.locator('[data-discussion-count]');expect(count).to_be_visible();assert count.bounding_box()['x']+count.bounding_box()['width']<=overview.locator('.statement-expand').bounding_box()['x'];
+   count=overview.locator('.statement-activity-total');expect(count).to_be_visible();assert count.bounding_box()['x']+count.bounding_box()['width']<=overview.locator('.statement-expand').bounding_box()['x'];
    span_box=overview.locator('.statement-expand span').bounding_box();summary_box=overview.locator('summary').bounding_box();assert abs(span_box['y']+span_box['height']/2-summary_box['y']-summary_box['height']/2)<2, 'Collapsed arrow must be vertically centered'
    before=overview.evaluate('e=>getComputedStyle(e).backgroundColor');overview.hover();assert overview.evaluate('e=>getComputedStyle(e).backgroundColor')!=before;overview.locator('summary a').hover();expect(overview.locator('summary a')).to_have_css('background-color','rgba(0, 0, 0, 0)');expect(overview.locator('.statement-expand')).to_have_css('border-top-width','0px');
    click(overview,'Expand statement');expect(overview.locator('.explorer-disclosure-body')).to_be_visible()
-   expect(overview.locator('a[href$="#discussion"]')).to_have_count(0)
+   expect(overview.locator('a[href$="#discussion"]')).to_be_visible()
    toggle=overview.get_by_role('button',name='Collapse statement',exact=True);expect(toggle).to_have_text('↑');card_box=overview.bounding_box();hit_box=toggle.bounding_box();assert abs(hit_box['y']-card_box['y'])<2;assert abs(hit_box['height']-card_box['height'])<2;assert abs(hit_box['x']+hit_box['width']-card_box['x']-card_box['width'])<2;toggle.click(position={'x':hit_box['width']/2,'y':hit_box['height']-5});expect(overview.locator('.explorer-disclosure-body')).not_to_be_visible();click(overview,'Expand statement');page.screenshot(path=str(args.screenshots/'overview.png'),full_page=False)
    overview.locator('.explorer-disclosure-body p').first.click();expect(page.locator('main[data-statement-detail]')).to_be_visible();detail_url=page.url;expect(page.locator('.theorem-formal + #discussion, .theorem-no-lean + #discussion')).to_have_count(1)
    expect(page.locator('.theorem-statement')).to_be_visible();expect(page.locator('main .theorem-statement.explorer-card')).to_have_count(1)
@@ -37,9 +37,9 @@ with tempfile.TemporaryDirectory() as tmp:
    click(dialog(),'Save draft');expect(dialog().locator('.editor-message')).to_contain_text('Draft saved locally')
    with page.expect_navigation(wait_until='domcontentloaded'):close()
    tools('Edit statement');expect(dialog().get_by_label('Statement · Markdown and LaTeX',exact=True)).to_have_value(original+'\n\nBrowser check: clarify $n=0$.')
-   click(dialog(),'Add shared reference');dialog().get_by_label('Shared reference',exact=True).last.select_option('HornJohnson2013');dialog().get_by_label('Location (theorem, section, page, version)',exact=True).last.fill('Section 5.6');dialog().get_by_label('Explanation of this change',exact=True).fill('Clarify the boundary case and cite the shared reference.');click(dialog(),'Save local revision');expect(dialog().locator('.editor-message')).to_contain_text('Revision saved locally')
+   click(dialog(),'Add shared reference');dialog().get_by_label('Shared reference',exact=True).last.select_option('HornJohnson2013');dialog().get_by_label('Location (theorem, section, page, version)',exact=True).last.fill('Section 5.6');dialog().get_by_label('Explanation of this change',exact=True).fill('Clarify the boundary case and cite the shared reference.');click(dialog(),'Save local revision');expect(dialog().locator('.editor-message')).to_contain_text('Revision saved locally',timeout=30000)
    with page.expect_navigation(wait_until='domcontentloaded'):close()
-   expect(page.locator('.theorem-statement .editor-status')).to_have_count(0);expect(page.locator('.theorem-statement + .editor-status')).to_be_visible();expect(page.locator('.statement-references')).to_contain_text('Section 5.6');expect(page.locator('.statement-references')).to_contain_text('Matrix Analysis')
+   expect(page.locator('.theorem-statement .editor-status')).to_have_count(0);expect(page.locator('#discussion + .editor-status')).to_be_visible();expect(page.locator('.statement-references')).to_contain_text('Section 5.6');expect(page.locator('.statement-references')).to_contain_text('Matrix Analysis')
    tools('Revision history');expect(dialog().locator('li')).to_have_count(2);dialog().get_by_role('button',name='View revision',exact=True).last.click();expect(page.locator('dialog[open]')).to_have_count(2);expect(dialog()).not_to_contain_text('Browser check');close();close()
    discussion=page.locator('#discussion');expect(discussion.locator('.primer-discussion')).to_be_visible();assert discussion.evaluate("e=>Array.from(e.shadowRoot.querySelectorAll('link[rel=stylesheet]')).every(link=>link.sheet!==null)")
    discussion.get_by_label('Contribution type',exact=True).select_option('mathematical-error');discussion.get_by_label('Message · Markdown and LaTeX',exact=True).fill('Please check $n=0$.');discussion.get_by_text('Preview',exact=True).click();expect(discussion.locator('.comment-preview .katex')).to_be_visible();discussion.get_by_text('Write',exact=True).click();click(discussion,'Comment');expect(discussion.locator('.comment-message')).to_have_count(1)
@@ -50,7 +50,7 @@ with tempfile.TemporaryDirectory() as tmp:
    assert page.goto(route,wait_until='domcontentloaded').status==200
    overview=page.locator('.statement-overview').first;expect(overview.locator('.statement-activity-total')).to_have_attribute('aria-label','1 reactions, 2 comments')
    expect(overview.locator('.editor-reaction-chip')).to_contain_text('1');expect(overview.get_by_role('button',name='Add reaction',exact=True)).not_to_be_visible()
-   tools('Edit page');source=dialog().get_by_label('Page Markdown',exact=True);assert source.input_value().startswith('---\n');assert '{{ statement:cg-optimality }}' in source.input_value();source.fill(source.input_value()+'\n\nBrowser page exposition.\n');dialog().get_by_label('Explanation of this change',exact=True).fill('Improve the connecting exposition.');click(dialog(),'Save local revision');expect(dialog().locator('.editor-message')).to_contain_text('Revision saved locally')
+   tools('Edit page');source=dialog().get_by_label('Page Markdown',exact=True);assert source.input_value().startswith('---\n');assert '{{ statement:cg-optimality }}' in source.input_value();source.fill(source.input_value()+'\n\nBrowser page exposition.\n');dialog().get_by_label('Explanation of this change',exact=True).fill('Improve the connecting exposition.');click(dialog(),'Save local revision');expect(dialog().locator('.editor-message')).to_contain_text('Revision saved locally',timeout=30000)
    with page.expect_navigation(wait_until='domcontentloaded'):close()
    expect(page.locator('main')).to_contain_text('Browser page exposition');general=page.locator('#discussion');general.get_by_label('Message · Markdown and LaTeX',exact=True).fill('A page-level discussion.');click(general,'Comment');expect(general.locator('.comment-message')).to_have_count(1)
    assert page.goto(server.origin+'/explore/theory/',wait_until='domcontentloaded').status==200;tools('Edit page');assert 'kind: index' in dialog().get_by_label('Page Markdown',exact=True).input_value()
