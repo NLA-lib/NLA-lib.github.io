@@ -64,7 +64,6 @@ class ExtendedImplementationTests(unittest.TestCase):
 
     def test_matrix_oracle_pages_link_execution_and_separate_passes_from_products(self):
         cases = {
-            'conjugate-gradient/batched-fixed': ('k+1', 'k+1', '0'),
             'arnoldi/ordinary': ('k', 'k', '0'),
             'gmres/batched': ('k', 'k', '0'),
             'minres/full-orthogonalization': ('k', 'k', '0'),

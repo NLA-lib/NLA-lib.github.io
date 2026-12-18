@@ -51,6 +51,15 @@ class MarkdownExplorerTests(unittest.TestCase):
     def page(self, path, body='Some authored prose.', **meta):
         (self.content / path).write_text('---\n' + yaml.safe_dump(meta) + '---\n' + body)
 
+    def test_fixed_horizon_cg_bookmarks_return_to_method(self):
+        self.page('cg.md', '{{ generated:implementations }}', kind='algorithm',
+                  id='conjugate-gradient', title='Conjugate gradient')
+        Explorer(self.site, self.content).build()
+        method = self.site / 'algorithms/conjugate-gradient'
+        for section in ('variants', 'implementations'):
+            old = (method / section / 'batched-fixed/index.html').read_text()
+            self.assertIn('location.replace("/explore/algorithms/conjugate-gradient/"+location.search+location.hash)', old)
+
     def test_replacement_redirect_depends_on_available_evidence(self):
         self.page('lanczos.md', '{{ generated:implementations }}', kind='algorithm',
                   id='lanczos', title='Lanczos')

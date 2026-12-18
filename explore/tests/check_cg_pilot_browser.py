@@ -18,7 +18,8 @@ with sync_playwright() as p:
     page.on('pageerror', lambda error: errors.append(str(error)))
     assert page.goto(base).status == 200
     variants = page.locator('main .explorer-link-card[href*="/implementations/"]')
-    assert variants.count() == 3
+    assert {link.get_attribute('href').rstrip('/').split('/')[-1] for link in variants.all()} == {
+        'ordinary', 'full-reorthogonalization'}
     assert variants.locator('ul, li').count() == 0
     assert page.locator('.katex-error').count() == 0
     page.screenshot(path=str(shots / 'overview.png'), full_page=True)
@@ -81,5 +82,8 @@ with sync_playwright() as p:
     expect(headline.locator('[data-theorem-fallback]')).to_be_visible()
     for model in ['exact', 'relative', 'stored-scalar']:
         assert headline.locator('[data-theorem-model="' + model + '"]:visible').count() > 0
+    for section in ['implementations', 'variants']:
+        page.goto(base + section + '/batched-fixed/')
+        expect(page).to_have_url(base)
     browser.close()
-print('PASS: CG family, separate CG/PCG methods, three implementation headlines, model switching, history/reload, source links, mobile, no-JS; no page errors')
+print('PASS: ordinary and reorthogonalized CG, retired URLs, separate PCG, model switching, history/reload, source links, mobile, no-JS; no page errors')

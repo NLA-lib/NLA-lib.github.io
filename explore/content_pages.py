@@ -1619,6 +1619,8 @@ class Explorer:
         redirects = {'families/cg-type-methods': BASE + 'families/galerkin-methods/',
                      'arithmetic-models': BASE + 'operation-models/'}
         redirects.update(self.implementation_redirects)
+        for section in ('implementations', 'variants'):
+            redirects[f'algorithms/conjugate-gradient/{section}/batched-fixed'] = BASE + 'algorithms/conjugate-gradient/'
         shah_path = 'algorithms/hermitian-spectral-bisection/implementations/'
         for retired in ('shah-eigh-binary-scaling', 'shah-eigh-exact-setup'):
             redirects[shah_path + retired] = BASE + shah_path + 'shah-eigh-automatic-scaling/'
