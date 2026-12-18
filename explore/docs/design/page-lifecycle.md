@@ -184,3 +184,24 @@ validity. See also the [coverage audit](implementation-presentation-audit.md).
 5. Migrate by component across families. Check links, accessibility and
    before/after snapshots for every batch. Remove legacy branches once all
    consumers pass. Make the contract tests mandatory for new pages.
+
+## Layout review for each migration
+
+A fixed section count alone cannot establish a shared layout. The first CG
+migration left a result-ID selector in CSS and legacy preview fragments
+after the structured result. Both survived the structural audit.
+
+1. Serve the built pages from the same snapshot. Check Shah EIGH and the
+   candidate side by side through the footer. Inspect dividers, backgrounds,
+   field padding, input labels, expandable evidence and any missing-data copy.
+2. Exercise every arithmetic model. Check the number of input tables and
+   entries, initialization before the loop, the work units, memory scope and
+   model-specific conclusions. Verify fragment links and reload the selection.
+3. Run the browser comparison on desktop, mobile and with JavaScript disabled.
+   Add the candidate to the browser fixtures when it introduces a new layout
+   case. Preserve the existing Shah fixture as a reference. Use the Python
+   test suite to enforce that shared styles never select individual result IDs.
+
+```sh
+python3 tests/check_implementation_browser.py --site "$HEAD_SITE" --chromium "$CHROMIUM"
+```

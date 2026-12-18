@@ -277,7 +277,7 @@ and under each model for its additions. Omit empty groups.
 | Group | Fields |
 | --- | --- |
 | `contract` | `model_note`, `model_definition`, `certified_model`, `operation_guarantees` |
-| `procedure` | `input`, `output`, `computed_parameters`, `algorithm`, `algorithm_sources` |
+| `procedure` | `input`, `output`, `computed_parameters`, `initialization`, `algorithm`, `algorithm_sources` |
 | `work` | `cost`, `operation_measure`, `operations`, `other_work`, `flop_bound`, `work_breakdown_note` |
 | `space` | `peak_memory`, `peak_by_format`, `storage`, `memory`, `memory_notes` |
 | `evidence` | `cost_sources` for both work and space |
@@ -294,6 +294,12 @@ For a planned variant use `status: placeholder` with a short explanation.
 When a ready sibling covers it, put the sibling ID in `superseded_by`.
 The old route redirects when the successor is available in the pinned library.
 A genuinely different planned variant retains its own listing.
+
+Place model-specific setup in `procedure.initialization`. It appears before
+the shared pseudocode. If the input changes across models, specify the
+complete input in each model and omit the common input. The viewer appends
+model-specific fields to shared ones. Use `operation_measure: instructions`
+with one row in instruction units for a single instruction bound.
 
 After the primary record use optional named Markdown sections. The renderer
 owns their labels and preserves published fragment links. Supported headings

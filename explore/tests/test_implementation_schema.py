@@ -13,6 +13,8 @@ class SchemaTests(unittest.TestCase):
         for page in pages.values():
             if page.kind == 'implementation' and page.meta['status'] == 'ready':
                 with self.subTest(page=page.key):
+                    self.assertNotIn('renderer', page.meta)
+                    self.assertNotIn('generated:cg-', page.body)
                     text = page.source.read_text()
                     self.assertEqual(refresh(text), text)
 
@@ -46,3 +48,9 @@ class SchemaTests(unittest.TestCase):
             with self.subTest(extra=extra), self.assertRaises(ValueError):
                 validate_layout(record + extra, BLOCK)
         validate_layout(record + '## @variant Integer launch\n' + record, BLOCK)
+
+    def test_shared_styles_are_independent_of_result_ids(self):
+        web = Path(__file__).resolve().parents[1] / 'web'
+        for sheet in web.glob('*.css'):
+            with self.subTest(sheet=sheet.name):
+                self.assertNotRegex(sheet.read_text(), r'\[data-result-id\s*=')

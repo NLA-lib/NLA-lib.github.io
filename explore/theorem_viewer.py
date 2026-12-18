@@ -523,12 +523,18 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
     def priced_total(ops):
         return len(ops) == 1 and ops[0].get('total') and 'unit' in ops[0]
 
+    def single_work_bound(data):
+        ops = data.get('operations', [])
+        return (data.get('operation_measure') == 'instructions' and isinstance(ops, list)
+                and len(ops) == 1 and isinstance(ops[0], dict) and ops[0].get('unit') == 'instructions'
+                and set(ops[0]) == {'name', 'count', 'unit', 'guarantee'})
+
     def sections(data):
         content = {}
         for key in ('input', 'output', 'computed_parameters'):
             if key in data:
                 content[key] = interface(key.replace('_', ' ').title(), data[key])
-        for key in ('assumptions', 'accuracy', 'cost', 'algorithm', 'memory_notes', 'model_note'):
+        for key in ('assumptions', 'accuracy', 'cost', 'initialization', 'algorithm', 'memory_notes', 'model_note'):
             if key in data:
                 require(string(data[key]), f'{key} must be Markdown text')
                 content[key] = markdown(data[key])
@@ -571,8 +577,8 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
         if 'other_work' in data:
             require('operations' in data, 'other work needs an operations table')
         if 'operation_measure' in data:
-            require(data['operation_measure'] == 'work' and 'operations' in data,
-                    'operation_measure must be work and accompany an operations table')
+            require(('operations' in data and data['operation_measure'] == 'work') or single_work_bound(data),
+                    'operation_measure needs a work table or a single instruction bound')
         if 'operations' in data:
             ops = data['operations']
             amount = 'Total work' if data.get('operation_measure') == 'work' else 'Count'
@@ -599,14 +605,23 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
                 remaining = {'name': 'Other work', **other}
                 if rest:
                     remaining['operations'] = rest
-                ops = [{'name': 'Total work', 'total': True, 'count': ' + '.join([*terms, other['count']]),
-                        'guarantee': data['cost'], 'operations': [*queries, remaining]}]
-                content.pop('cost')
+                ops = [*queries, remaining]
             content['operation_contracts'] = operation_contracts(ops, markdown, inline)
             introduction = content.pop('cost', '') if len(ops) == 1 and ops[0].get('total') else ''
             costs = breakdown(ops, ('Operation', amount), children_key='operations', notes_key='guarantee',
                               introduction=introduction)
-            if priced_total(ops):
+            if 'other_work' in data:
+                # The components have distinct units. Show each count once above its derivation.
+                components = ' · '.join(inline(term) for term in [*terms, other['count']])
+                content['cost'] = ('<div class="theorem-total-work"><p>' + components + '</p>' +
+                                   markdown(data['cost']) + '</div>' +
+                                   section_breakdown(costs))
+            elif single_work_bound(data):
+                entry = ops[0]
+                content['cost'] = ('<div class="theorem-total-work"><p>' + inline(entry['count']) + ' ' +
+                                   inline(entry['unit']) + '</p>' + content.get('cost', '') + '</div>' +
+                                   section_breakdown(markdown(entry['guarantee'])))
+            elif priced_total(ops):
                 total = ops[0]
                 flop_bound = data.get('flop_bound')
                 if flop_bound is not None:
@@ -688,7 +703,7 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
     require(string(statement_kind), 'label must be text')
     statement_kind = statement_kind.strip()
     primary = primary or statement_kind == 'Main theorem'
-    fields = {*FIELDS, 'computed_parameters', 'cost_sources', 'parameter_definitions', 'algorithm', 'algorithm_sources', 'operations', 'operation_guarantees', 'operation_measure', 'flop_bound', 'work_breakdown_note', 'other_work', 'storage', 'memory', 'peak_memory', 'peak_by_format', 'memory_notes', 'sources', 'finite_execution', 'model_note', 'model_definition', 'certified_model', 'precision_bound', 'precision_conditions', 'corollary'}
+    fields = {*FIELDS, 'initialization', 'computed_parameters', 'cost_sources', 'parameter_definitions', 'algorithm', 'algorithm_sources', 'operations', 'operation_guarantees', 'operation_measure', 'flop_bound', 'work_breakdown_note', 'other_work', 'storage', 'memory', 'peak_memory', 'peak_by_format', 'memory_notes', 'sources', 'finite_execution', 'model_note', 'model_definition', 'certified_model', 'precision_bound', 'precision_conditions', 'corollary'}
     require(set(data) <= fields | {'id', 'title', 'label', 'models'}, 'contains an unknown field')
     common = sections(data)
     models = {model['id']: model for model in page.meta.get('arithmetic_models', [])}
@@ -790,12 +805,13 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
 
     fixed_fields = {'operation-model', 'operation-guarantees', 'algorithm', 'cost', 'operation-counts', 'memory'}
 
-    def field(key, title, content, *, level=3, opened=False):
+    def field(key, title, content, *, level=3, opened=False, model=None):
         if not content:
             return ''
         heading = 'h' + str(level + int(secondary))
         label = '<' + heading + '>' + title + '</' + heading + '>'
-        attributes = ' class="theorem-field theorem-' + key + '" id="' + id_ + '-' + key + '"'
+        anchor = id_ + '-' + key + ('-' + model if model else '')
+        attributes = ' class="theorem-field theorem-' + key + '" id="' + anchor + '"'
         body = '<div class="theorem-field-body">' + content + '</div>'
         if key in fixed_fields:
             return '<section' + attributes + '>' + label + body + '</section>'
@@ -813,22 +829,25 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
                        algorithm_part('output', 'Output', field_content('output')))
     algorithm = '<div class="theorem-interface">' + interface_parts + '</div>'
     algorithm += algorithm_part('computed-parameters', 'Computed internally', field_content('computed_parameters'))
+    algorithm += algorithm_part('initialization', 'Initialization', field_content('initialization'))
     algorithm += algorithm_part('pseudocode', 'Pseudocode', field_content('algorithm'))
     contract_body = field_content('operation_contracts')
     # Keep a custom contract inside its model's panel so the library selection
     # cannot display an empty contracts heading.
     if panels and any('operation_contracts' not in parts for parts in panels.values()):
-        for parts in panels.values():
+        for model, parts in panels.items():
             if contracts := parts.pop('operation_contracts', ''):
-                parts['model_note'] = parts.get('model_note', '') + disclosure(contracts, 'Operation contracts')
+                parts['model_note'] = parts.get('model_note', '') + field(
+                    'operation-guarantees', 'Operation contracts', contracts, model=model)
         contract_body = common.get('operation_contracts', '')
     guarantees = field('operation-guarantees', 'Operation contracts', contract_body)
     operation_model = field('operation-model', 'Operation model', control + field_content('model_note') + guarantees,
                             level=2, opened=True)
     work = field_content('cost')
     memory_body = field_content('memory', 'memory_notes')
-    priced = [part['operations'] for part in [data, *variants.values()] if part.get('operations')]
-    total = priced and all(priced_total(ops) for ops in priced)
+    priced = [part for part in [data, *variants.values()] if part.get('operations')]
+    total = priced and all(priced_total(part['operations']) or single_work_bound(part) or
+                           'other_work' in part for part in priced)
     memory_records = [part for part in [data, *variants.values()] if {'storage', 'memory', 'peak_memory', 'peak_by_format'} & part.keys()]
     peak = memory_records and all('peak_memory' in part or 'peak_by_format' in part for part in memory_records)
     operations = field('operation-counts', 'Total work' if total else 'Operations', work)

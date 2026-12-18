@@ -36,6 +36,7 @@ with sync_playwright() as api:
         page.route('**/*', serve)
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
+        reference = None
         for algorithm, variant, count in examples:
             url = f'http://preview.test/explore/algorithms/{algorithm}/implementations/{variant}/'
             assert page.goto(url).ok
@@ -43,6 +44,24 @@ with sync_playwright() as api:
             assert viewer.locator('section.theorem-operation-counts').count() == 1
             assert viewer.locator('section.theorem-memory').count() == 1
             assert page.get_by_role('heading', name='Algorithm', exact=True).count() == 1
+            assert not page.locator('main .content-placeholder').count(), url
+            # The former Shah-only CSS used the same section tags as the old cards.
+            # Compare computed styles, including the input heading's position.
+            layout = viewer.evaluate('''node => {
+                const css = selector => getComputedStyle(node.querySelector(selector));
+                const input = node.querySelector('.theorem-input');
+                const stacked = input.querySelector('h3').getBoundingClientRect().bottom <=
+                                input.querySelector('.theorem-table').getBoundingClientRect().top;
+                return [stacked, css('.theorem-algorithm').backgroundColor,
+                        css('.theorem-algorithm').borderLeftWidth,
+                        css('.theorem-operation-counts').backgroundColor,
+                        css('.theorem-cost').borderTopWidth,
+                        css('.theorem-algorithm > .theorem-field-body').paddingLeft];
+            }''')
+            if reference is None:
+                reference = layout
+                assert layout == [True, 'rgba(0, 0, 0, 0)', '0px', 'rgba(0, 0, 0, 0)', '1px', '0px'], layout
+            assert layout == reference, (url, layout, reference)
             if javascript:
                 page.evaluate('document.fonts.ready')
                 assert viewer.locator('.katex').count() and not page.locator('.katex-error').count(), url
@@ -55,6 +74,14 @@ with sync_playwright() as api:
                     if javascript:
                         choice.evaluate('input => input.click()')
                         assert choice.is_checked()
+                        if variant == 'ordinary':
+                            assert viewer.locator('.theorem-input table:visible').count() == 1
+                            assert viewer.locator('.theorem-input tbody tr:visible').count() == (4 if key == 'exact' else 3)
+                            if key != 'stored-scalar':
+                                assert viewer.locator('.theorem-op-contract > summary:visible').count() > 0
+                            assert viewer.locator('.theorem-total-work:visible').count() == 1
+                            assert viewer.locator('.theorem-section-breakdown:visible').count() == 2
+                            assert viewer.locator('.theorem-initialization + .theorem-pseudocode').count() == 1
                         assert not viewer.locator(f'[data-theorem-model]:not([data-theorem-model="{key}"]):visible').count()
                     assert viewer.locator(f'[data-theorem-model="{key}"]:visible').count(), (url, key)
                 if javascript:

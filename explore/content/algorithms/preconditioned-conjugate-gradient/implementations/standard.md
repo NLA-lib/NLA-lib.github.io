@@ -7,8 +7,7 @@ title: Standard PCG recurrence
 summary: Apply a supplied inverse preconditioner in the CG recurrence.
 status: ready
 order: 1
-renderer: cg
-source_variant: pcg
+sections_collapsed: true
 arithmetic_models:
 - id: exact
   arithmetic: exact
@@ -17,6 +16,8 @@ library_algorithm: pcg
 search_aliases:
 - preconditioned CG
 ---
+
+Apply the supplied inverse preconditioner to the residual before updating the search direction.
 
 ::: implementation
 schema: implementation/v1
@@ -136,31 +137,7 @@ result:
   - decl:NLAlib.Krylov.CG.HSPCG.staticPeak_solve_le
 ::: end-implementation
 
-## @background
-
-{{ generated:mathematical-method }}
-
-## @procedure
-
-Apply a supplied inverse preconditioner in the CG recurrence.
-
-{{ generated:cg-definition }}
-
-## @contract
-
-{{ generated:arithmetic-model-selector }}
-
-## @resources
-
-{{ generated:cg-resources }}
-
-## @results
-
-{{ generated:cg-accuracy-exact }}
-
-## @coverage
-
-{{ generated:cg-coverage }}
+## @analysis Rounded execution
 
 The [stored rounded implementation from zero](/explore/algorithms/preconditioned-conjugate-gradient/implementations/stored-rounded-zero-start/)
 has its own listing, instruction bound and physical prefix certificate.

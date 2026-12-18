@@ -7,13 +7,14 @@ title: CG with full reorthogonalization
 summary: Project residuals against stored history.
 status: ready
 order: 2
-renderer: cg
-source_variant: reorth
+sections_collapsed: true
 arithmetic_models:
 - id: exact
   arithmetic: exact
   program: blas-matvec
 ---
+
+Project each new residual against the stored history to maintain orthogonality.
 
 ::: implementation
 schema: implementation/v1
@@ -98,29 +99,3 @@ result:
   - decl:NLAlib.Krylov.CG.Reorth.staticCost_solve
   - decl:NLAlib.Krylov.CG.Reorth.staticPeak_solve_le
 ::: end-implementation
-
-## @background
-
-{{ generated:mathematical-method }}
-
-## @procedure
-
-Project residuals against stored history.
-
-{{ generated:cg-definition }}
-
-## @contract
-
-{{ generated:arithmetic-model-selector }}
-
-## @resources
-
-{{ generated:cg-resources }}
-
-## @results
-
-{{ generated:cg-accuracy-exact }}
-
-## @coverage
-
-{{ generated:cg-coverage }}

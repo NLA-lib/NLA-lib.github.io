@@ -7,8 +7,7 @@ title: Ordinary CG
 summary: The standard carried-residual implementation of CG.
 status: ready
 order: 0
-renderer: cg
-source_variant: carried
+sections_collapsed: true
 arithmetic_models:
 - id: exact
   arithmetic: exact
@@ -25,19 +24,16 @@ arithmetic_models:
   program: stored-scalar
 ---
 
+CG solves $\mathbf A\mathbf x=\mathbf b$ for a symmetric positive-definite operator. This implementation carries the residual from one step to the next. It stops when the stored residual self-product is no longer positive or the iteration cap is reached.
+
+The exact model accepts a starting guess. The three rounded guarantees assume a zero start. The [exact CG analysis](/explore/algorithms/conjugate-gradient/#section-mathematical-cg-in-exact-arithmetic) describes the mathematical iterate. The [finite-precision Krylov theory](/explore/theory/finite-precision-krylov/) gives background on perturbed recurrences.
+
 ::: implementation
 schema: implementation/v1
 id: cg-output
 label: Main theorem
 title: Carried-residual CG
 procedure:
-  input:
-  - name: $\mathbf A$
-    type: Real symmetric positive-definite operator
-  - name: $\mathbf b$
-    type: Right-hand side in $\mathbb R^n$
-  - name: $k$
-    type: Nonnegative iteration cap
   output:
   - name: $\widehat{\mathbf x}$
     type: Stored iterate of length $n$
@@ -48,7 +44,7 @@ procedure:
   - name: $\widehat\rho$
     type: Retained residual self-product
   algorithm: |-
-    After the initialization specified for the selected model, repeat at most $k$ times, while the retained $\rho>0$:
+    Repeat at most $k$ times, while the retained $\rho>0$:
 
     1. $\mathbf q\gets\operatorname{matvec}(\mathbf A,\mathbf p)$.
     2. $s\gets\operatorname{dot}(\mathbf p,\mathbf q)$.
@@ -63,14 +59,9 @@ procedure:
     11. $\mathbf p\gets\operatorname{copy}(\mathbf q)$.
     12. $\rho\gets\operatorname{copy}(\rho')$.
 
-    Each assignment denotes a computed operation; $\operatorname{axpy}(a,\mathbf v,\mathbf w)$ updates $\mathbf w$ in place.
-  algorithm_sources:
-  - decl:NLAlib.Krylov.CG.HSCG.Carried.step
-space:
-  memory_notes: Storage is in abstract scalar cells. Oracle backing storage is accounted for separately.
+    Each assignment denotes a computed operation. The call $\operatorname{axpy}(a,\mathbf v,\mathbf w)$ updates $\mathbf w$ in place.
 result:
-  assumptions: Supply live, separated operands with sufficient capacities. The numerical and initialization assumptions
-    depend on the selected model.
+  assumptions: Supply live, separated operands with sufficient capacities.
 models:
   exact:
     contract:
@@ -78,11 +69,24 @@ models:
         arithmetic and an [exact matrix–vector oracle](/explore/operation-models/matrix-vector-oracle/#exact-matvec-oracle)
         for applications of the operator.
     procedure:
-      algorithm: 'Initialize from a supplied guess $\mathbf x_0$: copy $\mathbf b$ into $\mathbf r$, subtract $\mathbf
+      input:
+      - &id001
+        name: $\mathbf A$
+        type: Real symmetric positive-definite operator
+      - &id002
+        name: $\mathbf b$
+        type: Right-hand side in $\mathbb R^n$
+      - &id003
+        name: $k$
+        type: Nonnegative iteration cap
+      - name: $\mathbf{x}_0$
+        type: Initial guess in $\mathbb R^n$
+      initialization: 'Initialize from a supplied guess $\mathbf x_0$: copy $\mathbf b$ into $\mathbf r$, subtract $\mathbf
         A\mathbf x_0$, copy $\mathbf r$ into $\mathbf p$, and compute $\rho=\operatorname{dot}(\mathbf r,\mathbf r)$.
         Vector operations and the matrix–vector product are exact primitives.'
       algorithm_sources:
       - decl:NLAlib.Krylov.CG.HSCG.Carried.solve
+      - decl:NLAlib.Krylov.CG.HSCG.Carried.step
     work:
       cost: The following upper bounds include initialization. Full work and span additionally charge structural instructions
         using the chosen weights.
@@ -128,17 +132,21 @@ models:
         guarantee: Scalar operations, tests and control take a constant number of instructions per round and at initialization.
           At linear work per vector call, all work outside the oracles is $O((n+1)(k+1))$ work units.
     space:
+      peak_memory: $4n+1+S$ abstract cells
       storage:
-      - name: Abstract cell
-        count: $4n+1+S$
+      - name: Supplied storage
+        count: $4n+1$
+      - name: Scratch
+        count: $S=\operatorname{staticPeak}(R,P)$
         details: $P$ is the displayed solver closed over its buffers, and $R$ is its resource model. This static bound
           includes scoped allocations, primitive workspace and query reservation; it is independent of the particular
           right-hand side.
-        parts:
-        - name: Supplied storage
-          count: $4n+1$
-        - name: Scratch
-          count: $S=\operatorname{staticPeak}(R,P)$
+      memory_notes: $S$ bounds temporary storage, including primitive and query workspace. The operator’s backing storage
+        is separate.
+    evidence:
+      cost_sources:
+      - decl:NLAlib.Krylov.CG.HSCG.Carried.staticCost_solve
+      - decl:NLAlib.Krylov.CG.HSCG.Carried.staticPeak_solve_le
     result:
       assumptions: Assume exact scalar arithmetic, vector operations, the matrix–vector oracle and decoded positivity
         tests.
@@ -150,16 +158,21 @@ models:
         The returned residual and direction are those of the same exact recurrence, and the stored scalar is the squared residual norm. It stops at the cap or at zero residual.
       sources:
       - decl:NLAlib.Krylov.CG.HSCG.Carried.runs_solve
-      - decl:NLAlib.Krylov.CG.HSCG.Carried.staticCost_solve
-      - decl:NLAlib.Krylov.CG.HSCG.Carried.staticPeak_solve_le
   relative:
     contract:
       model_note: This result accepts separate scalar, vector and operator error allowances. [Level 1 BLAS](/explore/operation-models/level-one-blas/)
         and [a normwise matrix–vector oracle](/explore/operation-models/matrix-vector-oracle/#matvec-oracle) can specialize
         the allowances when their bounds meet the theorem hypotheses.
     procedure:
-      algorithm: Initialize $\mathbf r$ and $\mathbf p$ by copying $\mathbf b$, then compute $\rho=\operatorname{dot}(\mathbf
+      input:
+      - *id001
+      - *id002
+      - *id003
+      initialization: Initialize $\mathbf r$ and $\mathbf p$ by copying $\mathbf b$, then compute $\rho=\operatorname{dot}(\mathbf
         r,\mathbf r)$. The iterate must initially decode to zero.
+      algorithm_sources:
+      - decl:NLAlib.Krylov.CG.HSCG.Carried.Rounded.solve
+      - decl:NLAlib.Krylov.CG.HSCG.Carried.step
     work:
       cost: The upper budget includes initialization and all capped rounds. Oracle work and vector-operation work have
         their declared charges.
@@ -201,15 +214,19 @@ models:
         guarantee: Scalar operations, tests and control take a constant number of instructions per round and at initialization.
           At linear work per vector call, all work outside the oracles is $O((n+1)(k+1))$ work units.
     space:
+      peak_memory: $4n+1+S$ abstract cells
       storage:
-      - name: Abstract cell
-        count: $4n+1+S$
+      - name: Supplied storage
+        count: $4n+1$
+      - name: Scratch
+        count: $S=\operatorname{staticPeak}(R,P)$
         details: $P$ is the selected closed program. The static scratch includes scoped, primitive and query workspace.
-        parts:
-        - name: Supplied storage
-          count: $4n+1$
-        - name: Scratch
-          count: $S=\operatorname{staticPeak}(R,P)$
+      memory_notes: $S$ bounds temporary storage, including primitive and query workspace. The operator’s backing storage
+        is separate.
+    evidence:
+      cost_sources:
+      - decl:NLAlib.Krylov.CG.HSCG.Carried.Rounded.staticCost_solve
+      - decl:NLAlib.Krylov.CG.HSCG.Carried.Rounded.staticPeak_solve_le
     result:
       assumptions: |-
         Start with $\mathbf x_0=\mathbf 0$. Let $\sigma(\mathbf A)\subseteq[a,a']$ with $a>0$, and choose $0\le E\le1/100$ satisfying
@@ -231,15 +248,21 @@ models:
       sources:
       - decl:NLAlib.Krylov.CG.HSCG.Carried.Rounded.runs_solve
       - decl:NLAlib.Krylov.CG.HSCG.Carried.Rounded.Output.stable
-      - decl:NLAlib.Krylov.CG.HSCG.Carried.Rounded.staticCost_solve
   standard:
     contract:
       model_note: The [Level‑1 BLAS contract](/explore/operation-models/level-one-blas/#blas) derives vector error coefficients
         from unit roundoff and sequential reduction. The [matrix–vector oracle](/explore/operation-models/matrix-vector-oracle/#matvec-oracle)
         supplies its own error allowance.
     procedure:
-      algorithm: Initialize $\mathbf r$ and $\mathbf p$ by copying $\mathbf b$, then compute $\rho=\operatorname{dot}(\mathbf
+      input:
+      - *id001
+      - *id002
+      - *id003
+      initialization: Initialize $\mathbf r$ and $\mathbf p$ by copying $\mathbf b$, then compute $\rho=\operatorname{dot}(\mathbf
         r,\mathbf r)$. The iterate must initially decode to zero.
+      algorithm_sources:
+      - decl:NLAlib.Krylov.CG.HSCG.Carried.Rounded.solve
+      - decl:NLAlib.Krylov.CG.HSCG.Carried.step
     work:
       cost: The upper budget includes initialization and all capped rounds. Oracle work and vector-operation work have
         their declared charges.
@@ -281,15 +304,19 @@ models:
         guarantee: Scalar operations, tests and control take a constant number of instructions per round and at initialization.
           At linear work per vector call, all work outside the oracles is $O((n+1)(k+1))$ work units.
     space:
+      peak_memory: $4n+1+S$ abstract cells
       storage:
-      - name: Abstract cell
-        count: $4n+1+S$
+      - name: Supplied storage
+        count: $4n+1$
+      - name: Scratch
+        count: $S=\operatorname{staticPeak}(R,P)$
         details: $P$ is the selected closed program. The static scratch includes scoped, primitive and query workspace.
-        parts:
-        - name: Supplied storage
-          count: $4n+1$
-        - name: Scratch
-          count: $S=\operatorname{staticPeak}(R,P)$
+      memory_notes: $S$ bounds temporary storage, including primitive and query workspace. The operator’s backing storage
+        is separate.
+    evidence:
+      cost_sources:
+      - decl:NLAlib.Krylov.CG.HSCG.Carried.Rounded.staticCost_solve
+      - decl:NLAlib.Krylov.CG.HSCG.Carried.Rounded.staticPeak_solve_le
     result:
       assumptions: |-
         Start with $\mathbf x_0=\mathbf 0$. Let $\sigma(\mathbf A)\subseteq[a,a']$ with $a>0$, and choose $0\le E\le1/100$ satisfying
@@ -310,7 +337,6 @@ models:
         Here $\|\mathbf v\|_{\mathbf A}^2=\mathbf v^{\mathsf T}\mathbf A\mathbf v$. If $m<k$, the stored recurrence residual is zero. Reaching the cap alone does not imply a requested tolerance.
       sources:
       - decl:NLAlib.Krylov.CG.HSCG.Carried.Rounded.runs_solve_of_model
-      - decl:NLAlib.Krylov.CG.HSCG.Carried.Rounded.staticCost_solve
       - decl:NLAlib.CGRun.quadForm_sub_x_le_four_mul_pow_add
   stored-scalar:
     contract:
@@ -325,12 +351,13 @@ models:
         type: Vector in $\mathbb R^n$
       - name: $k$
         type: Iteration cap
-      algorithm: The certified stored scalar program starts at zero. Every product reads the stored matrix entry by entry;
-        vector operations and dot products are sequential scalar loops.
+      initialization: The certified stored scalar program starts at zero. Every product reads the stored matrix entry
+        by entry; vector operations and dot products are sequential scalar loops.
       algorithm_sources:
       - decl:NLAlib.Krylov.CG.HSCG.Carried.Rounded.Stored.Certification.scalarProgram
     work:
       cost: Work and sequential span are bounded by the same unit-instruction polynomial.
+      operation_measure: instructions
       operations:
       - name: Total unit-cost instructions
         count: $O(n^2k+nk+k+n+1)$
@@ -338,18 +365,19 @@ models:
         guarantee: At most $33n^2k+157nk+242k+50n+127$ instructions, including scalar arithmetic, comparisons, indexing,
           addressing, loops and allocation.
     space:
+      peak_memory: $\leq n^2+4n+1+S$ abstract cells
       storage:
-      - name: Abstract cell
-        count: $\leq n^2+4n+1+S$
+      - name: Initial modeled words
+        count: $n^2+4n+1$
+      - name: Scratch
+        count: $S=\operatorname{staticPeak}(R,P_{\mathrm{scalar}})$
         details: The supplied cells include the stored matrix, right-hand side, three output vectors and retained scalar.
           Scratch is that of the actual scalar tree, including all temporary and primitive/query workspace.
-        parts:
-        - name: Initial modeled words
-          count: $n^2+4n+1$
-        - name: Scratch
-          count: $S=\operatorname{staticPeak}(R,P_{\mathrm{scalar}})$
       memory_notes: |
         Here $S=\operatorname{staticPeak}(R,P_{\mathrm{scalar}})(n,k)$ for the scalar resource model $R$ and the actual stored scalar program. It includes scoped temporary allocations and primitive and query workspace. The initial modeled words include every supplied output capacity, including entries not reached before early exit. These are abstract payload cells; no native byte or bit-storage estimate is asserted.
+    evidence:
+      cost_sources:
+      - decl:NLAlib.Krylov.CG.HSCG.Carried.Rounded.Stored.Certification.scalarProgram_work_le_and_quadForm_le
     result:
       assumptions: |-
         Start with $\mathbf x_0=\mathbf 0$. Let $\sigma(\mathbf A)\subseteq[a,a']$ with $a>0$, and choose $0\le E\le1/100$ satisfying
@@ -390,50 +418,6 @@ models:
       - decl:NLAlib.Krylov.CG.HSCG.Carried.Rounded.Stored.Certification.scalarSpecification
 ::: end-implementation
 
-## @background
-
-{{ generated:mathematical-method }}
-
-## @procedure
-
-The standard carried-residual implementation of CG.
-
-{{ generated:cg-definition }}
-
-## @contract
-
-{{ generated:arithmetic-model-selector }}
-
-The first three models are for the program of the listing, built from vector operations and a matrix–vector product that is a primitive. They differ in what those operations may return. The last model is for a program lowered from it: the matrix is stored entry by entry, and every matrix–vector product and vector operation is written out as scalar loops, so its only primitives are scalar operations and comparisons.
-
-## @resources
-
-These counts are at the level of vector operations and hold for the three models built from BLAS and matvec calls. The stored scalar program has its own instruction count, stated with its theorem.
-
-{{ generated:cg-resources }}
-
-## @results
-
-::: model exact
-{{ generated:cg-accuracy-exact }}
-::: end-model
-
-::: model relative
-{{ generated:cg-accuracy-relative }}
-::: end-model
-
-::: model standard
-{{ generated:cg-accuracy-standard }}
-::: end-model
-
-::: model stored-scalar
-The certified program is `Krylov.CG.HSCG.Carried.Rounded.Stored.scalarProgram`. It starts from $\mathbf{x}_0=\mathbf 0$, and its rounds are those of the listing with each vector operation and each matrix–vector product replaced by scalar loops over the stored entries. Its work is a count of instructions.
+## @analysis Stored scalar error bound
 
 {{ statement:cg-scalar-rounded-operation-count-energy-error }}
-::: end-model
-
-## @coverage
-
-- A certificate for a general starting guess in the rounded models. The rounded theorems above are for the program that starts from $\mathbf{x}_0=\mathbf 0$.
-- The exact and the BLAS-level rounded certificates of the stored program, in which the matrix is stored and the vector operations remain primitives.
-- The finite-precision results about the CG run model are on the theory page [finite-precision Krylov methods](/explore/theory/finite-precision-krylov/), not on this page.

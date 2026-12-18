@@ -471,14 +471,14 @@ class ExtendedImplementationTests(unittest.TestCase):
         axpy = data['models']['oracle-blas']['operations'][1]['operations'][1]
         self.assertIn('One length-$n$ AXPY', output())
         self.assertIn(axpy['count'], output())
-        self.assertIn(r'$\leq k$ matvec calls + ', output())
+        self.assertIn(r'$\leq k$ matvec calls · ', output())
         self.assertIn('>Other work</em>', output())
 
         page = self.pages['implementation:conjugate-gradient/ordinary']
         data = theorem_data(BLOCK.search(page.body)['body'])
         cg = output()
-        self.assertIn(r'$\leq k$ matvec calls + $\leq 7k+3$ vector calls + $O(k+1)$ scalar and control instructions', cg)
-        self.assertIn(r'$\leq k+1$ matvec calls + $\leq 7k+4$ vector calls', cg)
+        self.assertIn(r'$\leq k$ matvec calls · $\leq 7k+3$ vector calls · $O(k+1)$ scalar and control instructions', cg)
+        self.assertIn(r'$\leq k+1$ matvec calls · $\leq 7k+4$ vector calls', cg)
         self.assertIn(r'$\leq 3k$ AXPY calls', cg)
 
     def test_main_theorem_requires_named_interfaces_and_sourced_pseudocode(self):

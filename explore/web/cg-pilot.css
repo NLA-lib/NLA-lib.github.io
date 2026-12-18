@@ -182,41 +182,18 @@ article.explorer-link-card .explorer-card-note a { position: relative; }
   display: grid;
   gap: .45rem;
 }
-:is(.theorem-operation-model, .theorem-cost) > .theorem-field-body > .theorem-field {
-  margin: 0;
-  background: var(--explorer-surface);
-  border-inline-start: var(--explorer-card-rule) solid var(--explorer-border);
-  border-radius: var(--corner-radius);
-}
-:is(.theorem-operation-model, .theorem-cost) > .theorem-field-body > .theorem-field > summary {
-  padding: .65rem clamp(.75rem, 2vw, 1.25rem);
-}
-:is(.theorem-operation-model, .theorem-cost) > .theorem-field-body > .theorem-field > .theorem-field-body {
-  padding: 0 clamp(.75rem, 2vw, 1.25rem) .8rem;
-}
-
-.theorem-viewer > .theorem-algorithm {
-  background: var(--explorer-surface);
-  border-inline-start: var(--explorer-card-rule) solid var(--explorer-border);
-  border-radius: var(--corner-radius);
-}
-.theorem-viewer > .theorem-algorithm > summary { padding: .65rem clamp(.75rem, 2vw, 1.25rem); }
-.theorem-algorithm > .theorem-field-body { padding: 0 clamp(.75rem, 2vw, 1.25rem) .8rem; }
 .theorem-algorithm section h3 { margin: 0; font: 600 1.08rem/1.4 'Source Sans 3', sans-serif; }
 .theorem-interface { display: grid; gap: .6rem; }
-.theorem-interface > section { display: grid; grid-template-columns: 4rem minmax(0, 1fr); gap: .6rem; }
+.theorem-interface > section { display: grid; grid-template-columns: minmax(0, 1fr); gap: .1rem; }
 .theorem-interface h3 { padding-top: .3rem; }
-.theorem-algorithm :is(.theorem-computed-parameters, .theorem-pseudocode) { margin-top: 1rem; }
+.theorem-algorithm :is(.theorem-computed-parameters, .theorem-initialization, .theorem-pseudocode) { margin-top: 1rem; }
 .theorem-algorithm .theorem-pseudocode h3 { margin-bottom: .4rem; }
-@media (max-width: 42rem) {
-  .theorem-interface > section { grid-template-columns: minmax(0, 1fr); gap: .05rem; }
-}
-
-/* Shah’s spectral bisection implementations */
-main:has(.theorem-viewer:is([data-result-id="counted-diagonalization"], [data-result-id="counted-diagonalization-automatic"], [data-result-id="binary-scheduled-diagonalization"])) {
+/* One reading layout for every structured implementation. */
+main:has(.theorem-viewer) {
   & .theorem-viewer > .theorem-algorithm,
   & :is(.theorem-operation-model, .theorem-cost) > .theorem-field-body > .theorem-field,
   & .theorem-algorithm pre {
+    margin-inline: 0;
     background: transparent;
     border: 0;
     border-radius: 0;
@@ -227,7 +204,6 @@ main:has(.theorem-viewer:is([data-result-id="counted-diagonalization"], [data-re
   & :is(.theorem-operation-model, .theorem-cost) > .theorem-field-body > .theorem-field > summary {
     padding: .45rem 0;
   }
-  & .theorem-interface > section { grid-template-columns: minmax(0, 1fr); gap: .1rem; }
   & .theorem-algorithm > .theorem-field-body,
   & :is(.theorem-operation-model, .theorem-cost) > .theorem-field-body > .theorem-field > .theorem-field-body {
     padding: .1rem 0 .65rem;

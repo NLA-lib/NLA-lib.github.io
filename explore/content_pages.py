@@ -451,7 +451,6 @@ class Explorer:
             '<option>structure</option><option>result</option><option>algorithm</option></select></label><button>Search</button></form>'
             '<p id="search-status" role="status"></p><ol id="search-results"></ol><button type="button" id="more-results" hidden>More results</button>'
             '<noscript><p>Use the <a href="/explore/library/modules/">module index</a> to browse without JavaScript.</p></noscript>')
-        self.cg = json.loads((self.api / 'cg-pilot-fragments.json').read_text()) if (self.api / 'cg-pilot-fragments.json').exists() else {}
         moves = self.api / 'module-moves.json'
         self.module_moves = json.loads(moves.read_text())['moves'] if moves.exists() else {}
 
@@ -552,8 +551,6 @@ class Explorer:
                 ''.join(links) + '</ul></nav>') if links else ''
 
     def status(self, page):
-        if page.meta.get('renderer') == 'cg' and page.meta.get('source_variant') not in self.cg:
-            return 'outline'
         return page.meta.get('status', 'outline')
 
     def associated(self, page, relation, reverse=False):
@@ -1274,12 +1271,6 @@ class Explorer:
                         for value in MODEL_FACTS[facet] if facet + ':' + value in present) + '</select></label>'
                 for facet, label in MODEL_FACETS.items() if any(tag.startswith(facet + ':') for tag in present))
             return form.replace('<button>Search</button>', filters + '<button>Search</button>')
-        if slot.startswith('cg-'):
-            source = page.meta.get('source_variant', 'concept')
-            fragment = self.cg.get(source, {}).get(slot)
-            if fragment:
-                return fragment.replace('/conjugate-gradient/variants/carried/', '/conjugate-gradient/implementations/ordinary/').replace('/conjugate-gradient/variants/pcg/', '/preconditioned-conjugate-gradient/implementations/standard/').replace('/conjugate-gradient/variants/reorth/', '/conjugate-gradient/implementations/full-reorthogonalization/')
-            return '<p class="content-placeholder">The detailed CG preview requires matching core-source metadata. This section will be filled by the source adapter.</p>'
         raise ValueError(f'{page.source}: unknown generated section {slot}')
 
     def reference_list(self, kind, keys):
@@ -1619,8 +1610,6 @@ class Explorer:
             body = rendered[page.key]
             if page.kind == 'implementation':
                 body = '<p class="eyebrow">Implementation of ' + self.link(self.pages['algorithm:' + page.meta['algorithm']]) + '</p>' + body
-            if page.meta.get('renderer') == 'cg' and page.meta.get('source_variant') in self.cg:
-                body += '<p class="record-link">Implementation preview from the current computational core · <a href="/explore/api/v1/cg-pilot.json">Source metadata</a></p>'
             if self.status(page) == 'placeholder':
                 body = '<p class="content-status">Placeholder · page structure only</p>' + body
             self.write(page.path, page.meta['title'], body, active)
