@@ -51,6 +51,42 @@ class MarkdownExplorerTests(unittest.TestCase):
     def page(self, path, body='Some authored prose.', **meta):
         (self.content / path).write_text('---\n' + yaml.safe_dump(meta) + '---\n' + body)
 
+    def test_analysis_routes_and_model_backlinks(self):
+        for algorithm in ['lanczos', 'lanczos-fa']:
+            self.page('fa.md' if algorithm == 'lanczos-fa' else 'lanczos.md', '{{ generated:analyses }}', kind='algorithm', id=algorithm, title=algorithm)
+            self.page(algorithm + '-exact.md', '{{ generated:analysis-applications }}', kind='analysis',
+                      id='exact', algorithm=algorithm, title=algorithm + ' exact')
+        self.page('ordinary.md', 'An implementation.', kind='implementation', id='ordinary',
+                  algorithm='lanczos', title='Ordinary Lanczos', arithmetic_models=[
+                      dict(id='exact', arithmetic='exact', analyses=['lanczos/exact']),
+                      dict(id='other', title='Other model', requires_program='NLAlib.Other',
+                           analyses=['lanczos/exact'])])
+        explorer = Explorer(self.site, self.content)
+        exact = explorer.pages['analysis:lanczos/exact']
+        self.assertEqual(exact.url, '/explore/algorithms/lanczos/analyses/exact/')
+        self.assertIn(exact.url, explorer.render_body(explorer.pages['algorithm:lanczos']))
+        links = explorer.render_body(exact)
+        self.assertIn('/implementations/ordinary/?model=exact', links)
+        self.assertNotIn('?model=other', links)
+        self.assertNotIn('ordinary', explorer.render_body(explorer.pages['analysis:lanczos-fa/exact']))
+
+    def test_analysis_dependencies_and_invalid_references(self):
+        self.page('lanczos.md', '{{ generated:analyses }}', kind='algorithm', id='lanczos', title='Lanczos')
+        def analysis(name, dependency):
+            self.page(name + '.md', '{{ generated:analysis-applications }}\n\n{{ generated:analysis-dependencies }}',
+                      kind='analysis', id=name, algorithm='lanczos', title=name,
+                      analysis_dependencies=['lanczos/' + dependency])
+        analysis('exact', 'other')
+        with self.assertRaisesRegex(ValueError, 'unknown analysis_dependencies'):
+            load_pages(self.content)
+        analysis('other', 'exact')
+        with self.assertRaisesRegex(ValueError, 'Cycle in analysis_dependencies'):
+            load_pages(self.content)
+        self.page('ordinary.md', kind='implementation', id='ordinary', algorithm='lanczos', title='Ordinary',
+                  arithmetic_models=[dict(id='exact', arithmetic='exact', analyses=['lanczos/absent'])])
+        with self.assertRaisesRegex(ValueError, 'invalid or duplicate analyses'):
+            load_pages(self.content)
+
     def test_fixed_horizon_cg_bookmarks_return_to_method(self):
         self.page('cg.md', '{{ generated:implementations }}', kind='algorithm',
                   id='conjugate-gradient', title='Conjugate gradient')

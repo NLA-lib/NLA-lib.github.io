@@ -10,12 +10,15 @@ order: 0
 sections_collapsed: true
 arithmetic_models:
 - id: exact
+  analyses: [conjugate-gradient/exact]
   arithmetic: exact
 - id: relative
+  analyses: [conjugate-gradient/perturbed]
   arithmetic: relative-error
   program: relative-blas-matvec
   aliases: [standard, sequential, pairwise]
 - id: stored-scalar
+  analyses: [conjugate-gradient/perturbed]
   arithmetic: standard
   program: stored-scalar
 ---
@@ -221,8 +224,19 @@ models:
         $$\widehat{\mathbf x}=\mathsf{cg}(\mathbf A,\mathbf b,\mathbf x_0,m).$$
 
         The returned residual and direction are those of the same exact recurrence, and the stored scalar is the squared residual norm. It stops at the cap or at zero residual.
+
+        If the spectrum lies in $[a,a']$ with $a>0$, set $\kappa=a'/a$. Applying the Chebyshev bound at the completed step $m$ gives
+
+        $$\|\mathbf x_\star-\widehat{\mathbf x}\|_{\mathbf A}^2
+        \le 4\left(\frac{\sqrt\kappa-1}{\sqrt\kappa+1}\right)^{2m}
+        \|\mathbf x_\star-\mathbf x_0\|_{\mathbf A}^2,$$
+
+        where $\mathbf A\mathbf x_\star=\mathbf b$.
       sources:
       - decl:NLAlib.Krylov.CG.HSCG.Carried.runs_solve
+      - if_declaration: NLAlib.Krylov.CG.HSCG.Carried.runs_solve_chebyshev
+        present: decl:NLAlib.Krylov.CG.HSCG.Carried.runs_solve_chebyshev
+        absent: result:cg-chebyshev-bound
       - if_declaration: NLAlib.Krylov.Oracle.cg_oracleCost
         present: decl:NLAlib.Ops.BatchedOperatorOp.matvec_meets
       - if_declaration: NLAlib.Krylov.Oracle.cg_oracleCost
@@ -312,7 +326,7 @@ models:
 
         Decoded comparisons are exact. Scalar error is at most $u$, dot error at most $d_n$, vector-update error at most $e_a$, and matrix–vector error at most $e_m\|\mathbf A\|_2\|\mathbf v\|_2$, with $\max\{u,d_n,e_a,e_m\}\le E$.
       accuracy: |-
-        Put $\kappa=a'/a$. The run succeeds for some $m\le k$, and its physical output obeys, for $\mathbf A\mathbf x_\star=\mathbf b$,
+        The run completes $m\le k$ steps. For $m>0$ the computed states satisfy the perturbed CG recurrence with $\varepsilon=E$ over those $m$ steps. For $m=0$ the output is the initial iterate. With $\kappa=a'/a$ and $\mathbf A\mathbf x_\star=\mathbf b$, the returned iterate satisfies
 
         $$\begin{aligned}
         \|\mathbf x_\star-\widehat{\mathbf x}\|_{\mathbf A}^2
@@ -375,7 +389,7 @@ models:
 
         Decoded comparisons are exact. Scalar arithmetic has unit roundoff $u\ge0$. The sequential vector loops and stored matrix–vector product satisfy `Standard.Accuracy` for the common allowance $E$, including $16u\le E$. No BLAS or matvec correctness callback is assumed at this scalar endpoint.
       accuracy: |-
-        Put $\kappa=a'/a$. The run succeeds for some $m\le k$, and its physical output obeys, for $\mathbf A\mathbf x_\star=\mathbf b$,
+        The run completes $m\le k$ steps. For $m>0$ the computed states satisfy the perturbed CG recurrence with $\varepsilon=E$ over those $m$ steps. For $m=0$ the output is the initial iterate. With $\kappa=a'/a$ and $\mathbf A\mathbf x_\star=\mathbf b$, the returned iterate satisfies
 
         $$\begin{aligned}
         \|\mathbf x_\star-\widehat{\mathbf x}\|_{\mathbf A}^2

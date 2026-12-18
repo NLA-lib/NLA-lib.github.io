@@ -9,14 +9,36 @@ Library reference are generated at build time.
 Start with `tasks/eigenvalues.md` for task-specific organization,
 `algorithms/lanczos/index.md` for a shared algorithm, or
 `theory/matrix-polynomials.md` for a theory page belonging to two subjects.
-`algorithms/conjugate-gradient/index.md` shows editable theorem prose backed by
+`algorithms/conjugate-gradient/analyses/exact.md` shows editable theorem prose backed by
 extracted Lean statements.
+
+## Mathematical analyses
+
+Start with [Exact CG](algorithms/conjugate-gradient/analyses/exact.md).
+Give each analysis a unique UID, `kind: analysis`, a parent `algorithm`, an
+`id` scoped to that parent, a title, a one-line summary and an order.
+Use `algorithms/<algorithm>/analyses/<id>.md`. The algorithm overview puts
+`{{ generated:analyses }}` under Mathematical analyses after Implementations.
+
+Describe the mathematical object, assumptions and implications. Import shared
+statements using `{{ statement:<id> }}`. For background, list global topic IDs
+in `theory` and use `{{ generated:theory }}`. For an analysis that uses another
+analysis, list qualified IDs in `analysis_dependencies` and render them with
+`{{ generated:analysis-dependencies }}`. Dependencies may cross algorithms.
+
+On each applicable implementation model, set e.g.
+`analyses: [conjugate-gradient/perturbed]` in `arithmetic_models`.
+State the actual correspondence, parameter bounds and Lean sources in the
+model's result. The renderer adds links there and generates the reverse links
+under `{{ generated:analysis-applications }}` on the analysis page. A reverse
+link selects that model. Empty application sections disappear. Keep direct
+program guarantees on the implementation even when it links to an analysis.
 
 ## Choosing where a guarantee belongs
 
 A canonical URL is a stable navigation identity. It does not establish that its subject is
 a canonical mathematical algorithm. Only genuinely canonical mathematical methods get
-separate exact-arithmetic theory on their method pages. CG's mathematical iterate is an
+a separate exact-arithmetic analysis. CG's mathematical iterate is an
 example: implementation recurrences link to that analysis through correspondence results.
 PCG has its own mathematical hypotheses and analysis. An exact randomized estimator such as
 GN can also have mathematical probability bounds on its method page.
@@ -92,6 +114,10 @@ Write an introduction here. Ordinary Markdown lists, links, code, and $math$ wor
 ## Implementations
 
 {{ generated:implementations }}
+
+## Mathematical analyses
+
+{{ generated:analyses }}
 
 ## Mathematical background
 

@@ -33,8 +33,8 @@ from rendering import (INDEX_SIZES_LABEL, INDEX_SIZES_TIP, badge, commentary_htm
                        prose_html, split_notes)
 
 BASE = '/explore/'
-KINDS = {'home', 'index', 'task', 'family', 'algorithm', 'implementation', 'theory'}
-RELATIONS = {'tasks': 'task', 'theory': 'theory', 'prerequisites': 'theory',
+KINDS = {'home', 'index', 'task', 'family', 'algorithm', 'implementation', 'analysis', 'theory'}
+RELATIONS = {'analysis_dependencies': 'analysis', 'tasks': 'task', 'theory': 'theory', 'prerequisites': 'theory',
              'parents': 'theory', 'uses': 'algorithm', 'families': 'family'}
 MARKER = re.compile(r'^\{\{\s*generated:([a-z-]+)\s*\}\}\s*$', re.M)
 MODEL_BLOCK = re.compile(r'^::: model ([a-z0-9][a-z0-9-]*)[ \t]*\n(.*?)^::: end-model[ \t]*$', re.M | re.S)
@@ -158,7 +158,7 @@ class Page:
 
     @property
     def key(self):
-        return self.kind + ':' + (self.meta['algorithm'] + '/' if self.kind == 'implementation' else '') + self.meta['id']
+        return self.kind + ':' + (self.meta['algorithm'] + '/' if self.kind in {'implementation', 'analysis'} else '') + self.meta['id']
 
     @property
     def path(self):
@@ -166,6 +166,8 @@ class Page:
             return ''
         if self.kind == 'index':
             return self.meta['id']
+        if self.kind == 'analysis':
+            return 'algorithms/' + self.meta['algorithm'] + '/analyses/' + self.meta['id']
         if self.kind == 'implementation':
             return 'algorithms/' + self.meta['algorithm'] + '/implementations/' + self.meta['id']
         return {'family': 'families', 'algorithm': 'algorithms', 'task': 'tasks', 'theory': 'theory'}[self.kind] + '/' + self.meta['id']
@@ -198,8 +200,8 @@ def load_pages(directory, overrides=None):
             raise ValueError(f'{file}: use module_prefixes instead of retired library_topics')
         if meta['kind'] not in KINDS or not re.fullmatch(r'[a-z0-9][a-z0-9-]*', str(meta['id'])):
             raise ValueError(f'{file}: invalid kind or id')
-        if meta['kind'] == 'implementation' and not meta.get('algorithm'):
-            raise ValueError(f'{file}: implementation requires algorithm')
+        if meta['kind'] in {'implementation', 'analysis'} and not isinstance(meta.get('algorithm'), str):
+            raise ValueError(f'{file}: {meta["kind"]} requires algorithm')
         if 'requires_certificate' in meta and (
                 meta['kind'] != 'implementation' or not isinstance(meta['requires_certificate'], str)
                 or not re.fullmatch(r"NLAlib(?:\.[\w']+)+", meta['requires_certificate'])):
@@ -326,16 +328,35 @@ def load_pages(directory, overrides=None):
                     if key not in pages or key in seen:
                         raise ValueError(f'{page.source}: invalid grouped implementation {identifier}')
                     seen.add(key)
+        if 'analysis_dependencies' in page.meta and page.kind != 'analysis':
+            raise ValueError(f'{page.source}: only analyses have analysis_dependencies')
+        if 'analyses' in page.meta:
+            raise ValueError(f'{page.source}: declare analyses on individual arithmetic models')
+        for model in page.meta.get('arithmetic_models', []):
+            refs = model.get('analyses', [])
+            if (not isinstance(refs, list) or any(not isinstance(ref, str) or 'analysis:' + ref not in pages
+                                                  for ref in refs) or len(set(refs)) != len(refs)):
+                raise ValueError(f'{page.source}: invalid or duplicate analyses for {model["id"]}')
         for relation, kind in RELATIONS.items():
             values = page.meta.get(relation, [])
             if not isinstance(values, list):
                 raise ValueError(f'{page.source}: {relation} must be a list')
             for value in values:
-                if kind + ':' + value not in pages:
+                if not isinstance(value, str) or kind + ':' + value not in pages:
                     raise ValueError(f'{page.source}: unknown {relation} reference {value}')
-        if page.kind == 'implementation' and 'algorithm:' + page.meta['algorithm'] not in pages:
-            raise ValueError(f'{page.source}: unknown parent algorithm')
-    for kind, relation in [('theory', 'parents'), ('theory', 'prerequisites'), ('algorithm', 'uses')]:
+        if page.kind in {'implementation', 'analysis'}:
+            parent = pages.get('algorithm:' + page.meta['algorithm'])
+            if not parent:
+                raise ValueError(f'{page.source}: unknown parent algorithm')
+            if page.kind == 'analysis':
+                if MARKER.findall(parent.body).count('analyses') != 1:
+                    raise ValueError(f'{parent.source}: expected one generated:analyses section')
+                markers = MARKER.findall(page.body)
+                if markers.count('analysis-applications') != 1:
+                    raise ValueError(f'{page.source}: expected one generated:analysis-applications section')
+                if page.meta.get('analysis_dependencies') and markers.count('analysis-dependencies') != 1:
+                    raise ValueError(f'{page.source}: expected one generated:analysis-dependencies section')
+    for kind, relation in [('analysis', 'analysis_dependencies'), ('theory', 'parents'), ('theory', 'prerequisites'), ('algorithm', 'uses')]:
         visited, active = set(), set()
         def visit(key):
             if key in active:
@@ -473,6 +494,17 @@ class Explorer:
         names = [html.escape(model['title']) for model in page.meta.get('arithmetic_models', [])
                  if theorem_viewer.model_available(model, self.records['declarations'])]
         return before + '; '.join(names) + after if names else ''
+
+    def analysis_applications(self, page):
+        identifier = page.key.removeprefix('analysis:')
+        links = []
+        for impl in self.pages.values():
+            for model in impl.meta.get('arithmetic_models', []):
+                if (identifier in model.get('analyses', [])
+                        and theorem_viewer.model_available(model, self.records['declarations'])):
+                    label = html.escape(impl.meta['title'] + ' · ' + model['title'])
+                    links.append(f'<li><a href="{impl.url}?model={model["id"]}">{label}</a></li>')
+        return '<ul>' + ''.join(links) + '</ul>' if links else ''
 
     def implementation_groups(self, algorithm):
         siblings = {p.meta['id']: p for p in self.pages.values() if p.kind == 'implementation'
@@ -1182,6 +1214,13 @@ class Explorer:
             return self.cards(self.associated(page, 'families') if page.kind == 'algorithm' else
                               [p for p in self.pages.values() if p.kind == 'family' and
                                (page.kind != 'task' or page.meta['id'] in p.meta.get('tasks', []))])
+        if slot == 'analyses':
+            return self.cards(p for p in self.pages.values() if p.kind == 'analysis'
+                              and p.meta['algorithm'] == page.meta['id'])
+        if slot == 'analysis-dependencies':
+            return self.cards(self.associated(page, 'analysis_dependencies'))
+        if slot == 'analysis-applications':
+            return self.analysis_applications(page)
         if slot == 'implementations':
             return self.implementation_cards(page)
         if slot == 'mathematical-method':
@@ -1260,7 +1299,7 @@ class Explorer:
                            if kind != 'guides' or self.records['guides'])
         if slot == 'search':
             form = self.search_form.replace('<option>variant</option>', '<option>implementation</option>')
-            for kind in ['family', 'implementation', 'task', 'theory', 'guide', 'software']:
+            for kind in ['family', 'analysis', 'implementation', 'task', 'theory', 'guide', 'software']:
                 if '<option>' + kind + '</option>' not in form:
                     form = form.replace('<option>algorithm</option>', '<option>algorithm</option><option>' + kind + '</option>')
             # Offer only the model facts that some record of this snapshot has.
@@ -1302,7 +1341,8 @@ class Explorer:
             rendered, identifier, sources = theorem_viewer.render(match['body'], page, markdown, self.viewer_evidence,
                                                                   self.records['declarations'], optional_result=match['kind'] == 'implementation',
                                                                   legacy_profiles=self.legacy_profiles,
-                                                                  secondary=bool(structured and viewers))
+                                                                  secondary=bool(structured and viewers),
+                                                                  analysis_link=lambda ref: self.link(self.pages['analysis:' + ref]))
             if identifier in viewers:
                 raise ValueError(f'{page.source}: duplicate implementation theorem id {identifier}')
             viewers.add(identifier)
@@ -1610,8 +1650,8 @@ class Explorer:
                       'theory' if page.kind == 'theory' or page.key in {'index:theory', 'index:operation-models'} else
                       'library' if page.key == 'index:library' else '' if page.kind == 'home' or page.key in {'index:search', 'index:api-reference'} else 'algorithms')
             body = rendered[page.key]
-            if page.kind == 'implementation':
-                body = '<p class="eyebrow">Implementation of ' + self.link(self.pages['algorithm:' + page.meta['algorithm']]) + '</p>' + body
+            if page.kind in {'implementation', 'analysis'}:
+                body = '<p class="eyebrow">' + page.kind.capitalize() + ' of ' + self.link(self.pages['algorithm:' + page.meta['algorithm']]) + '</p>' + body
             if self.status(page) == 'placeholder':
                 body = '<p class="content-status">Placeholder · page structure only</p>' + body
             self.write(page.path, page.meta['title'], body, active)

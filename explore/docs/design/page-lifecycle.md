@@ -6,8 +6,7 @@ The implementation schema, shared resource sections, named supplements,
 refresh command and presentation audit are available. All 97 ready pages in
 the migration use the same schema. Three placeholders have no verified
 procedure to render. See the [authoring guide](../../content/README.md)
-and [current architecture](explorer-architecture.md). Algorithm theory routes,
-application relations and dependency-driven editorial review remain proposals.
+and [current architecture](explorer-architecture.md). Analysis routes and model links are available. Dependency-driven editorial review remains a proposal.
 
 ## One contract for each page kind
 
@@ -19,9 +18,9 @@ change to this contract and a cross-family test.
 
 | Page | Reading order | Owns |
 | --- | --- | --- |
-| Algorithm | Short purpose and mathematical input/output, Implementations, Theory, Background | Method and choices between variants. Generate both sets of cards with model coverage and one-line summaries. |
+| Algorithm | Short purpose and mathematical input/output, Implementations, Mathematical analyses, Background | Method and choices between variants. Generate both sets of cards with model coverage and one-line summaries. |
 | Implementation | Operation model, Algorithm, Costs, Results, Precision in bits when applicable, Source guide, Related implementations | Executable steps, model contracts, resource evidence, correspondence and specialized guarantees. |
-| Algorithm theory | Question and headline result, mathematical object, assumptions, results, applications to implementations, proof guide | An analysis of a specified iterate, recurrence or other object. Link each application back to its model. |
+| Analysis | Question and headline result, mathematical object, assumptions, results, applications to implementations, proof guide | An analysis of a specified iterate, recurrence or other object. Link each application back to its model. |
 | Global Theory | Existing topic structure | Reusable mathematical background spanning methods. |
 | Library | Generated declaration reference | Exact Lean statements, sources and dependencies. |
 
@@ -64,23 +63,17 @@ and new per-page renderers for layout decisions.
 
 ## How a result applies
 
-Proposed source for an analysis is
-`content/algorithms/<algorithm>/theory/<slug>.md` with kind
-`algorithm-theory` and route `/explore/algorithms/<algorithm>/theory/<slug>/`.
-Generate the parent list and backlinks. Store the application once on the
-implementation's arithmetic model. The following illustrates the relation
-shape only. Angle brackets stand for reviewed IDs or text. The current parser
-does not accept this extension.
+Each analysis lives at `content/algorithms/<algorithm>/analyses/<id>.md`.
+The [authoring guide](../../content/README.md#mathematical-analyses) describes the fields and generated sections.
+An arithmetic model lists its applicable analyses once. The result on that model
+supplies the correspondence, parameters and Lean evidence. The links identify
+relevant mathematics and do not certify every result on the destination page.
 
 ```yaml
 arithmetic_models:
   - id: exact
-    applications:
-      - theory: algorithm-theory:conjugate-gradient/exact
-        via: ["<Lean declaration identifying the returned iterate>"]
-        parameters: "<initial guess, effective step index, stopping convention>"
-        results: ["<stable result group ID>"]
-        conditions: "<remaining assumptions for this group>"
+    arithmetic: exact
+    analyses: [conjugate-gradient/exact]
 ```
 
 * **Exact CG.** Prove that execution returns the mathematical iterate with

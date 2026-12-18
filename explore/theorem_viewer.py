@@ -313,7 +313,7 @@ def operation_contracts(rows, markdown, inline, *, prices=False, show_usage=True
     return ''.join(items)
 
 
-def render(body, page, markdown, evidence, declarations=(), *, primary=False, optional_result=False, legacy_profiles=None, secondary=False):
+def render(body, page, markdown, evidence, declarations=(), *, primary=False, optional_result=False, legacy_profiles=None, secondary=False, analysis_link=None):
     def require(condition, message):
         if not condition:
             raise ValueError(f'{page.source}: implementation theorem {message}')
@@ -892,9 +892,15 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
     if not has_result:
         return result + '</div>', id_, sources
     heading = 'h3' if secondary else 'h2'
+    if analysis_link and not secondary:
+        for model, parts in panels.items():
+            refs = models[model].get('analyses', [])
+            if refs:
+                links = ', '.join(analysis_link(ref) for ref in refs)
+                parts['analyses'] = '<p>See ' + links + ' for the mathematical analysis.</p>'
     result += ('<section class="implementation-results" aria-labelledby="' + id_ + '-results"><' + heading + ' id="' +
                id_ + '-results">Results</' + heading + '>' + result_header(id_, statement_kind, title) + guarantee +
-               field('sources', 'Lean statements and details', field_content('sources'), level=4) + '</article>')
+               field('sources', 'Lean statements and details', field_content('sources'), level=4) + field_content('analyses') + '</article>')
 
     corollaries = [(model, section['corollary']) for model, section in [(None, data), *variants.items()]
                    if 'corollary' in section]

@@ -10,6 +10,7 @@ order: 2
 sections_collapsed: true
 arithmetic_models:
 - id: exact
+  analyses: [conjugate-gradient/exact]
   arithmetic: exact
 ---
 

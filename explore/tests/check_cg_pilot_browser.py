@@ -23,6 +23,18 @@ with sync_playwright() as p:
     assert variants.locator('ul, li').count() == 0
     assert page.locator('.katex-error').count() == 0
     page.screenshot(path=str(shots / 'overview.png'), full_page=True)
+    analyses = page.locator('main .explorer-link-card[href*="/analyses/"]')
+    assert [link.get_attribute('href').rstrip('/').split('/')[-1] for link in analyses.all()] == [
+        'exact', 'perturbed', 'lanczos']
+    for analysis, count in [('exact', 14), ('perturbed', 13), ('lanczos', 3)]:
+        assert page.goto(base + 'analyses/' + analysis + '/').status == 200
+        assert page.locator('.statement-overview').count() == count
+        assert not page.locator('.katex-error').count()
+        assert page.locator('main .eyebrow a').get_attribute('href') == '/explore/algorithms/conjugate-gradient/'
+        if analysis == 'perturbed':
+            page.locator('main a[href$="ordinary/?model=stored-scalar"]').click()
+            expect(page.locator('[data-theorem-picker] input:checked').first).to_have_value('stored-scalar')
+    page.goto(base)
     page.get_by_role('link', name='Ordinary CG', exact=True).click()
     page.evaluate('document.fonts.ready')
     assert page.locator('.katex').count() > 0
@@ -34,9 +46,13 @@ with sync_playwright() as p:
     choices = picker.locator('input')
     assert choices.evaluate_all('(xs) => xs.map(x => x.value)') == ['exact', 'relative', 'stored-scalar']
     expect(picker.locator('input:checked')).to_have_value('exact')
+    analysis_link = viewer.locator('.implementation-results a[href*="/analyses/"]:visible')
+    expect(analysis_link).to_have_text('Exact CG')
     for model in ['stored-scalar', 'relative']:
+
         picker.locator('label').filter(has=page.locator('input[value="' + model + '"]')).click()
         expect(picker.locator('input:checked')).to_have_value(model)
+        expect(analysis_link).to_have_text('Perturbed CG')
         assert viewer.locator('[data-theorem-model="' + model + '"]:visible').count() > 0
         assert viewer.locator('[data-theorem-model]:visible').evaluate_all(
             '(panels, model) => panels.every(p => p.dataset.theoremModel === model)', model)

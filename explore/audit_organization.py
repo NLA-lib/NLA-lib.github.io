@@ -50,6 +50,8 @@ def audit(explorer):
             decision += ' Implementations: ' + (', '.join(children) if children else 'none curated') + '.'
             if meta.get('uses'):
                 decision += ' Components: ' + ', '.join(meta['uses']) + '.'
+        elif page.kind == 'analysis':
+            decision = f'Mathematical analysis of {meta["algorithm"]} with model-specific application links.'
         elif page.kind == 'implementation':
             decision = f'Execution page under {meta["algorithm"]}; preserves its parent method and arithmetic-specific scope.'
             if meta.get('status') == 'placeholder':

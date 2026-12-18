@@ -40,9 +40,7 @@ Global family pages remain shared conceptual references. A task group can link a
 family while selecting only the members relevant to that task. The Algorithms
 entry point does not also show a parallel global family or method list.
 
-Galerkin methods contains CG, PCG, Block CG, and FOM. The CG page owns the mathematical
-iterate and its exact guarantees; carried-residual and fully reorthogonalized
-recurrences link back to that one analysis. PCG has a separate mathematical page:
+Galerkin methods contains CG, PCG, Block CG, and FOM. CG groups Exact CG, Perturbed CG and the CG–Lanczos correspondence under Mathematical analyses. Both exact implementations link to Exact CG. The rounded models of ordinary CG link to Perturbed CG. PCG has a separate mathematical page:
 its preconditioned search spaces and spectral hypotheses must not be mixed with
 unpreconditioned CG statements.
 
