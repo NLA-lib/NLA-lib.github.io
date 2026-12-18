@@ -28,82 +28,94 @@ arithmetic_models:
 search_aliases: [SIGN, capped matrix sign, Newton–Schulz sign]
 ---
 
-::: implementation-theorem
+::: implementation
+schema: implementation/v1
 id: stored-sign
 label: Main theorem
 title: Capped Newton–Schulz matrix sign
-input:
-- name: $\mathbf{A}$
-  type: Stored complex $n\times n$ matrix
-- name: $\varepsilon,b$
-  type: Tolerance and scale, stored in that order
-- name: Iteration cap
-  type: Nonnegative integer
-- name: Output block
-  type: Separate writable $n\times n$ complex buffer
-output:
-- name: $\widehat{\mathbf{X}}$
-  type: Stored $n\times n$ capped sign iterate
-algorithm: |-
-  ```text
-  allocate t[5], W[2*n*n], V[2*n*n]
-  den = rounded_index_literal(4*n)
-  eta = epsilon / den; lo = -eta; one = literal(1)
-  X = HermitianScale(A, b)
-  W = matmul(X, X)
-  V = HermitianShift(W, one)
-  failed = any real or imaginary word of V lies outside [lo, eta]
-  repeat at most cap times while failed:
-      V = -HermitianShift(W, literal(3))
-      W = matmul(X, V)
-      X = HermitianAverage(W, literal(4))
-      W = matmul(X, X)
-      V = HermitianShift(W, one)
-      failed = any word of V lies outside [lo, eta]
-  release scratch; return X
-  ```
-algorithm_sources:
-- decl:NLAlib.Sign.signRoutine
-- decl:NLAlib.Sign.round
-- decl:NLAlib.Sign.test
-cost: |-
-  The certificate charges the complete static instruction manifest at the supplied operation weights. For $t$ executed updates the listing invokes $2t+1$ matrix multiplications.
-storage:
-- name: Stored words
-  count: $4n^2+2$ supplied
-  details: |-
-    Two $n\times n$ complex temporaries and five scalars occupy $4n^2+5$ scoped words. Certified peak includes primitive workspace.
-sources:
-- decl:NLAlib.Sign.signRoutine_meets
-- decl:NLAlib.Sign.certifies_signProgram
-- decl:NLAlib.Sign.initialBytes_problem
+procedure:
+  input:
+  - name: $\mathbf{A}$
+    type: Stored complex $n\times n$ matrix
+  - name: $\varepsilon,b$
+    type: Tolerance and scale, stored in that order
+  - name: Iteration cap
+    type: Nonnegative integer
+  - name: Output block
+    type: Separate writable $n\times n$ complex buffer
+  output:
+  - name: $\widehat{\mathbf{X}}$
+    type: Stored $n\times n$ capped sign iterate
+  algorithm: |-
+    ```text
+    allocate t[5], W[2*n*n], V[2*n*n]
+    den = rounded_index_literal(4*n)
+    eta = epsilon / den; lo = -eta; one = literal(1)
+    X = HermitianScale(A, b)
+    W = matmul(X, X)
+    V = HermitianShift(W, one)
+    failed = any real or imaginary word of V lies outside [lo, eta]
+    repeat at most cap times while failed:
+        V = -HermitianShift(W, literal(3))
+        W = matmul(X, V)
+        X = HermitianAverage(W, literal(4))
+        W = matmul(X, X)
+        V = HermitianShift(W, one)
+        failed = any word of V lies outside [lo, eta]
+    release scratch; return X
+    ```
+  algorithm_sources:
+  - decl:NLAlib.Sign.signRoutine
+  - decl:NLAlib.Sign.round
+  - decl:NLAlib.Sign.test
+work:
+  cost: The certificate charges the complete static instruction manifest at the supplied operation weights. For $t$ executed
+    updates the listing invokes $2t+1$ matrix multiplications.
+  operations:
+  - name: Matrix multiplications
+    primitive: matrix-multiply
+    count: $2t+1$
+    guarantee: One initial multiplication and two per executed update. The realized update count $t$ is at most the supplied
+      cap.
+space:
+  storage:
+  - name: Stored words
+    count: $4n^2+2$ supplied
+    details: Two $n\times n$ complex temporaries and five scalars occupy $4n^2+5$ scoped words. Certified peak includes
+      primitive workspace.
+result:
+  sources:
+  - decl:NLAlib.Sign.signRoutine_meets
+  - decl:NLAlib.Sign.certifies_signProgram
+  - decl:NLAlib.Sign.initialBytes_problem
 models:
   word:
-    model_note: >-
-      The theorem takes functional scalar and matrix-product contracts on stored words. The caller supplies the multiplication; the catalog real product assumes a specific real identity.
-    assumptions: |-
-      Functional scalar, comparison and multiplication contracts and the live input/output capacities. The output is disjoint from both inputs.
-    accuracy: |-
-      For every cap the program stores the exact word result of the capped recurrence, releases scratch, and preserves the tape position.
+    contract:
+      model_note: The theorem takes functional scalar and matrix-product contracts on stored words. The caller supplies
+        the multiplication; the catalog real product assumes a specific real identity.
+    result:
+      assumptions: Functional scalar, comparison and multiplication contracts and the live input/output capacities. The
+        output is disjoint from both inputs.
+      accuracy: For every cap the program stores the exact word result of the capped recurrence, releases scratch, and
+        preserves the tape position.
   guarded:
-    model_note: >-
-      The Hermitian iteration requires a range guard and a normwise error law for the supplied matrix product. These are additional assumptions beyond real scalar arithmetic.
-    assumptions: |-
-      For Hermitian $\mathbf{A}$ with spectral gap $a>0$, $\|\mathbf{A}\|_2\le b$ and $0<\varepsilon\le1/2$, require the [guarded accuracy hypotheses](#section-accuracy) on precision, range, floor and the cap at least $N(a/(2b),\varepsilon/(16n))$.
-    accuracy: The same counted output obeys $\|\widehat{\mathbf{X}}-\operatorname{sign}(\mathbf{A})\|_2\le\varepsilon$.
-    sources:
-    - decl:NLAlib.Sign.accepts_signProgram_of_isArithAccurate
-    finite_execution:
-      source: decl:NLAlib.Sign.signProgram_of_isArithAccurate
-      statement: |-
-        For the bounded execution, require the finite primitive contracts, a successful index and word admission check, and limits covering the certified resident payload and unit instruction count. Under those launch conditions the bounded program returns a matrix with the same spectral-norm guarantee. Its weighted work and its supplied storage plus peak scratch satisfy the displayed bounds on that run.
-operations:
-- name: Matrix multiplications
-  primitive: matrix-multiply
-  count: $2t+1$
-  guarantee: |-
-    One initial multiplication and two per executed update. The realized update count $t$ is at most the supplied cap.
-::: end-implementation-theorem
+    contract:
+      model_note: The Hermitian iteration requires a range guard and a normwise error law for the supplied matrix product.
+        These are additional assumptions beyond real scalar arithmetic.
+    result:
+      assumptions: For Hermitian $\mathbf{A}$ with spectral gap $a>0$, $\|\mathbf{A}\|_2\le b$ and $0<\varepsilon\le1/2$,
+        require the [guarded accuracy hypotheses](#section-accuracy) on precision, range, floor and the cap at least
+        $N(a/(2b),\varepsilon/(16n))$.
+      accuracy: The same counted output obeys $\|\widehat{\mathbf{X}}-\operatorname{sign}(\mathbf{A})\|_2\le\varepsilon$.
+      finite_execution:
+        source: decl:NLAlib.Sign.signProgram_of_isArithAccurate
+        statement: For the bounded execution, require the finite primitive contracts, a successful index and word admission
+          check, and limits covering the certified resident payload and unit instruction count. Under those launch conditions
+          the bounded program returns a matrix with the same spectral-norm guarantee. Its weighted work and its supplied
+          storage plus peak scratch satisfy the displayed bounds on that run.
+      sources:
+      - decl:NLAlib.Sign.accepts_signProgram_of_isArithAccurate
+::: end-implementation
 
 ## Mathematical method
 

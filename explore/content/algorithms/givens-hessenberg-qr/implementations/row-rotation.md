@@ -18,58 +18,64 @@ arithmetic_models:
   program: stored-scalar
 ---
 
-::: implementation-theorem
+::: implementation
+schema: implementation/v1
 id: row-update
 label: Main theorem
 title: Applying one adjacent-row rotation
-input:
-- name: $\mathbf{A}$
-  type: Stored complex $n\times n$ matrix
-- name: $k$
-  type: Index of the first rotated row, with $k+1<n$
-- name: $c,s$
-  type: Two complex rotation coefficients, each stored as a word pair
-output:
-- name: $\mathbf{A}$
-  type: Updated matrix in its original buffer
-  details: The coefficient words and tape position are preserved.
-algorithm: |-
-  ```text
-  allocate T[10]
-  for j = 0,...,n-1:
-      save both results in T using real scalar instructions:
-          x_new = c*A[k,j] + s*A[k+1,j]
-          y_new = -conjugate(s)*A[k,j] + conjugate(c)*A[k+1,j]
-      write x_new, y_new to rows k,k+1 of column j
-  release T
-  return A
-  ```
-algorithm_sources:
-- decl:NLAlib.rotateRowsRoutine
-- decl:NLAlib.rotateRowsWithScratch
+procedure:
+  input:
+  - name: $\mathbf{A}$
+    type: Stored complex $n\times n$ matrix
+  - name: $k$
+    type: Index of the first rotated row, with $k+1<n$
+  - name: $c,s$
+    type: Two complex rotation coefficients, each stored as a word pair
+  output:
+  - name: $\mathbf{A}$
+    type: Updated matrix in its original buffer
+    details: The coefficient words and tape position are preserved.
+  algorithm: |-
+    ```text
+    allocate T[10]
+    for j = 0,...,n-1:
+        save both results in T using real scalar instructions:
+            x_new = c*A[k,j] + s*A[k+1,j]
+            y_new = -conjugate(s)*A[k,j] + conjugate(c)*A[k+1,j]
+        write x_new, y_new to rows k,k+1 of column j
+    release T
+    return A
+    ```
+  algorithm_sources:
+  - decl:NLAlib.rotateRowsRoutine
+  - decl:NLAlib.rotateRowsWithScratch
 models:
   exact:
-    model_note: >-
-      The row-update theorem specializes to [exact real scalar arithmetic](/explore/operation-models/real-scalar/#exact-real). The caller supplies the rotation coefficients.
-    assumptions: |-
-      Supply valid matrix and coefficient views on an exact real scalar machine. The matrix is disjoint from each coefficient view; the two views may overlap.
-    accuracy: |-
-      The stored result is exactly $\mathbf{G}(c,s)\mathbf{A}$. Unitarity additionally needs normalized coefficients. This kernel takes its coefficients as input.
-    cost: One pass across the columns; the source certifies the stored result and write footprint.
-    operations:
-    - name: Adjacent pair update
-      count: $n$
-      unit: pair updates
-      guarantee: Applies the given complex rotation using real scalar arithmetic.
-    storage:
-    - name: Real words
-      count: $10$ scratch
-      details: |-
-        A single ten-word temporary is reused. The matrix occupies $2n^2$ words and each coefficient view spans two.
-    sources:
-    - decl:NLAlib.rotateRows_writes
-    - decl:NLAlib.rotateRowsRoutine_meets
-::: end-implementation-theorem
+    contract:
+      model_note: The row-update theorem specializes to [exact real scalar arithmetic](/explore/operation-models/real-scalar/#exact-real).
+        The caller supplies the rotation coefficients.
+    work:
+      cost: One pass across the columns; the source certifies the stored result and write footprint.
+      operations:
+      - name: Adjacent pair update
+        count: $n$
+        unit: pair updates
+        guarantee: Applies the given complex rotation using real scalar arithmetic.
+    space:
+      storage:
+      - name: Real words
+        count: $10$ scratch
+        details: A single ten-word temporary is reused. The matrix occupies $2n^2$ words and each coefficient view spans
+          two.
+    result:
+      assumptions: Supply valid matrix and coefficient views on an exact real scalar machine. The matrix is disjoint
+        from each coefficient view; the two views may overlap.
+      accuracy: The stored result is exactly $\mathbf{G}(c,s)\mathbf{A}$. Unitarity additionally needs normalized coefficients.
+        This kernel takes its coefficients as input.
+      sources:
+      - decl:NLAlib.rotateRows_writes
+      - decl:NLAlib.rotateRowsRoutine_meets
+::: end-implementation
 
 ## Mathematical method
 

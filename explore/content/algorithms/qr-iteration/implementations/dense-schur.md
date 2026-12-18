@@ -36,438 +36,473 @@ For any dense complex matrix $\mathbf{A}$, the program combines [BGS II shifted 
 
 [Algorithm](#section-algorithm) · [Precision](#section-model-of-arithmetic) · [Work](#section-operations-and-storage) · [Accuracy](#section-accuracy) · [Verified solver](#section-the-verified-solver)
 
-::: implementation-theorem
+::: implementation
+schema: implementation/v1
 id: dense-schur-run
 label: Main theorem
 title: Dense Schur factorization
-input:
-- name: $\mathbf{A}$
-  type: Dense complex matrix of order $N=n+1$
-- name: $\delta$
-  type: Tolerance, $0<\delta\le1$
-- name: $\varphi$
-  type: Failure budget, $0<\varphi\le1$
-- name: Parameters
-  type: $n_r$ regularization words and $n_q$ QR words. The dimensions supply shift degree $k$, outer cap $F$ and small-block cap $T$.
-output:
-- name: $\widehat{\mathbf{T}}$
-  type: Schur factor in the matrix buffer
-- name: $\widehat{\mathbf{U}}$
-  type: Schur-vector accumulator
-- name: Status
-  type: One status word
-algorithm: |-
-  ```text
-  input: A of order N = n + 1; parameter words P, computed from (n, delta, phi)
-  s := fl(||A||_F)
-  if s is not positive:                      (only A = 0)
-      U := I; Fl := 0; stop
-  A := fl(A * fl(1 / s))
-  A := A + fl(gamma / sqrt N) G              G complex Gaussian, from the Gaussian stream
-  U := I
-  (A, U) := Hessenberg reduction of A, with its rotations replayed on U
-  (A, U, Fl) := rounded shifted QR in Schur mode on (A, U), with a small-block Schur solver
-  A := fl(s A)
-  output: T^ in the matrix buffer, U^, the flag Fl
-  ```
-assumptions: |-
-  Use standard scalar rounding with exact bounded index operations, measurable tape-local primitives and independent uniform/Gaussian streams. The precision threshold and leaf depend on the selected model.
+procedure:
+  input:
+  - name: $\mathbf{A}$
+    type: Dense complex matrix of order $N=n+1$
+  - name: $\delta$
+    type: Tolerance, $0<\delta\le1$
+  - name: $\varphi$
+    type: Failure budget, $0<\varphi\le1$
+  - name: Parameters
+    type: $n_r$ regularization words and $n_q$ QR words. The dimensions supply shift degree $k$, outer cap $F$ and small-block
+      cap $T$.
+  output:
+  - name: $\widehat{\mathbf{T}}$
+    type: Schur factor in the matrix buffer
+  - name: $\widehat{\mathbf{U}}$
+    type: Schur-vector accumulator
+  - name: Status
+    type: One status word
+  algorithm: |-
+    ```text
+    input: A of order N = n + 1; parameter words P, computed from (n, delta, phi)
+    s := fl(||A||_F)
+    if s is not positive:                      (only A = 0)
+        U := I; Fl := 0; stop
+    A := fl(A * fl(1 / s))
+    A := A + fl(gamma / sqrt N) G              G complex Gaussian, from the Gaussian stream
+    U := I
+    (A, U) := Hessenberg reduction of A, with its rotations replayed on U
+    (A, U, Fl) := rounded shifted QR in Schur mode on (A, U), with a small-block Schur solver
+    A := fl(s A)
+    output: T^ in the matrix buffer, U^, the flag Fl
+    ```
+result:
+  assumptions: Use standard scalar rounding with exact bounded index operations, measurable tape-local primitives and
+    independent uniform/Gaussian streams. The precision threshold and leaf depend on the selected model.
 models:
   bgs-iii-program:
-    assumptions: |-
-      Use the BGS III small-block solver at the scheduled parameters and $u\le u_0(n,\delta,\varphi)$.
-    accuracy: |-
-      On every tape the solver terminates and the orthogonality defect is at most $58Ru\le\delta$, where $R$ bounds the number of rotations. With probability at least $1-\varphi$ it records flag zero, an upper triangular $\widehat{\mathbf{T}}$ and $\|\mathbf{A}-\widehat{\mathbf{U}}\widehat{\mathbf{T}}\widehat{\mathbf{U}}^{\mathsf H}\|_2\le\delta\|\mathbf{A}\|_2$.
-    algorithm_sources:
-    - decl:NLAlib.Schur.denseSchur
-    sources:
-    - decl:NLAlib.Schur.denseSchur_work_le_polylog
-    - decl:NLAlib.Schur.denseSchurAt_caps_le
-    - if_declaration: NLAlib.Schur.denseSchur_scratch_le
-      present: decl:NLAlib.Schur.denseSchur_scratch_le
-    - decl:NLAlib.Schur.denseSchurAlgorithm
-    - decl:NLAlib.Schur.denseSchurWork
-    - decl:NLAlib.Schur.denseSchur_work_le
-    - result:dense-schur-certificate-accuracy
-    - decl:NLAlib.Schur.denseSchur_terminates
-    finite_execution:
-      source: decl:NLAlib.Ops.RandomizedClaim.holds_finite
-      statement: |-
-        Fix the input and machine limits before sampling. The backend must pass index and word admission, have room for the certified resident payload and unit-cost instruction budget, and satisfy the claim's arithmetic and interpretation hypotheses. Its finite primitive contracts must hold on every tape of the specified law. With probability at least $1-\varphi$ the bounded run meets its resource and write limits, records a zero flag, and returns the stated Schur factors. [Randomized claim](/explore/library/declarations/NLAlib.Schur.denseSchurClaim/)
-    operation_measure: work
-    cost: $L=\log_2(4N/(\delta\varphi))$.
-    model_note: This program uses the SmallEig scalar/index model with tape reads and a unit-price polar-disk sampler.
-    work_breakdown_note: |-
-      Let $L=\log_2(4N/(\delta\varphi))$. For the prescribed parameters the whole-program bound depends only on $N,\delta,\varphi$. In terms of the stored dimensions, put $J=385382N^3(k+1)^4(n_r+n_q+1)(F+1)(T+1)^2$. The work majorant comprises $120N^2$ for the norm, $201N^2$ for perturbation, $2998N^3$ for Hessenberg reduction, $381583N^3(k+1)^4(n_r+n_q+1)(F+1)(T+1)^2$ for the Hessenberg solver and $128(N+1)^2$ for composition. Each listed primitive count is bounded by the same joint instruction budget.
-    operations:
-    - name: Total work
-      total: true
-      count: $O(N^3 L^9(1+\log_2 L)^6)$
-      unit: ops
-      guarantee: Whole-program work on each execution.
+    contract:
+      model_note: This program uses the SmallEig scalar/index model with tape reads and a unit-price polar-disk sampler.
+    procedure:
+      algorithm_sources:
+      - decl:NLAlib.Schur.denseSchur
+    work:
+      cost: $L=\log_2(4N/(\delta\varphi))$.
+      operation_measure: work
       operations:
-      - &bgs-group-0
-        name: Scalar arithmetic and words
-        charge: instructions
+      - name: Total work
+        total: true
+        count: $O(N^3 L^9(1+\log_2 L)^6)$
+        unit: ops
+        guarantee: Whole-program work on each execution.
+        operations:
+        - &id001
+          name: Scalar arithmetic and words
+          charge: instructions
+          count: $\le J$
+          unit: ops
+          guarantee: These instructions share the whole-program count $J$.
+          operations:
+          - name: Addition
+            primitive: addition
+            count: $\le J$
+            unit: calls
+            guarantee: For $t=x+y$, the returned word $z$ satisfies $|z-t|\le u|t|$.
+            contract: true
+            work_per_call: 1 op
+          - name: Subtraction
+            primitive: subtraction
+            count: $\le J$
+            unit: calls
+            guarantee: For $t=x-y$, the returned word $z$ satisfies $|z-t|\le u|t|$.
+            contract: true
+            work_per_call: 1 op
+          - name: Multiplication
+            primitive: multiplication
+            count: $\le J$
+            unit: calls
+            guarantee: For $t=xy$, the returned word $z$ satisfies $|z-t|\le u|t|$.
+            contract: true
+            work_per_call: 1 op
+          - name: Division
+            primitive: division
+            count: $\le J$
+            unit: calls
+            guarantee: For $t=x/y$ with a nonzero divisor, the returned word $z$ satisfies $|z-t|\le u|t|$.
+            contract: true
+            work_per_call: 1 op
+          - name: Square root
+            primitive: square-root
+            count: $\le J$
+            unit: calls
+            guarantee: For $t=\sqrt{x}$ with $x\ge0$, the returned word $z$ satisfies $|z-t|\le u|t|$.
+            contract: true
+            work_per_call: 1 op
+          - name: Negation
+            primitive: negation
+            count: $\le J$
+            unit: calls
+            guarantee: Return $-x$ exactly.
+            contract: true
+            work_per_call: 1 op
+          - name: Scalar copy
+            primitive: scalar-copy
+            count: $\le J$
+            unit: calls
+            guarantee: Preserve the stored word.
+            contract: true
+            work_per_call: 1 op
+          - name: Scalar literal
+            primitive: scalar-literal
+            count: $\le J$
+            unit: calls
+            guarantee: For a rational literal $t$, the returned word $z$ satisfies $|z-t|\le u|t|$.
+            contract: true
+            work_per_call: 1 op
+        - name: Indices and comparisons
+          charge: instructions
+          count: $\le J$
+          unit: ops
+          guarantee: These instructions share the whole-program count $J$.
+          operations:
+          - &id002
+            name: Index literal
+            primitive: index-literal
+            count: $\le J$
+            unit: calls
+            guarantee: Write the admitted dimension as a word.
+            contract: true
+            work_per_call: 1 op
+          - &id003
+            name: Index copy
+            primitive: index-copy
+            count: $\le J$
+            unit: calls
+            guarantee: Copy the stored index.
+            contract: true
+            work_per_call: 1 op
+          - &id004
+            name: Index to scalar
+            primitive: index-to-scalar
+            count: $\le J$
+            unit: calls
+            guarantee: Convert a bounded dimension to a scalar word.
+            contract: true
+            work_per_call: 1 op
+          - &id005
+            name: Less than
+            primitive: less-than
+            count: $\le J$
+            unit: calls
+            guarantee: Compare two decoded words using $<$.
+            contract: true
+            work_per_call: 1 op
+          - &id006
+            name: Less than or equal
+            primitive: less-than-or-equal
+            count: $\le J$
+            unit: calls
+            guarantee: Compare two decoded words using $\le$.
+            contract: true
+            work_per_call: 1 op
+          - name: Equality
+            primitive: equality
+            count: $0$
+            unit: calls
+            guarantee: Test equality of the decoded words.
+            contract: true
+            work_per_call: 1 op
+            unused: true
+          - &id007
+            name: Zero test
+            primitive: zero-test
+            count: $\le J$
+            unit: calls
+            guarantee: Test equality to zero.
+            contract: true
+            work_per_call: 1 op
+          - &id008
+            name: Positive test
+            primitive: positive-test
+            count: $\le J$
+            unit: calls
+            guarantee: Test positivity.
+            contract: true
+            work_per_call: 1 op
+          - &id009
+            name: Read unsigned index
+            primitive: read-unsigned-index
+            count: $\le J$
+            unit: calls
+            guarantee: Read a representable nonnegative integer.
+            contract: true
+            work_per_call: 1 op
+          - name: Floor scalar to index
+            primitive: floor-scalar-to-index
+            count: $0$
+            unit: calls
+            guarantee: Read the floor of a nonnegative scalar within the admitted range.
+            contract: true
+            work_per_call: 1 op
+            unused: true
+        - &id010
+          name: Sampling
+          charge: instructions
+          count: $\le J$
+          unit: ops
+          guarantee: These instructions share the whole-program count $J$.
+          operations:
+          - name: Scalar draw
+            primitive: tape-draw
+            count: $\le J$
+            unit: calls
+            guarantee: Read the next variate on the designated stream with the prescribed law.
+            contract: true
+            work_per_call: 1 op
+          - name: Polar disk sample
+            primitive: polar-disk-sample
+            count: $\le J$
+            unit: calls
+            guarantee: Return the disk perturbation specified by the sampler on the uniform stream.
+            contract: true
+            work_per_call: 1 op
+        - &id011
+          name: Bookkeeping
+          charge: instructions
+          count: $\le J$
+          unit: ops
+          guarantee: These instructions share the whole-program count $J$.
+          operations:
+          - name: Read index variable
+            primitive: read-index-variable
+            count: $\le J$
+            unit: calls
+            guarantee: Read an index variable.
+            contract: true
+            work_per_call: 1 op
+          - name: Read index constant
+            primitive: read-index-constant
+            count: $\le J$
+            unit: calls
+            guarantee: Read a natural literal.
+            contract: true
+            work_per_call: 1 op
+          - name: Index addition
+            primitive: index-addition
+            count: $\le J$
+            unit: calls
+            guarantee: Add the index operands.
+            contract: true
+            work_per_call: 1 op
+          - name: Index subtraction
+            primitive: index-subtraction
+            count: $\le J$
+            unit: calls
+            guarantee: Compute truncated natural subtraction.
+            contract: true
+            work_per_call: 1 op
+          - name: Index multiplication
+            primitive: index-multiplication
+            count: $\le J$
+            unit: calls
+            guarantee: Multiply the index operands.
+            contract: true
+            work_per_call: 1 op
+          - name: Index division
+            primitive: index-division
+            count: $\le J$
+            unit: calls
+            guarantee: Compute natural quotient.
+            contract: true
+            work_per_call: 1 op
+          - name: Resolve operand address
+            primitive: resolve-operand-address
+            count: $\le J$
+            unit: calls
+            guarantee: Resolve the buffer and offset of an operand.
+            contract: true
+            work_per_call: 1 op
+          - name: Skip
+            primitive: skip
+            count: $\le J$
+            unit: calls
+            guarantee: Execute an empty statement.
+            contract: true
+            work_per_call: 1 op
+          - name: Sequence
+            primitive: sequence
+            count: $\le J$
+            unit: calls
+            guarantee: Execute statements in sequence.
+            contract: true
+            work_per_call: 1 op
+          - name: Choose branch
+            primitive: choose-branch
+            count: $\le J$
+            unit: calls
+            guarantee: Select the prescribed branch.
+            contract: true
+            work_per_call: 1 op
+          - name: Loop control
+            primitive: loop-control
+            count: $\le J$
+            unit: calls
+            guarantee: Evaluate loop control.
+            contract: true
+            work_per_call: 1 op
+          - name: Loop iteration
+            primitive: loop-iteration
+            count: $\le J$
+            unit: calls
+            guarantee: Advance a loop iteration.
+            contract: true
+            work_per_call: 1 op
+          - name: Early loop exit
+            primitive: early-loop-exit
+            count: $\le J$
+            unit: calls
+            guarantee: Leave the capped loop.
+            contract: true
+            work_per_call: 1 op
+          - name: Bind index
+            primitive: bind-index
+            count: $\le J$
+            unit: calls
+            guarantee: Bind the result of an index query.
+            contract: true
+            work_per_call: 1 op
+          - name: Allocate buffer
+            primitive: allocate-buffer
+            count: $\le J$
+            unit: calls
+            guarantee: Allocate a scoped buffer.
+            contract: true
+            work_per_call: 1 op
+          - name: Release buffer
+            primitive: release-buffer
+            count: $\le J$
+            unit: calls
+            guarantee: Release the scoped buffer.
+            contract: true
+            work_per_call: 1 op
+          - name: Enter procedure frame
+            primitive: enter-procedure-frame
+            count: $\le J$
+            unit: calls
+            guarantee: Enter the callee environment.
+            contract: true
+            work_per_call: 1 op
+      work_breakdown_note: Let $L=\log_2(4N/(\delta\varphi))$. For the prescribed parameters the whole-program bound
+        depends only on $N,\delta,\varphi$. In terms of the stored dimensions, put $J=385382N^3(k+1)^4(n_r+n_q+1)(F+1)(T+1)^2$.
+        The work majorant comprises $120N^2$ for the norm, $201N^2$ for perturbation, $2998N^3$ for Hessenberg reduction,
+        $381583N^3(k+1)^4(n_r+n_q+1)(F+1)(T+1)^2$ for the Hessenberg solver and $128(N+1)^2$ for composition. Each listed
+        primitive count is bounded by the same joint instruction budget.
+    space:
+      peak_memory:
+        if_declaration: NLAlib.Schur.denseSchur_scratch_le
+        present: $O(N^2 L^5(1+\log_2 L)^3)$ real-word cells
+        absent: Caller storage plus the static scratch bound of the executed program.
+      storage:
+      - name: Supplied storage
+        count: $4N^2+n_r+n_q+1$ cells
+        details: Matrix, accumulator, regularization and QR parameter words, and one status flag.
+      - if_declaration: NLAlib.Schur.denseSchur_scratch_le
+        present:
+          name: Peak scratch
+          count: $\le 181N^2(n_q+1)(k+1)^2(F+1)(T+1)$ cells
+          details: With the prescribed schedule, the word lists have bounded length, $k+1=O(L(1+\log_2 L))$, $F+1=O(L)$
+            and $T+1=O(L^2(1+\log_2 L))$.
+    result:
+      assumptions: Use the BGS III small-block solver at the scheduled parameters and $u\le u_0(n,\delta,\varphi)$.
+      accuracy: On every tape the solver terminates and the orthogonality defect is at most $58Ru\le\delta$, where $R$
+        bounds the number of rotations. With probability at least $1-\varphi$ it records flag zero, an upper triangular
+        $\widehat{\mathbf{T}}$ and $\|\mathbf{A}-\widehat{\mathbf{U}}\widehat{\mathbf{T}}\widehat{\mathbf{U}}^{\mathsf
+        H}\|_2\le\delta\|\mathbf{A}\|_2$.
+      finite_execution:
+        source: decl:NLAlib.Ops.RandomizedClaim.holds_finite
+        statement: Fix the input and machine limits before sampling. The backend must pass index and word admission,
+          have room for the certified resident payload and unit-cost instruction budget, and satisfy the claim's arithmetic
+          and interpretation hypotheses. Its finite primitive contracts must hold on every tape of the specified law.
+          With probability at least $1-\varphi$ the bounded run meets its resource and write limits, records a zero flag,
+          and returns the stated Schur factors. [Randomized claim](/explore/library/declarations/NLAlib.Schur.denseSchurClaim/)
+      sources:
+      - decl:NLAlib.Schur.denseSchur_work_le_polylog
+      - decl:NLAlib.Schur.denseSchurAt_caps_le
+      - if_declaration: NLAlib.Schur.denseSchur_scratch_le
+        present: decl:NLAlib.Schur.denseSchur_scratch_le
+      - decl:NLAlib.Schur.denseSchurAlgorithm
+      - decl:NLAlib.Schur.denseSchurWork
+      - decl:NLAlib.Schur.denseSchur_work_le
+      - result:dense-schur-certificate-accuracy
+      - decl:NLAlib.Schur.denseSchur_terminates
+  any-small-block:
+    contract:
+      model_note: The supplied small-block solver must satisfy the leaf contract and is counted through its body. Scalar,
+        index, sampling, comparison and bookkeeping instructions each cost one op.
+    procedure:
+      algorithm_sources:
+      - decl:NLAlib.Schur.denseSchurWith
+    work:
+      cost: $J$ is the static instruction count after substituting the supplied small-block solver.
+      operation_measure: work
+      operations:
+      - name: Total work
+        total: true
         count: $\le J$
         unit: ops
-        guarantee: These instructions share the whole-program count $J$.
+        guarantee: Whole-program work on each execution.
         operations:
-        - name: Addition
-          primitive: addition
+        - *id001
+        - name: Indices and comparisons
+          charge: instructions
           count: $\le J$
-          unit: calls
-          guarantee: For $t=x+y$, the returned word $z$ satisfies $|z-t|\le u|t|$.
-          contract: true
-          work_per_call: 1 op
-        - name: Subtraction
-          primitive: subtraction
-          count: $\le J$
-          unit: calls
-          guarantee: For $t=x-y$, the returned word $z$ satisfies $|z-t|\le u|t|$.
-          contract: true
-          work_per_call: 1 op
-        - name: Multiplication
-          primitive: multiplication
-          count: $\le J$
-          unit: calls
-          guarantee: For $t=xy$, the returned word $z$ satisfies $|z-t|\le u|t|$.
-          contract: true
-          work_per_call: 1 op
-        - name: Division
-          primitive: division
-          count: $\le J$
-          unit: calls
-          guarantee: For $t=x/y$ with a nonzero divisor, the returned word $z$ satisfies $|z-t|\le u|t|$.
-          contract: true
-          work_per_call: 1 op
-        - name: Square root
-          primitive: square-root
-          count: $\le J$
-          unit: calls
-          guarantee: For $t=\sqrt{x}$ with $x\ge0$, the returned word $z$ satisfies $|z-t|\le u|t|$.
-          contract: true
-          work_per_call: 1 op
-        - name: Negation
-          primitive: negation
-          count: $\le J$
-          unit: calls
-          guarantee: Return $-x$ exactly.
-          contract: true
-          work_per_call: 1 op
-        - name: Scalar copy
-          primitive: scalar-copy
-          count: $\le J$
-          unit: calls
-          guarantee: Preserve the stored word.
-          contract: true
-          work_per_call: 1 op
-        - name: Scalar literal
-          primitive: scalar-literal
-          count: $\le J$
-          unit: calls
-          guarantee: For a rational literal $t$, the returned word $z$ satisfies $|z-t|\le u|t|$.
-          contract: true
-          work_per_call: 1 op
-      - &bgs-group-1
-        name: Indices and comparisons
-        charge: instructions
-        count: $\le J$
-        unit: ops
-        guarantee: These instructions share the whole-program count $J$.
-        operations:
-        - &bgs-index-literal
-          name: Index literal
-          primitive: index-literal
-          count: $\le J$
-          unit: calls
-          guarantee: Write the admitted dimension as a word.
-          contract: true
-          work_per_call: 1 op
-        - &bgs-index-copy
-          name: Index copy
-          primitive: index-copy
-          count: $\le J$
-          unit: calls
-          guarantee: Copy the stored index.
-          contract: true
-          work_per_call: 1 op
-        - &bgs-index-to-scalar
-          name: Index to scalar
-          primitive: index-to-scalar
-          count: $\le J$
-          unit: calls
-          guarantee: Convert a bounded dimension to a scalar word.
-          contract: true
-          work_per_call: 1 op
-        - &bgs-less-than
-          name: Less than
-          primitive: less-than
-          count: $\le J$
-          unit: calls
-          guarantee: Compare two decoded words using $<$.
-          contract: true
-          work_per_call: 1 op
-        - &bgs-less-than-or-equal
-          name: Less than or equal
-          primitive: less-than-or-equal
-          count: $\le J$
-          unit: calls
-          guarantee: Compare two decoded words using $\le$.
-          contract: true
-          work_per_call: 1 op
-        - <<: &bgs-equality
-            name: Equality
+          unit: ops
+          guarantee: These instructions share the whole-program count $J$.
+          operations:
+          - *id002
+          - *id003
+          - *id004
+          - *id005
+          - *id006
+          - name: Equality
             primitive: equality
             count: $\le J$
             unit: calls
             guarantee: Test equality of the decoded words.
             contract: true
             work_per_call: 1 op
-          unused: true
-          count: $0$
-        - &bgs-zero-test
-          name: Zero test
-          primitive: zero-test
-          count: $\le J$
-          unit: calls
-          guarantee: Test equality to zero.
-          contract: true
-          work_per_call: 1 op
-        - &bgs-positive-test
-          name: Positive test
-          primitive: positive-test
-          count: $\le J$
-          unit: calls
-          guarantee: Test positivity.
-          contract: true
-          work_per_call: 1 op
-        - &bgs-read-unsigned-index
-          name: Read unsigned index
-          primitive: read-unsigned-index
-          count: $\le J$
-          unit: calls
-          guarantee: Read a representable nonnegative integer.
-          contract: true
-          work_per_call: 1 op
-        - <<: &bgs-floor-scalar-to-index
-            name: Floor scalar to index
+          - *id007
+          - *id008
+          - *id009
+          - name: Floor scalar to index
             primitive: floor-scalar-to-index
             count: $\le J$
             unit: calls
             guarantee: Read the floor of a nonnegative scalar within the admitted range.
             contract: true
             work_per_call: 1 op
-          unused: true
-          count: $0$
-      - &bgs-group-2
-        name: Sampling
-        charge: instructions
-        count: $\le J$
-        unit: ops
-        guarantee: These instructions share the whole-program count $J$.
-        operations:
-        - name: Scalar draw
-          primitive: tape-draw
-          count: $\le J$
-          unit: calls
-          guarantee: Read the next variate on the designated stream with the prescribed law.
-          contract: true
-          work_per_call: 1 op
-        - name: Polar disk sample
-          primitive: polar-disk-sample
-          count: $\le J$
-          unit: calls
-          guarantee: Return the disk perturbation specified by the sampler on the uniform stream.
-          contract: true
-          work_per_call: 1 op
-      - &bgs-group-3
-        name: Bookkeeping
-        charge: instructions
-        count: $\le J$
-        unit: ops
-        guarantee: These instructions share the whole-program count $J$.
-        operations:
-        - name: Read index variable
-          primitive: read-index-variable
-          count: $\le J$
-          unit: calls
-          guarantee: Read an index variable.
-          contract: true
-          work_per_call: 1 op
-        - name: Read index constant
-          primitive: read-index-constant
-          count: $\le J$
-          unit: calls
-          guarantee: Read a natural literal.
-          contract: true
-          work_per_call: 1 op
-        - name: Index addition
-          primitive: index-addition
-          count: $\le J$
-          unit: calls
-          guarantee: Add the index operands.
-          contract: true
-          work_per_call: 1 op
-        - name: Index subtraction
-          primitive: index-subtraction
-          count: $\le J$
-          unit: calls
-          guarantee: Compute truncated natural subtraction.
-          contract: true
-          work_per_call: 1 op
-        - name: Index multiplication
-          primitive: index-multiplication
-          count: $\le J$
-          unit: calls
-          guarantee: Multiply the index operands.
-          contract: true
-          work_per_call: 1 op
-        - name: Index division
-          primitive: index-division
-          count: $\le J$
-          unit: calls
-          guarantee: Compute natural quotient.
-          contract: true
-          work_per_call: 1 op
-        - name: Resolve operand address
-          primitive: resolve-operand-address
-          count: $\le J$
-          unit: calls
-          guarantee: Resolve the buffer and offset of an operand.
-          contract: true
-          work_per_call: 1 op
-        - name: Skip
-          primitive: skip
-          count: $\le J$
-          unit: calls
-          guarantee: Execute an empty statement.
-          contract: true
-          work_per_call: 1 op
-        - name: Sequence
-          primitive: sequence
-          count: $\le J$
-          unit: calls
-          guarantee: Execute statements in sequence.
-          contract: true
-          work_per_call: 1 op
-        - name: Choose branch
-          primitive: choose-branch
-          count: $\le J$
-          unit: calls
-          guarantee: Select the prescribed branch.
-          contract: true
-          work_per_call: 1 op
-        - name: Loop control
-          primitive: loop-control
-          count: $\le J$
-          unit: calls
-          guarantee: Evaluate loop control.
-          contract: true
-          work_per_call: 1 op
-        - name: Loop iteration
-          primitive: loop-iteration
-          count: $\le J$
-          unit: calls
-          guarantee: Advance a loop iteration.
-          contract: true
-          work_per_call: 1 op
-        - name: Early loop exit
-          primitive: early-loop-exit
-          count: $\le J$
-          unit: calls
-          guarantee: Leave the capped loop.
-          contract: true
-          work_per_call: 1 op
-        - name: Bind index
-          primitive: bind-index
-          count: $\le J$
-          unit: calls
-          guarantee: Bind the result of an index query.
-          contract: true
-          work_per_call: 1 op
-        - name: Allocate buffer
-          primitive: allocate-buffer
-          count: $\le J$
-          unit: calls
-          guarantee: Allocate a scoped buffer.
-          contract: true
-          work_per_call: 1 op
-        - name: Release buffer
-          primitive: release-buffer
-          count: $\le J$
-          unit: calls
-          guarantee: Release the scoped buffer.
-          contract: true
-          work_per_call: 1 op
-        - name: Enter procedure frame
-          primitive: enter-procedure-frame
-          count: $\le J$
-          unit: calls
-          guarantee: Enter the callee environment.
-          contract: true
-          work_per_call: 1 op
-    peak_memory:
-      if_declaration: NLAlib.Schur.denseSchur_scratch_le
-      present: $O(N^2 L^5(1+\log_2 L)^3)$ real-word cells
-      absent: Caller storage plus the static scratch bound of the executed program.
-    storage:
-    - name: Supplied storage
-      count: $4N^2+n_r+n_q+1$ cells
-      details: Matrix, accumulator, regularization and QR parameter words, and one status flag.
-    - if_declaration: NLAlib.Schur.denseSchur_scratch_le
-      present:
-        name: Peak scratch
-        count: $\le 181N^2(n_q+1)(k+1)^2(F+1)(T+1)$ cells
-        details: With the prescribed schedule, the word lists have bounded length, $k+1=O(L(1+\log_2 L))$, $F+1=O(L)$ and $T+1=O(L^2(1+\log_2 L))$.
-  any-small-block:
-    assumptions: |-
-      Supply a leaf meeting the [Schur contract at the required tolerance](?model=any-small-block#section-model-of-arithmetic), including its failure and rotation bounds; require $u\le u_{\rm DenseSchurWith}$.
-    accuracy: |-
-      With probability at least $1-\varphi$ the run records flag zero, an upper triangular factor, reconstruction error at most $\delta\|\mathbf{A}\|_2$ and orthogonality defect at most $58Ru$, with $R$ evaluated for this leaf.
-    algorithm_sources:
-    - decl:NLAlib.Schur.denseSchurWith
-    sources:
-    - result:dense-schur-small-block-oracle
-    - decl:NLAlib.Schur.schurPipelineAlgorithm
-
-    cost: $J$ is the static instruction count after substituting the supplied small-block solver.
-    operation_measure: work
-    model_note: The supplied small-block solver must satisfy the leaf contract and is counted through its body. Scalar, index, sampling, comparison and bookkeeping instructions each cost one op.
-    work_breakdown_note: |-
-      Let $J$ be the unit-weight static instruction budget of the selected program after substituting the supplied leaf. The leaf contributes the operations of its body, including any calls on smaller blocks. Each listed primitive count is bounded by the same joint instruction budget.
-    operations:
-    - name: Total work
-      total: true
-      count: $\le J$
-      unit: ops
-      guarantee: Whole-program work on each execution.
-      operations:
-      - *bgs-group-0
-      - <<: *bgs-group-1
-        operations:
-        - *bgs-index-literal
-        - *bgs-index-copy
-        - *bgs-index-to-scalar
-        - *bgs-less-than
-        - *bgs-less-than-or-equal
-        - *bgs-equality
-        - *bgs-zero-test
-        - *bgs-positive-test
-        - *bgs-read-unsigned-index
-        - *bgs-floor-scalar-to-index
-      - *bgs-group-2
-      - *bgs-group-3
-    peak_memory: $\le 4N^2+n_r+n_q+1+S_L$ real-word cells
-    memory_notes: $S_L$ is the peak scratch of the complete program with the supplied small-block solver.
-    storage:
-    - name: Supplied storage
-      count: $4N^2+n_r+n_q+1$ cells
-      details: Matrix, accumulator, regularization and QR parameter words, and one status flag.
-    - name: Peak scratch
-      count: $\le S_L$ cells
-      details: Here $S_L$ is the static peak of the selected program with the supplied implementation linked, including simultaneously live caller and callee scratch.
-::: end-implementation-theorem
+        - *id010
+        - *id011
+      work_breakdown_note: Let $J$ be the unit-weight static instruction budget of the selected program after substituting
+        the supplied leaf. The leaf contributes the operations of its body, including any calls on smaller blocks. Each
+        listed primitive count is bounded by the same joint instruction budget.
+    space:
+      peak_memory: $\le 4N^2+n_r+n_q+1+S_L$ real-word cells
+      storage:
+      - name: Supplied storage
+        count: $4N^2+n_r+n_q+1$ cells
+        details: Matrix, accumulator, regularization and QR parameter words, and one status flag.
+      - name: Peak scratch
+        count: $\le S_L$ cells
+        details: Here $S_L$ is the static peak of the selected program with the supplied implementation linked, including
+          simultaneously live caller and callee scratch.
+      memory_notes: $S_L$ is the peak scratch of the complete program with the supplied small-block solver.
+    result:
+      assumptions: Supply a leaf meeting the [Schur contract at the required tolerance](?model=any-small-block#section-model-of-arithmetic),
+        including its failure and rotation bounds; require $u\le u_{\rm DenseSchurWith}$.
+      accuracy: With probability at least $1-\varphi$ the run records flag zero, an upper triangular factor, reconstruction
+        error at most $\delta\|\mathbf{A}\|_2$ and orthogonality defect at most $58Ru$, with $R$ evaluated for this leaf.
+      sources:
+      - result:dense-schur-small-block-oracle
+      - decl:NLAlib.Schur.schurPipelineAlgorithm
+::: end-implementation
 
 ## Algorithm
 
@@ -551,411 +586,442 @@ The library states no closed work bound for a general `L`. The certificate from 
 
 ## The verified solver
 
-::: implementation-theorem
+::: implementation
+schema: implementation/v1
 id: verified-schur-run
 label: Verified solver
 title: One-shot verified Schur factorization
-input: |-
-  Any dense complex matrix $A$ of order $N=n+1$, tolerance $0<\delta\le1$, failure budget $0<\varphi\le1$ and the specified parameter words.
-output: |-
-  The matrix holds $\widehat T$, the accumulator holds $\widehat U$, and one word holds the status.
-algorithm: |-
-  Keep a copy of $A$, run the dense solver once, zero the strict lower triangle and check the residual with a guard for rounding error.
+procedure:
+  input: Any dense complex matrix $A$ of order $N=n+1$, tolerance $0<\delta\le1$, failure budget $0<\varphi\le1$ and
+    the specified parameter words.
+  output: The matrix holds $\widehat T$, the accumulator holds $\widehat U$, and one word holds the status.
+  algorithm: Keep a copy of $A$, run the dense solver once, zero the strict lower triangle and check the residual with
+    a guard for rounding error.
 models:
   bgs-iii-program:
-    assumptions: |-
-      Use the concrete dense Schur solver at $\delta_{\rm int}=\delta/(16N)$, its uniform and Gaussian streams, and $u\le u_{\rm ver}$ including the guard threshold.
-    accuracy: |-
-      On every tape a zero flag certifies an upper triangular factor and residual at most $\delta\|A\|_2$. The orthogonality bound holds on every tape and $\Pr[\mathrm{flag}\ne0]\le\varphi$.
-    algorithm_sources:
-    - decl:NLAlib.Schur.verifiedSchur
-    sources:
-    - decl:NLAlib.Schur.denseSchurAt_caps_le
-    - if_declaration: NLAlib.Schur.verifiedSchur_scratch_le
-      present: decl:NLAlib.Schur.verifiedSchur_scratch_le
-    - decl:NLAlib.Schur.verifiedSchur_work_le
-    - decl:NLAlib.Schur.denseSchur_work_le_polylog
-    - result:verified-schur-every-tape
-    - result:verified-schur-failure
-    - decl:NLAlib.Schur.verifiedSchurAlgorithm
-    - decl:NLAlib.Schur.verifiedSchurWork
-    finite_execution:
-      source: decl:NLAlib.Ops.RandomizedClaim.holds_finite
-      statement: |-
-        Fix the input and machine limits before sampling. The backend must pass index and word admission, have room for the certified resident payload and unit-cost instruction budget, and satisfy the claim's arithmetic and interpretation hypotheses. Its finite primitive contracts must hold on every tape of the specified law. With probability at least $1-\varphi$ the bounded run meets its resource and write limits and returns an accepted Schur pair with the stated reconstruction and orthogonality bounds. [Randomized claim](/explore/library/declarations/NLAlib.Schur.verifiedSchurClaim/)
-    operation_measure: work
-    cost: $L=\log_2(4N/(\delta\varphi))$.
-    model_note: This program uses the SmallEig scalar/index model with tape reads and a unit-price polar-disk sampler.
-    work_breakdown_note: |-
-      The inner solve uses $\delta/(16N)$, so its logarithmic parameter is $L+\log_2(16N)=O(L)$. Put $J=385382N^3(k+1)^4(n_r+n_q+1)(F+1)(T+1)^2+1619N^3+32N^2+128$. The residual check contributes at most $1619N^3$ ops. The copy and wrapper contribute at most $32N^2+128$ ops. Each listed primitive count is bounded by the same joint instruction budget.
-    operations:
-    - name: Total work
-      total: true
-      count: $O(N^3 L^9(1+\log_2 L)^6)$
-      unit: ops
-      guarantee: Whole-program work on each execution.
+    contract:
+      model_note: This program uses the SmallEig scalar/index model with tape reads and a unit-price polar-disk sampler.
+    procedure:
+      algorithm_sources:
+      - decl:NLAlib.Schur.verifiedSchur
+    work:
+      cost: $L=\log_2(4N/(\delta\varphi))$.
+      operation_measure: work
       operations:
-      - &bgs-group-0
-        name: Scalar arithmetic and words
-        charge: instructions
+      - name: Total work
+        total: true
+        count: $O(N^3 L^9(1+\log_2 L)^6)$
+        unit: ops
+        guarantee: Whole-program work on each execution.
+        operations:
+        - &id001
+          name: Scalar arithmetic and words
+          charge: instructions
+          count: $\le J$
+          unit: ops
+          guarantee: These instructions share the whole-program count $J$.
+          operations:
+          - name: Addition
+            primitive: addition
+            count: $\le J$
+            unit: calls
+            guarantee: For $t=x+y$, the returned word $z$ satisfies $|z-t|\le u|t|$.
+            contract: true
+            work_per_call: 1 op
+          - name: Subtraction
+            primitive: subtraction
+            count: $\le J$
+            unit: calls
+            guarantee: For $t=x-y$, the returned word $z$ satisfies $|z-t|\le u|t|$.
+            contract: true
+            work_per_call: 1 op
+          - name: Multiplication
+            primitive: multiplication
+            count: $\le J$
+            unit: calls
+            guarantee: For $t=xy$, the returned word $z$ satisfies $|z-t|\le u|t|$.
+            contract: true
+            work_per_call: 1 op
+          - name: Division
+            primitive: division
+            count: $\le J$
+            unit: calls
+            guarantee: For $t=x/y$ with a nonzero divisor, the returned word $z$ satisfies $|z-t|\le u|t|$.
+            contract: true
+            work_per_call: 1 op
+          - name: Square root
+            primitive: square-root
+            count: $\le J$
+            unit: calls
+            guarantee: For $t=\sqrt{x}$ with $x\ge0$, the returned word $z$ satisfies $|z-t|\le u|t|$.
+            contract: true
+            work_per_call: 1 op
+          - name: Negation
+            primitive: negation
+            count: $\le J$
+            unit: calls
+            guarantee: Return $-x$ exactly.
+            contract: true
+            work_per_call: 1 op
+          - name: Scalar copy
+            primitive: scalar-copy
+            count: $\le J$
+            unit: calls
+            guarantee: Preserve the stored word.
+            contract: true
+            work_per_call: 1 op
+          - name: Scalar literal
+            primitive: scalar-literal
+            count: $\le J$
+            unit: calls
+            guarantee: For a rational literal $t$, the returned word $z$ satisfies $|z-t|\le u|t|$.
+            contract: true
+            work_per_call: 1 op
+        - name: Indices and comparisons
+          charge: instructions
+          count: $\le J$
+          unit: ops
+          guarantee: These instructions share the whole-program count $J$.
+          operations:
+          - &id002
+            name: Index literal
+            primitive: index-literal
+            count: $\le J$
+            unit: calls
+            guarantee: Write the admitted dimension as a word.
+            contract: true
+            work_per_call: 1 op
+          - &id003
+            name: Index copy
+            primitive: index-copy
+            count: $\le J$
+            unit: calls
+            guarantee: Copy the stored index.
+            contract: true
+            work_per_call: 1 op
+          - &id004
+            name: Index to scalar
+            primitive: index-to-scalar
+            count: $\le J$
+            unit: calls
+            guarantee: Convert a bounded dimension to a scalar word.
+            contract: true
+            work_per_call: 1 op
+          - &id005
+            name: Less than
+            primitive: less-than
+            count: $\le J$
+            unit: calls
+            guarantee: Compare two decoded words using $<$.
+            contract: true
+            work_per_call: 1 op
+          - &id006
+            name: Less than or equal
+            primitive: less-than-or-equal
+            count: $\le J$
+            unit: calls
+            guarantee: Compare two decoded words using $\le$.
+            contract: true
+            work_per_call: 1 op
+          - name: Equality
+            primitive: equality
+            count: $0$
+            unit: calls
+            guarantee: Test equality of the decoded words.
+            contract: true
+            work_per_call: 1 op
+            unused: true
+          - &id007
+            name: Zero test
+            primitive: zero-test
+            count: $\le J$
+            unit: calls
+            guarantee: Test equality to zero.
+            contract: true
+            work_per_call: 1 op
+          - &id008
+            name: Positive test
+            primitive: positive-test
+            count: $\le J$
+            unit: calls
+            guarantee: Test positivity.
+            contract: true
+            work_per_call: 1 op
+          - &id009
+            name: Read unsigned index
+            primitive: read-unsigned-index
+            count: $\le J$
+            unit: calls
+            guarantee: Read a representable nonnegative integer.
+            contract: true
+            work_per_call: 1 op
+          - name: Floor scalar to index
+            primitive: floor-scalar-to-index
+            count: $0$
+            unit: calls
+            guarantee: Read the floor of a nonnegative scalar within the admitted range.
+            contract: true
+            work_per_call: 1 op
+            unused: true
+        - &id010
+          name: Sampling
+          charge: instructions
+          count: $\le J$
+          unit: ops
+          guarantee: These instructions share the whole-program count $J$.
+          operations:
+          - name: Scalar draw
+            primitive: tape-draw
+            count: $\le J$
+            unit: calls
+            guarantee: Read the next variate on the designated stream with the prescribed law.
+            contract: true
+            work_per_call: 1 op
+          - name: Polar disk sample
+            primitive: polar-disk-sample
+            count: $\le J$
+            unit: calls
+            guarantee: Return the disk perturbation specified by the sampler on the uniform stream.
+            contract: true
+            work_per_call: 1 op
+        - &id011
+          name: Bookkeeping
+          charge: instructions
+          count: $\le J$
+          unit: ops
+          guarantee: These instructions share the whole-program count $J$.
+          operations:
+          - name: Read index variable
+            primitive: read-index-variable
+            count: $\le J$
+            unit: calls
+            guarantee: Read an index variable.
+            contract: true
+            work_per_call: 1 op
+          - name: Read index constant
+            primitive: read-index-constant
+            count: $\le J$
+            unit: calls
+            guarantee: Read a natural literal.
+            contract: true
+            work_per_call: 1 op
+          - name: Index addition
+            primitive: index-addition
+            count: $\le J$
+            unit: calls
+            guarantee: Add the index operands.
+            contract: true
+            work_per_call: 1 op
+          - name: Index subtraction
+            primitive: index-subtraction
+            count: $\le J$
+            unit: calls
+            guarantee: Compute truncated natural subtraction.
+            contract: true
+            work_per_call: 1 op
+          - name: Index multiplication
+            primitive: index-multiplication
+            count: $\le J$
+            unit: calls
+            guarantee: Multiply the index operands.
+            contract: true
+            work_per_call: 1 op
+          - name: Index division
+            primitive: index-division
+            count: $\le J$
+            unit: calls
+            guarantee: Compute natural quotient.
+            contract: true
+            work_per_call: 1 op
+          - name: Resolve operand address
+            primitive: resolve-operand-address
+            count: $\le J$
+            unit: calls
+            guarantee: Resolve the buffer and offset of an operand.
+            contract: true
+            work_per_call: 1 op
+          - name: Skip
+            primitive: skip
+            count: $\le J$
+            unit: calls
+            guarantee: Execute an empty statement.
+            contract: true
+            work_per_call: 1 op
+          - name: Sequence
+            primitive: sequence
+            count: $\le J$
+            unit: calls
+            guarantee: Execute statements in sequence.
+            contract: true
+            work_per_call: 1 op
+          - name: Choose branch
+            primitive: choose-branch
+            count: $\le J$
+            unit: calls
+            guarantee: Select the prescribed branch.
+            contract: true
+            work_per_call: 1 op
+          - name: Loop control
+            primitive: loop-control
+            count: $\le J$
+            unit: calls
+            guarantee: Evaluate loop control.
+            contract: true
+            work_per_call: 1 op
+          - name: Loop iteration
+            primitive: loop-iteration
+            count: $\le J$
+            unit: calls
+            guarantee: Advance a loop iteration.
+            contract: true
+            work_per_call: 1 op
+          - name: Early loop exit
+            primitive: early-loop-exit
+            count: $\le J$
+            unit: calls
+            guarantee: Leave the capped loop.
+            contract: true
+            work_per_call: 1 op
+          - name: Bind index
+            primitive: bind-index
+            count: $\le J$
+            unit: calls
+            guarantee: Bind the result of an index query.
+            contract: true
+            work_per_call: 1 op
+          - name: Allocate buffer
+            primitive: allocate-buffer
+            count: $\le J$
+            unit: calls
+            guarantee: Allocate a scoped buffer.
+            contract: true
+            work_per_call: 1 op
+          - name: Release buffer
+            primitive: release-buffer
+            count: $\le J$
+            unit: calls
+            guarantee: Release the scoped buffer.
+            contract: true
+            work_per_call: 1 op
+          - name: Enter procedure frame
+            primitive: enter-procedure-frame
+            count: $\le J$
+            unit: calls
+            guarantee: Enter the callee environment.
+            contract: true
+            work_per_call: 1 op
+      work_breakdown_note: The inner solve uses $\delta/(16N)$, so its logarithmic parameter is $L+\log_2(16N)=O(L)$.
+        Put $J=385382N^3(k+1)^4(n_r+n_q+1)(F+1)(T+1)^2+1619N^3+32N^2+128$. The residual check contributes at most $1619N^3$
+        ops. The copy and wrapper contribute at most $32N^2+128$ ops. Each listed primitive count is bounded by the same
+        joint instruction budget.
+    space:
+      peak_memory:
+        if_declaration: NLAlib.Schur.verifiedSchur_scratch_le
+        present: $O(N^2 L^5(1+\log_2 L)^3)$ real-word cells
+        absent: Caller storage plus the static scratch bound of the executed program.
+      storage:
+      - name: Supplied storage
+        count: $4N^2+n_r+n_q+3$ cells
+        details: Matrix, accumulator, regularization and QR parameters, two checker parameters, and one status flag.
+      - if_declaration: NLAlib.Schur.verifiedSchur_scratch_le
+        present:
+          name: Peak scratch
+          count: $\le 189N^2(n_q+1)(k+1)^2(F+1)(T+1)$ cells
+          details: With the prescribed schedule, the word lists have bounded length, $k+1=O(L(1+\log_2 L))$, $F+1=O(L)$
+            and $T+1=O(L^2(1+\log_2 L))$.
+    result:
+      assumptions: Use the concrete dense Schur solver at $\delta_{\rm int}=\delta/(16N)$, its uniform and Gaussian streams,
+        and $u\le u_{\rm ver}$ including the guard threshold.
+      accuracy: On every tape a zero flag certifies an upper triangular factor and residual at most $\delta\|A\|_2$.
+        The orthogonality bound holds on every tape and $\Pr[\mathrm{flag}\ne0]\le\varphi$.
+      finite_execution:
+        source: decl:NLAlib.Ops.RandomizedClaim.holds_finite
+        statement: Fix the input and machine limits before sampling. The backend must pass index and word admission,
+          have room for the certified resident payload and unit-cost instruction budget, and satisfy the claim's arithmetic
+          and interpretation hypotheses. Its finite primitive contracts must hold on every tape of the specified law.
+          With probability at least $1-\varphi$ the bounded run meets its resource and write limits and returns an accepted
+          Schur pair with the stated reconstruction and orthogonality bounds. [Randomized claim](/explore/library/declarations/NLAlib.Schur.verifiedSchurClaim/)
+      sources:
+      - decl:NLAlib.Schur.denseSchurAt_caps_le
+      - if_declaration: NLAlib.Schur.verifiedSchur_scratch_le
+        present: decl:NLAlib.Schur.verifiedSchur_scratch_le
+      - decl:NLAlib.Schur.verifiedSchur_work_le
+      - decl:NLAlib.Schur.denseSchur_work_le_polylog
+      - result:verified-schur-every-tape
+      - result:verified-schur-failure
+      - decl:NLAlib.Schur.verifiedSchurAlgorithm
+      - decl:NLAlib.Schur.verifiedSchurWork
+  any-small-block:
+    contract:
+      model_note: The supplied small-block solver must satisfy the leaf contract and is counted through its body. Scalar,
+        index, sampling, comparison and bookkeeping instructions each cost one op.
+    procedure:
+      algorithm_sources:
+      - decl:NLAlib.Schur.verifiedSchurWith
+    work:
+      cost: $J$ is the static instruction count after substituting the supplied small-block solver.
+      operation_measure: work
+      operations:
+      - name: Total work
+        total: true
         count: $\le J$
         unit: ops
-        guarantee: These instructions share the whole-program count $J$.
+        guarantee: Whole-program work on each execution.
         operations:
-        - name: Addition
-          primitive: addition
+        - *id001
+        - name: Indices and comparisons
+          charge: instructions
           count: $\le J$
-          unit: calls
-          guarantee: For $t=x+y$, the returned word $z$ satisfies $|z-t|\le u|t|$.
-          contract: true
-          work_per_call: 1 op
-        - name: Subtraction
-          primitive: subtraction
-          count: $\le J$
-          unit: calls
-          guarantee: For $t=x-y$, the returned word $z$ satisfies $|z-t|\le u|t|$.
-          contract: true
-          work_per_call: 1 op
-        - name: Multiplication
-          primitive: multiplication
-          count: $\le J$
-          unit: calls
-          guarantee: For $t=xy$, the returned word $z$ satisfies $|z-t|\le u|t|$.
-          contract: true
-          work_per_call: 1 op
-        - name: Division
-          primitive: division
-          count: $\le J$
-          unit: calls
-          guarantee: For $t=x/y$ with a nonzero divisor, the returned word $z$ satisfies $|z-t|\le u|t|$.
-          contract: true
-          work_per_call: 1 op
-        - name: Square root
-          primitive: square-root
-          count: $\le J$
-          unit: calls
-          guarantee: For $t=\sqrt{x}$ with $x\ge0$, the returned word $z$ satisfies $|z-t|\le u|t|$.
-          contract: true
-          work_per_call: 1 op
-        - name: Negation
-          primitive: negation
-          count: $\le J$
-          unit: calls
-          guarantee: Return $-x$ exactly.
-          contract: true
-          work_per_call: 1 op
-        - name: Scalar copy
-          primitive: scalar-copy
-          count: $\le J$
-          unit: calls
-          guarantee: Preserve the stored word.
-          contract: true
-          work_per_call: 1 op
-        - name: Scalar literal
-          primitive: scalar-literal
-          count: $\le J$
-          unit: calls
-          guarantee: For a rational literal $t$, the returned word $z$ satisfies $|z-t|\le u|t|$.
-          contract: true
-          work_per_call: 1 op
-      - &bgs-group-1
-        name: Indices and comparisons
-        charge: instructions
-        count: $\le J$
-        unit: ops
-        guarantee: These instructions share the whole-program count $J$.
-        operations:
-        - &bgs-index-literal
-          name: Index literal
-          primitive: index-literal
-          count: $\le J$
-          unit: calls
-          guarantee: Write the admitted dimension as a word.
-          contract: true
-          work_per_call: 1 op
-        - &bgs-index-copy
-          name: Index copy
-          primitive: index-copy
-          count: $\le J$
-          unit: calls
-          guarantee: Copy the stored index.
-          contract: true
-          work_per_call: 1 op
-        - &bgs-index-to-scalar
-          name: Index to scalar
-          primitive: index-to-scalar
-          count: $\le J$
-          unit: calls
-          guarantee: Convert a bounded dimension to a scalar word.
-          contract: true
-          work_per_call: 1 op
-        - &bgs-less-than
-          name: Less than
-          primitive: less-than
-          count: $\le J$
-          unit: calls
-          guarantee: Compare two decoded words using $<$.
-          contract: true
-          work_per_call: 1 op
-        - &bgs-less-than-or-equal
-          name: Less than or equal
-          primitive: less-than-or-equal
-          count: $\le J$
-          unit: calls
-          guarantee: Compare two decoded words using $\le$.
-          contract: true
-          work_per_call: 1 op
-        - <<: &bgs-equality
-            name: Equality
+          unit: ops
+          guarantee: These instructions share the whole-program count $J$.
+          operations:
+          - *id002
+          - *id003
+          - *id004
+          - *id005
+          - *id006
+          - name: Equality
             primitive: equality
             count: $\le J$
             unit: calls
             guarantee: Test equality of the decoded words.
             contract: true
             work_per_call: 1 op
-          unused: true
-          count: $0$
-        - &bgs-zero-test
-          name: Zero test
-          primitive: zero-test
-          count: $\le J$
-          unit: calls
-          guarantee: Test equality to zero.
-          contract: true
-          work_per_call: 1 op
-        - &bgs-positive-test
-          name: Positive test
-          primitive: positive-test
-          count: $\le J$
-          unit: calls
-          guarantee: Test positivity.
-          contract: true
-          work_per_call: 1 op
-        - &bgs-read-unsigned-index
-          name: Read unsigned index
-          primitive: read-unsigned-index
-          count: $\le J$
-          unit: calls
-          guarantee: Read a representable nonnegative integer.
-          contract: true
-          work_per_call: 1 op
-        - <<: &bgs-floor-scalar-to-index
-            name: Floor scalar to index
+          - *id007
+          - *id008
+          - *id009
+          - name: Floor scalar to index
             primitive: floor-scalar-to-index
             count: $\le J$
             unit: calls
             guarantee: Read the floor of a nonnegative scalar within the admitted range.
             contract: true
             work_per_call: 1 op
-          unused: true
-          count: $0$
-      - &bgs-group-2
-        name: Sampling
-        charge: instructions
-        count: $\le J$
-        unit: ops
-        guarantee: These instructions share the whole-program count $J$.
-        operations:
-        - name: Scalar draw
-          primitive: tape-draw
-          count: $\le J$
-          unit: calls
-          guarantee: Read the next variate on the designated stream with the prescribed law.
-          contract: true
-          work_per_call: 1 op
-        - name: Polar disk sample
-          primitive: polar-disk-sample
-          count: $\le J$
-          unit: calls
-          guarantee: Return the disk perturbation specified by the sampler on the uniform stream.
-          contract: true
-          work_per_call: 1 op
-      - &bgs-group-3
-        name: Bookkeeping
-        charge: instructions
-        count: $\le J$
-        unit: ops
-        guarantee: These instructions share the whole-program count $J$.
-        operations:
-        - name: Read index variable
-          primitive: read-index-variable
-          count: $\le J$
-          unit: calls
-          guarantee: Read an index variable.
-          contract: true
-          work_per_call: 1 op
-        - name: Read index constant
-          primitive: read-index-constant
-          count: $\le J$
-          unit: calls
-          guarantee: Read a natural literal.
-          contract: true
-          work_per_call: 1 op
-        - name: Index addition
-          primitive: index-addition
-          count: $\le J$
-          unit: calls
-          guarantee: Add the index operands.
-          contract: true
-          work_per_call: 1 op
-        - name: Index subtraction
-          primitive: index-subtraction
-          count: $\le J$
-          unit: calls
-          guarantee: Compute truncated natural subtraction.
-          contract: true
-          work_per_call: 1 op
-        - name: Index multiplication
-          primitive: index-multiplication
-          count: $\le J$
-          unit: calls
-          guarantee: Multiply the index operands.
-          contract: true
-          work_per_call: 1 op
-        - name: Index division
-          primitive: index-division
-          count: $\le J$
-          unit: calls
-          guarantee: Compute natural quotient.
-          contract: true
-          work_per_call: 1 op
-        - name: Resolve operand address
-          primitive: resolve-operand-address
-          count: $\le J$
-          unit: calls
-          guarantee: Resolve the buffer and offset of an operand.
-          contract: true
-          work_per_call: 1 op
-        - name: Skip
-          primitive: skip
-          count: $\le J$
-          unit: calls
-          guarantee: Execute an empty statement.
-          contract: true
-          work_per_call: 1 op
-        - name: Sequence
-          primitive: sequence
-          count: $\le J$
-          unit: calls
-          guarantee: Execute statements in sequence.
-          contract: true
-          work_per_call: 1 op
-        - name: Choose branch
-          primitive: choose-branch
-          count: $\le J$
-          unit: calls
-          guarantee: Select the prescribed branch.
-          contract: true
-          work_per_call: 1 op
-        - name: Loop control
-          primitive: loop-control
-          count: $\le J$
-          unit: calls
-          guarantee: Evaluate loop control.
-          contract: true
-          work_per_call: 1 op
-        - name: Loop iteration
-          primitive: loop-iteration
-          count: $\le J$
-          unit: calls
-          guarantee: Advance a loop iteration.
-          contract: true
-          work_per_call: 1 op
-        - name: Early loop exit
-          primitive: early-loop-exit
-          count: $\le J$
-          unit: calls
-          guarantee: Leave the capped loop.
-          contract: true
-          work_per_call: 1 op
-        - name: Bind index
-          primitive: bind-index
-          count: $\le J$
-          unit: calls
-          guarantee: Bind the result of an index query.
-          contract: true
-          work_per_call: 1 op
-        - name: Allocate buffer
-          primitive: allocate-buffer
-          count: $\le J$
-          unit: calls
-          guarantee: Allocate a scoped buffer.
-          contract: true
-          work_per_call: 1 op
-        - name: Release buffer
-          primitive: release-buffer
-          count: $\le J$
-          unit: calls
-          guarantee: Release the scoped buffer.
-          contract: true
-          work_per_call: 1 op
-        - name: Enter procedure frame
-          primitive: enter-procedure-frame
-          count: $\le J$
-          unit: calls
-          guarantee: Enter the callee environment.
-          contract: true
-          work_per_call: 1 op
-    peak_memory:
-      if_declaration: NLAlib.Schur.verifiedSchur_scratch_le
-      present: $O(N^2 L^5(1+\log_2 L)^3)$ real-word cells
-      absent: Caller storage plus the static scratch bound of the executed program.
-    storage:
-    - name: Supplied storage
-      count: $4N^2+n_r+n_q+3$ cells
-      details: Matrix, accumulator, regularization and QR parameters, two checker parameters, and one status flag.
-    - if_declaration: NLAlib.Schur.verifiedSchur_scratch_le
-      present:
-        name: Peak scratch
-        count: $\le 189N^2(n_q+1)(k+1)^2(F+1)(T+1)$ cells
-        details: With the prescribed schedule, the word lists have bounded length, $k+1=O(L(1+\log_2 L))$, $F+1=O(L)$ and $T+1=O(L^2(1+\log_2 L))$.
-  any-small-block:
-    assumptions: |-
-      Require a terminating underlying solver satisfying the generic write, accumulator, and probabilistic accuracy hypotheses of the checker. A supplied leaf alone does not establish those hypotheses for the full solver.
-    accuracy: |-
-      The residual check gives flag-conditional accuracy; a probabilistically accurate underlying solver passes subject to the checker’s bounds.
-    sources:
-    - decl:NLAlib.Schur.verifiedSchurWith_writes
-    - decl:NLAlib.Schur.verifiedSchurWith_measureReal_not_flag_le
-    algorithm_sources:
-    - decl:NLAlib.Schur.verifiedSchurWith
-    cost: $J$ is the static instruction count after substituting the supplied small-block solver.
-    operation_measure: work
-    model_note: The supplied small-block solver must satisfy the leaf contract and is counted through its body. Scalar, index, sampling, comparison and bookkeeping instructions each cost one op.
-    work_breakdown_note: |-
-      Let $J$ be the unit-weight static instruction budget of the wrapped solver and checker together. The call to the solver is charged through its implementation. Each listed primitive count is bounded by the same joint instruction budget.
-    operations:
-    - name: Total work
-      total: true
-      count: $\le J$
-      unit: ops
-      guarantee: Whole-program work on each execution.
-      operations:
-      - *bgs-group-0
-      - <<: *bgs-group-1
-        operations:
-        - *bgs-index-literal
-        - *bgs-index-copy
-        - *bgs-index-to-scalar
-        - *bgs-less-than
-        - *bgs-less-than-or-equal
-        - *bgs-equality
-        - *bgs-zero-test
-        - *bgs-positive-test
-        - *bgs-read-unsigned-index
-        - *bgs-floor-scalar-to-index
-      - *bgs-group-2
-      - *bgs-group-3
-    peak_memory: $\le 4N^2+n_r+n_q+3+S_L$ real-word cells
-    memory_notes: $S_L$ is the peak scratch of the complete program with the supplied small-block solver.
-    storage:
-    - name: Supplied storage
-      count: $4N^2+n_r+n_q+3$ cells
-      details: Matrix, accumulator, regularization and QR parameters, two checker parameters, and one status flag.
-    - name: Peak scratch
-      count: $\le S_L$ cells
-      details: Here $S_L$ is the static peak of the selected program with the supplied implementation linked, including simultaneously live caller and callee scratch.
-::: end-implementation-theorem
+        - *id010
+        - *id011
+      work_breakdown_note: Let $J$ be the unit-weight static instruction budget of the wrapped solver and checker together.
+        The call to the solver is charged through its implementation. Each listed primitive count is bounded by the same
+        joint instruction budget.
+    space:
+      peak_memory: $\le 4N^2+n_r+n_q+3+S_L$ real-word cells
+      storage:
+      - name: Supplied storage
+        count: $4N^2+n_r+n_q+3$ cells
+        details: Matrix, accumulator, regularization and QR parameters, two checker parameters, and one status flag.
+      - name: Peak scratch
+        count: $\le S_L$ cells
+        details: Here $S_L$ is the static peak of the selected program with the supplied implementation linked, including
+          simultaneously live caller and callee scratch.
+      memory_notes: $S_L$ is the peak scratch of the complete program with the supplied small-block solver.
+    result:
+      assumptions: Require a terminating underlying solver satisfying the generic write, accumulator, and probabilistic
+        accuracy hypotheses of the checker. A supplied leaf alone does not establish those hypotheses for the full solver.
+      accuracy: The residual check gives flag-conditional accuracy; a probabilistically accurate underlying solver passes
+        subject to the checker’s bounds.
+      sources:
+      - decl:NLAlib.Schur.verifiedSchurWith_writes
+      - decl:NLAlib.Schur.verifiedSchurWith_measureReal_not_flag_le
+::: end-implementation
 
 The theorems above are Monte Carlo: on a bad tape the run may store the flag $0$ with an inaccurate pair. A Schur form can be checked afterwards, so the library also proves a verified solver, `verifiedSchurWith Solve`. It copies $\mathbf{A}$, runs the Schur solver `Solve`, and then runs the residual check `schurResidualCheck` on the copy and the output. **On every tape, the flag $0$ implies the accuracy guarantee. Only the chance of a nonzero flag is probabilistic.** The solver runs once: the library proves no retry loop.
 

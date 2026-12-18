@@ -61,7 +61,8 @@ class ExtendedImplementationTests(unittest.TestCase):
                     self.assertEqual(counts['Preconditioner passes'], '$k+1$')
                 for name, value in zip((passes, 'Forward products', 'Adjoint products'), expected):
                     self.assertEqual(counts[name], '$' + value + '$')
-                self.assertTrue({'Local arithmetic', 'Output entries', 'Peak scratch entries'} <= counts.keys())
+                self.assertIn('Local arithmetic', counts)
+                self.assertEqual({row['name'] for row in exact['storage']}, {'Output entries', 'Peak scratch entries'})
 
     def test_automatic_shah_resources_follow_the_selected_program(self):
         page = self.pages['implementation:hermitian-spectral-bisection/shah-eigh-automatic-scaling']
@@ -482,7 +483,7 @@ class ExtendedImplementationTests(unittest.TestCase):
 
     def test_main_theorem_requires_named_interfaces_and_sourced_pseudocode(self):
         page = self.pages['implementation:complex-schur-spectral-subdivision/colbrook-schur']
-        original = yaml.safe_load(BLOCK.search(page.body)['body'])
+        original = theorem_data(BLOCK.search(page.body)['body'])
         for field in ('input', 'output', 'algorithm', 'storage'):
             with self.subTest(field=field), self.assertRaisesRegex(ValueError, 'main theorem'):
                 data = original.copy()
@@ -539,9 +540,10 @@ class ExtendedImplementationTests(unittest.TestCase):
                     self.assertIn('decl:' + core + suffix, model['cost_sources'])
                 rows = {row['name']: row['count'] for row in model['operations']}
                 late = 'late-truncated' in key or page.meta['id'] in ('truncated-batched', 'truncated-gaussian')
-                self.assertEqual(rows['Output entries'], '$(m+n)h$' if late else '$(m+n)b$')
+                space = {row['name']: row['count'] for row in model['storage']}
+                self.assertEqual(space['Output entries'], '$(m+n)h$' if late else '$(m+n)b$')
                 self.assertEqual(late, r'\mathsf{C}' in rows['Local arithmetic'])
-                self.assertIn('Peak scratch entries', rows)
+                self.assertIn('Peak scratch entries', space)
                 if key in {'early-truncated-rsvd', 'early-and-late-truncated-rsvd'}:
                     self.assertEqual(rows['Adjoint products'], '$b$')
                 seen[key].add(late)
@@ -608,9 +610,9 @@ class ExtendedImplementationTests(unittest.TestCase):
                 inputs = {item['name'] for item in data['input']}
                 self.assertIn(r'$\tau$', inputs)
                 self.assertFalse(inputs & {r'$\mathbf{X}$', r'$\mathbf{P}$', r'$\mathbf{S}$'})
-                charges = {x['name']: x['count'] for x in model['operations']}
+                charges = {x['name']: x['count'] for x in model['operations'] + model['storage']}
                 deterministic = theorem_data(BLOCK.search(core.body)['body'])['models']['exact']
-                previous = {x['name']: x['count'] for x in deterministic['operations']}
+                previous = {x['name']: x['count'] for x in deterministic['operations'] + deterministic['storage']}
                 draws = r'n\ell'
                 if 'generalized-nystrom' in alg:
                     draws += '+mp'

@@ -35,73 +35,82 @@ The checked program overwrites an $n\times m$ input matrix with the mathematical
 
 {{ generated:source-guides }}
 
-::: implementation-theorem
+::: implementation
+schema: implementation/v1
 id: in-place-basis
 label: Main theorem
 title: In-place modified Gram–Schmidt basis
-input:
-- name: $\mathbf{A}$
-  type: Writable $n\times m$ real or complex matrix
-output:
-- name: $\mathbf{Q}$
-  type: Gram–Schmidt columns in the overwritten matrix buffer
-  details: A dependent residual gives a zero column.
-algorithm: |-
-  1. For $j=1,\ldots,m$, let $\mathbf{v}$ denote the current contents of column $j$.
-     1. For $i=1,\ldots,j-1$, compute $a\gets \mathbf{q}_i^{\mathsf{H}}\mathbf{v}$ and overwrite $\mathbf{v}\gets \mathbf{v}-a\mathbf{q}_i$ before computing the next dot product.
-     2. Compute $s\gets \mathbf{v}^{\mathsf{H}}\mathbf{v}$. If its real part is positive, divide the column by $\sqrt{s}$. Otherwise leave the zero residual in place.
-  2. Return the overwritten matrix.
-algorithm_sources:
-- decl:NLAlib.MGS.factorRoutine
+procedure:
+  input:
+  - name: $\mathbf{A}$
+    type: Writable $n\times m$ real or complex matrix
+  output:
+  - name: $\mathbf{Q}$
+    type: Gram–Schmidt columns in the overwritten matrix buffer
+    details: A dependent residual gives a zero column.
+  algorithm: |-
+    1. For $j=1,\ldots,m$, let $\mathbf{v}$ denote the current contents of column $j$.
+       1. For $i=1,\ldots,j-1$, compute $a\gets \mathbf{q}_i^{\mathsf{H}}\mathbf{v}$ and overwrite $\mathbf{v}\gets \mathbf{v}-a\mathbf{q}_i$ before computing the next dot product.
+       2. Compute $s\gets \mathbf{v}^{\mathsf{H}}\mathbf{v}$. If its real part is positive, divide the column by $\sqrt{s}$. Otherwise leave the zero residual in place.
+    2. Return the overwritten matrix.
+  algorithm_sources:
+  - decl:NLAlib.MGS.factorRoutine
 models:
   exact:
-    model_note: >-
-      For real matrices the routine theorem specializes to [exact Level 1 BLAS](/explore/operation-models/level-one-blas/#exact-blas). The complex version requires Hermitian dot products.
-    assumptions: |-
-      Use exact scalar and vector operations, Hermitian dots and exact comparisons on valid in-place column views.
-    accuracy: |-
-      The routine terminates and returns the exact basis columns, including at zero dimensions. It has no triangular-coefficient output.
-    cost: |-
-      There are $m(m-1)/2$ projection dots and updates, $m$ self-dots and at most $m$ normalizations. Work is $O(nm^2)$ at positive sizes if vector primitives cost linear work.
-    storage:
-    - name: Abstract field cells
-      count: $nm+2+w$ resident
-      details: Two scalar cells of scoped storage plus the primitive workspace envelope $w$.
-    sources:
-    - decl:NLAlib.MGS.factorRoutine_meets
-    - decl:NLAlib.MGS.factor_peak_le
-    operations:
-    - name: Projection dots, negations and updates
-      count: $m(m-1)/2$ each
-      guarantee: Each column is projected against its predecessors.
-    - name: Norm tests
-      count: $m$ self-dots
-      guarantee: A nonzero residual also needs a square root and a vector division.
+    contract:
+      model_note: For real matrices the routine theorem specializes to [exact Level 1 BLAS](/explore/operation-models/level-one-blas/#exact-blas).
+        The complex version requires Hermitian dot products.
+    work:
+      cost: There are $m(m-1)/2$ projection dots and updates, $m$ self-dots and at most $m$ normalizations. Work is $O(nm^2)$
+        at positive sizes if vector primitives cost linear work.
+      operations:
+      - name: Projection dots, negations and updates
+        count: $m(m-1)/2$ each
+        guarantee: Each column is projected against its predecessors.
+      - name: Norm tests
+        count: $m$ self-dots
+        guarantee: A nonzero residual also needs a square root and a vector division.
+    space:
+      storage:
+      - name: Abstract field cells
+        count: $nm+2+w$ resident
+        details: Two scalar cells of scoped storage plus the primitive workspace envelope $w$.
+    result:
+      assumptions: Use exact scalar and vector operations, Hermitian dots and exact comparisons on valid in-place column
+        views.
+      accuracy: The routine terminates and returns the exact basis columns, including at zero dimensions. It has no triangular-coefficient
+        output.
+      sources:
+      - decl:NLAlib.MGS.factorRoutine_meets
+      - decl:NLAlib.MGS.factor_peak_le
   scalar:
-    model_note: >-
-      The scalar implementation includes an explicit conjugation instruction. Its real specialization still has that instruction in the linked tree; the real scalar arithmetic profile has no conjugation opcode.
-    assumptions: Use the exact real or complex scalar model, including explicit conjugation and tests.
-    accuracy: |-
-      The fixed scalar loops produce the same exact basis for arbitrary inputs, including dependent columns.
-    cost: |-
-      Work and sequential span follow the scalar instruction manifest, including loop and address charges.
-    algorithm_sources:
-    - decl:NLAlib.MGS.Scalar.Certification.program
-    storage:
-    - name: Abstract field cells
-      count: $nm+3$ resident
-      details: The lowered program needs at most three scratch cells beyond its supplied matrix.
-    sources:
-    - decl:NLAlib.MGS.Scalar.Certification.algorithm
-    - decl:NLAlib.MGS.Scalar.Certification.staticPeak_program
-    operations:
-    - name: Projection loops
-      count: $m(m-1)/2$ projections
-      guarantee: Dots and updates expand to length-$n$ scalar loops with explicit conjugation.
-    - name: Normalization loops
-      count: At most $m$
-      guarantee: The zero-residual test guards each scalar division loop.
-::: end-implementation-theorem
+    contract:
+      model_note: The scalar implementation includes an explicit conjugation instruction. Its real specialization still
+        has that instruction in the linked tree; the real scalar arithmetic profile has no conjugation opcode.
+    procedure:
+      algorithm_sources:
+      - decl:NLAlib.MGS.Scalar.Certification.program
+    work:
+      cost: Work and sequential span follow the scalar instruction manifest, including loop and address charges.
+      operations:
+      - name: Projection loops
+        count: $m(m-1)/2$ projections
+        guarantee: Dots and updates expand to length-$n$ scalar loops with explicit conjugation.
+      - name: Normalization loops
+        count: At most $m$
+        guarantee: The zero-residual test guards each scalar division loop.
+    space:
+      storage:
+      - name: Abstract field cells
+        count: $nm+3$ resident
+        details: The lowered program needs at most three scratch cells beyond its supplied matrix.
+    result:
+      assumptions: Use the exact real or complex scalar model, including explicit conjugation and tests.
+      accuracy: The fixed scalar loops produce the same exact basis for arbitrary inputs, including dependent columns.
+      sources:
+      - decl:NLAlib.MGS.Scalar.Certification.algorithm
+      - decl:NLAlib.MGS.Scalar.Certification.staticPeak_program
+::: end-implementation
 
 ## Algorithm
 

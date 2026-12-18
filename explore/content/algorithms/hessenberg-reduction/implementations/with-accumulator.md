@@ -18,57 +18,64 @@ arithmetic_models:
   program: stored-scalar
 ---
 
-::: implementation-theorem
+::: implementation
+schema: implementation/v1
 id: accumulated-reduction
 label: Main theorem
 title: Hessenberg reduction with a stored change of basis
-input:
-- name: $\mathbf{A}$
-  type: Stored complex $N\times N$ matrix
-- name: $\mathbf{U}$
-  type: Arbitrary initial complex $N\times N$ accumulator in a disjoint buffer
-output:
-- name: $\widehat{\mathbf{H}}$
-  type: Hessenberg matrix in the overwritten matrix buffer
-- name: $\widehat{\mathbf{U}}$
-  type: Updated accumulator in its original buffer
-algorithm: |-
-  ```text
-  allocate Lg[N * (1 + 5*(N-1))]
-  open Lg as N slots, each of width N-1
-  run bottom-up reduction of A, recording into Lg from slot zero
-  replay the closed log on columns of U
-  release Lg
-  return A,U
-  ```
-algorithm_sources:
-- decl:NLAlib.hessenbergReduceQ
-- decl:NLAlib.givensReplayColumns
+procedure:
+  input:
+  - name: $\mathbf{A}$
+    type: Stored complex $N\times N$ matrix
+  - name: $\mathbf{U}$
+    type: Arbitrary initial complex $N\times N$ accumulator in a disjoint buffer
+  output:
+  - name: $\widehat{\mathbf{H}}$
+    type: Hessenberg matrix in the overwritten matrix buffer
+  - name: $\widehat{\mathbf{U}}$
+    type: Updated accumulator in its original buffer
+  algorithm: |-
+    ```text
+    allocate Lg[N * (1 + 5*(N-1))]
+    open Lg as N slots, each of width N-1
+    run bottom-up reduction of A, recording into Lg from slot zero
+    replay the closed log on columns of U
+    release Lg
+    return A,U
+    ```
+  algorithm_sources:
+  - decl:NLAlib.hessenbergReduceQ
+  - decl:NLAlib.givensReplayColumns
+work:
+  operations:
+  - name: Rotation log and reduction
+    count: 1 reduction
+    guarantee: Open the log, apply adjacent rotations and record their generating pairs.
+  - name: Accumulator replay
+    count: 1 replay
+    guarantee: The log has $N(N-1)$ positions, including unused identity entries.
 models:
   standard:
-    model_note: >-
-      The scalar and index operations fit [relative real scalar arithmetic with indices](/explore/operation-models/scalar-index/#scalar-index-relative). The numerical result also needs exact literals through its stated dimension bound.
-    assumptions: |-
-      Use standard rounding, exact comparisons and index conversion, bounded literals and valid separated blocks. Let $N\le n_{\max}$ with $200n_{\max}^2u\le1$.
-    accuracy: |-
-      For an exact unitary $\mathbf{V}$, $\widehat{\mathbf{H}}=\mathbf{V}^{\mathsf H}(\mathbf{A}+\mathbf{E})\mathbf{V}$, $\|\mathbf{E}\|_2\le50n_{\max}^2u\|\mathbf{A}\|_2$, and $\|\widehat{\mathbf{U}}-\mathbf{U}\mathbf{V}\|_2\le27n_{\max}^2u\|\mathbf{U}\|_2$. Termination holds on every tape.
-    cost: |-
-      At positive order and zero offsets the instrumented reducer has a unit-instruction upper bound of $2998N^3$.
-    storage:
-    - name: Real words
-      count: $4N^2$ supplied
-      details: The scoped log adds $N(1+5(N-1))$ words plus nested reduction and replay scratch.
-    sources:
-    - decl:NLAlib.hessenbergReduceQ_hessenbergReducerContract
-    - decl:NLAlib.Schur.size_stmtCost_hessenbergReduceQ_le
-operations:
-- name: Rotation log and reduction
-  count: 1 reduction
-  guarantee: Open the log, apply adjacent rotations and record their generating pairs.
-- name: Accumulator replay
-  count: 1 replay
-  guarantee: The log has $N(N-1)$ positions, including unused identity entries.
-::: end-implementation-theorem
+    contract:
+      model_note: The scalar and index operations fit [relative real scalar arithmetic with indices](/explore/operation-models/scalar-index/#scalar-index-relative).
+        The numerical result also needs exact literals through its stated dimension bound.
+    work:
+      cost: At positive order and zero offsets the instrumented reducer has a unit-instruction upper bound of $2998N^3$.
+    space:
+      storage:
+      - name: Real words
+        count: $4N^2$ supplied
+        details: The scoped log adds $N(1+5(N-1))$ words plus nested reduction and replay scratch.
+    result:
+      assumptions: Use standard rounding, exact comparisons and index conversion, bounded literals and valid separated
+        blocks. Let $N\le n_{\max}$ with $200n_{\max}^2u\le1$.
+      accuracy: For an exact unitary $\mathbf{V}$, $\widehat{\mathbf{H}}=\mathbf{V}^{\mathsf H}(\mathbf{A}+\mathbf{E})\mathbf{V}$,
+        $\|\mathbf{E}\|_2\le50n_{\max}^2u\|\mathbf{A}\|_2$, and $\|\widehat{\mathbf{U}}-\mathbf{U}\mathbf{V}\|_2\le27n_{\max}^2u\|\mathbf{U}\|_2$.
+        Termination holds on every tape.
+      sources:
+      - decl:NLAlib.hessenbergReduceQ_hessenbergReducerContract
+      - decl:NLAlib.Schur.size_stmtCost_hessenbergReduceQ_le
+::: end-implementation
 
 ## Mathematical method
 

@@ -6,6 +6,8 @@ from pathlib import Path
 
 import yaml
 
+import implementation_schema as schema
+
 from cg_presentation import disclosure, mathematics
 from rendering import inline_title
 
@@ -233,7 +235,7 @@ def theorem_data(body, declarations=()):
                 entry['count'] = parent
             apply_group_bounds(entry.get('operations', []), entry.get('count'))
 
-    data = resolve(yaml.safe_load(body))
+    data = resolve(schema.load(body))
     if isinstance(data, dict) and isinstance(data.get('models', {}), dict):
         for variant in [data, *data.get('models', {}).values()]:
             if isinstance(variant, dict) and isinstance(variant.get('operations'), list):
@@ -387,6 +389,7 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
             require(not total or (entry['total'] is True and children_key in entry),
                     'a total must contain its component operations')
             if notes_key == 'guarantee':
+                require(entry.get('name') not in schema.MEMORY_ROWS, 'memory counts belong in storage')
                 require(string(entry.get(notes_key)), 'each operation needs a guarantee')
             for key in ('count', notes_key):
                 require(key not in entry or string(entry[key]), f'{key} must be text')
@@ -517,6 +520,9 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
             parts.append(disclosure(contents, declaration['id'].removeprefix('NLAlib.')))
         return ''.join(parts)
 
+    def priced_total(ops):
+        return len(ops) == 1 and ops[0].get('total') and 'unit' in ops[0]
+
     def sections(data):
         content = {}
         for key in ('input', 'output', 'computed_parameters'):
@@ -600,7 +606,7 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
             introduction = content.pop('cost', '') if len(ops) == 1 and ops[0].get('total') else ''
             costs = breakdown(ops, ('Operation', amount), children_key='operations', notes_key='guarantee',
                               introduction=introduction)
-            if resource_headlines and len(ops) == 1 and ops[0].get('total') and 'unit' in ops[0]:
+            if priced_total(ops):
                 total = ops[0]
                 flop_bound = data.get('flop_bound')
                 if flop_bound is not None:
@@ -641,15 +647,9 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
                 contents += buffers(data['memory'])
             if peak:
                 notes = content.pop('memory_notes', '')
-                if resource_headlines:
-                    if contents:
-                        contents = section_breakdown(contents)
-                    contents = '<p>' + (html.escape(peak_title) + ' ' if isinstance(data.get('peak_memory'), dict) else '') + peak + '</p>' + notes + contents
-                else:
-                    if notes:
-                        contents = '<div class="theorem-cost-detail">' + notes + '</div>' + contents
-                    summary = disclosure_row(peak_title, peak, contents, group=True) if contents else row(peak_title, peak)
-                    contents = table('Peak memory', columns, [summary], nested=True)
+                if contents:
+                    contents = section_breakdown(contents)
+                contents = '<p>' + (peak_title + ' ' if isinstance(data.get('peak_memory'), dict) else '') + peak + '</p>' + notes + contents
             content['memory'] = '<div class="theorem-cost-breakdown">' + contents + '</div>'
         listed = set()
         if 'cost_sources' in data:
@@ -674,9 +674,6 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
     require(isinstance(data, dict), 'needs a mapping')
     id_, title = data.get('id'), data.get('title')
     require(string(id_) and re.fullmatch(r'[a-z0-9][a-z0-9-]*', id_), 'needs a valid id')
-    resource_headlines = page.meta.get('algorithm') in {
-        'hermitian-spectral-bisection', 'complex-schur-spectral-subdivision', 'qr-iteration',
-    }
     variants = data.get('models', {})
     require(isinstance(variants, dict) and all(isinstance(v, dict) for v in variants.values()), 'models must be mappings')
     has_result = (not optional_result or primary or 'label' in data or
@@ -798,7 +795,7 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
         label = '<' + heading + '>' + title + '</' + heading + '>'
         attributes = ' class="theorem-field theorem-' + key + '" id="' + id_ + '-' + key + '"'
         body = '<div class="theorem-field-body">' + content + '</div>'
-        if resource_headlines and key in fixed_fields:
+        if key in fixed_fields:
             return '<section' + attributes + '>' + label + body + '</section>'
         return ('<details' + attributes + (' open' if opened else '') + '>'
                 '<summary>' + label + '</summary>' + body + '</details>')
@@ -826,8 +823,14 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
     guarantees = field('operation-guarantees', 'Operation contracts', contract_body)
     operation_model = field('operation-model', 'Operation model', control + field_content('model_note') + guarantees,
                             level=2, opened=True)
-    operations = field('operation-counts', 'Total work' if resource_headlines else 'Operations', field_content('cost'), opened=True)
-    memory = field('memory', 'Peak memory' if resource_headlines else 'Memory', field_content('memory', 'memory_notes'), opened=True)
+    work = field_content('cost')
+    memory_body = field_content('memory', 'memory_notes')
+    priced = [part['operations'] for part in [data, *variants.values()] if part.get('operations')]
+    total = priced and all(priced_total(ops) for ops in priced)
+    memory_records = [part for part in [data, *variants.values()] if {'storage', 'memory', 'peak_memory', 'peak_by_format'} & part.keys()]
+    peak = memory_records and all('peak_memory' in part or 'peak_by_format' in part for part in memory_records)
+    operations = field('operation-counts', 'Total work' if total else 'Operations', work)
+    memory = field('memory', 'Peak memory' if peak else 'Memory', memory_body)
     cost_evidence = field('cost-sources', 'Cost evidence', field_content('cost_sources'))
     costs = field('cost', 'Costs', operations + memory + cost_evidence, level=2, opened=True)
     hypotheses = '<div id="' + id_ + '-assumptions">' + field_content('assumptions') + '</div>'

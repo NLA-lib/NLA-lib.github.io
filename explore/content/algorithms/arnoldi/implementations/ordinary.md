@@ -22,67 +22,81 @@ arithmetic_models:
 ---
 
 ::: implementation
+schema: implementation/v1
 id: ordinary-execution
 label: Main theorem
 title: Arnoldi with retained matrix products
-input:
-- name: $\mathbf{A}$
-  type: Hidden real $n\times n$ matrix
-- name: $\mathbf{b}$
-  type: Input vector in $\mathbb{R}^n$
-- name: $k$
-  type: Number of steps, possibly zero
-output:
-- name: $\mathbf{V}$
-  type: $n\times(k+1)$ basis block
-- name: $\mathbf{Y}$
-  type: $n\times k$ block of forward products
-algorithm: |-
-  Normalize $\mathbf{b}$ to obtain the first column. At step $j$, query $\mathbf{y}_j=\mathbf{A}\mathbf{v}_j$ and keep it in $\mathbf{Y}$. Apply modified Gram–Schmidt to a copy against all $j$ columns already in $\mathbf{V}$, then normalize to obtain the next column.
+procedure:
+  input:
+  - name: $\mathbf{A}$
+    type: Hidden real $n\times n$ matrix
+  - name: $\mathbf{b}$
+    type: Input vector in $\mathbb{R}^n$
+  - name: $k$
+    type: Number of steps, possibly zero
+  output:
+  - name: $\mathbf{V}$
+    type: $n\times(k+1)$ basis block
+  - name: $\mathbf{Y}$
+    type: $n\times k$ block of forward products
+  algorithm: |-
+    Normalize $\mathbf{b}$ to obtain the first column. At step $j$, query $\mathbf{y}_j=\mathbf{A}\mathbf{v}_j$ and keep it in $\mathbf{Y}$. Apply modified Gram–Schmidt to a copy against all $j$ columns already in $\mathbf{V}$, then normalize to obtain the next column.
 
-  A zero norm produces a zero column. Later steps still query the oracle, so breakdown leaves a zero-padded basis and the same query count.
-algorithm_sources:
-- decl:NLAlib.Krylov.Arnoldi.basis
-- decl:NLAlib.Krylov.Arnoldi.advance
-- decl:NLAlib.MGS.factorColumn
-- decl:NLAlib.Ops.BatchedOperatorOp.matvec
-- decl:NLAlib.Ops.SingletonOracle.column
+    A zero norm produces a zero column. Later steps still query the oracle, so breakdown leaves a zero-padded basis and the same query count.
+  algorithm_sources:
+  - decl:NLAlib.Krylov.Arnoldi.basis
+  - decl:NLAlib.Krylov.Arnoldi.advance
+  - decl:NLAlib.MGS.factorColumn
+  - decl:NLAlib.Ops.BatchedOperatorOp.matvec
+  - decl:NLAlib.Ops.SingletonOracle.column
 models:
   exact:
-    assumptions: Any real square matrix and starting vector are allowed.
-    accuracy: The outputs are the modified Gram–Schmidt Arnoldi basis and $\mathbf{Y}=\mathbf{A}\mathbf{V}_k$, where $\mathbf{V}_k$ consists of the first $k$ columns. Their product $\mathbf{V}^{\top}\mathbf{Y}$ equals the Arnoldi Hessenberg matrix.
-    memory_notes: The caller owns both output blocks. Forming the optional Hessenberg matrix separately by dense multiplication costs another $2n(k+1)k$ operations.
-    sources:
-    - decl:NLAlib.Krylov.Arnoldi.basis_meets
-    - decl:NLAlib.Krylov.Arnoldi.projected_eq
-    model_note: Use exact real kernels. Each access to $\mathbf{A}$ is one forward batch of width one.
-    model_definition: Count $2n$ for a dot product or an axpy, $n$ for scaling and one for a square root or negation. Copies, tests and constants have zero arithmetic price. The static budget includes the guarded normalization even when a zero norm makes the routine skip it.
-    cost: Arnoldi costs $W=(k+1)(3n+1)+\frac{k(k+1)}{2}(4n+1)$ local arithmetic operations in the static budget. There are $k+1$ normalizations and $1+\cdots+k$ projections.
-    operations:
-    - name: Passes
-      count: $k$
-      guarantee: Each step uses the preceding basis column.
-    - name: Forward products
-      count: $k$
-      guarantee: One column per request.
-    - name: Adjoint products
-      count: $0$
-      guarantee: All products use the forward oracle.
-    - name: Local arithmetic
-      count: $W$
-      guarantee: Includes normalization of the start.
-    - name: Peak scratch entries
-      count: $2$
-      guarantee: Two reusable scalars.
-    - name: Output entries
-      count: $n(2k+1)$
-      guarantee: Both blocks are returned.
-    cost_sources:
-    - decl:NLAlib.Krylov.Arnoldi.basis_oracleCost
-    - decl:NLAlib.Krylov.Arnoldi.basis_resources
-    - decl:NLAlib.SpectralKernels.arithmeticPrice
-    - decl:NLAlib.Ops.Count.oracle_resources
-    - decl:NLAlib.Ops.exec_within
+    contract:
+      model_note: Use exact real kernels. Each access to $\mathbf{A}$ is one forward batch of width one.
+      model_definition: Count $2n$ for a dot product or an axpy, $n$ for scaling and one for a square root or negation.
+        Copies, tests and constants have zero arithmetic price. The static budget includes the guarded normalization
+        even when a zero norm makes the routine skip it.
+    work:
+      cost: Arnoldi costs $W=(k+1)(3n+1)+\frac{k(k+1)}{2}(4n+1)$ local arithmetic operations in the static budget. There
+        are $k+1$ normalizations and $1+\cdots+k$ projections.
+      operations:
+      - name: Passes
+        count: $k$
+        guarantee: Each step uses the preceding basis column.
+      - name: Forward products
+        count: $k$
+        guarantee: One column per request.
+      - name: Adjoint products
+        count: $0$
+        guarantee: All products use the forward oracle.
+      - name: Local arithmetic
+        count: $W$
+        guarantee: Includes normalization of the start.
+    space:
+      storage:
+      - name: Peak scratch entries
+        count: $2$
+        details: Two reusable scalars.
+      - name: Output entries
+        count: $n(2k+1)$
+        details: Both blocks are returned.
+      memory_notes: The caller owns both output blocks. Forming the optional Hessenberg matrix separately by dense multiplication
+        costs another $2n(k+1)k$ operations.
+    evidence:
+      cost_sources:
+      - decl:NLAlib.Krylov.Arnoldi.basis_oracleCost
+      - decl:NLAlib.Krylov.Arnoldi.basis_resources
+      - decl:NLAlib.SpectralKernels.arithmeticPrice
+      - decl:NLAlib.Ops.Count.oracle_resources
+      - decl:NLAlib.Ops.exec_within
+    result:
+      assumptions: Any real square matrix and starting vector are allowed.
+      accuracy: The outputs are the modified Gram–Schmidt Arnoldi basis and $\mathbf{Y}=\mathbf{A}\mathbf{V}_k$, where
+        $\mathbf{V}_k$ consists of the first $k$ columns. Their product $\mathbf{V}^{\top}\mathbf{Y}$ equals the Arnoldi
+        Hessenberg matrix.
+      sources:
+      - decl:NLAlib.Krylov.Arnoldi.basis_meets
+      - decl:NLAlib.Krylov.Arnoldi.projected_eq
 ::: end-implementation
 
 {{ generated:implementation-source }}

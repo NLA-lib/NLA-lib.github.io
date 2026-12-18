@@ -40,72 +40,81 @@ This implementation extends a stored basis $\mathbf{Q}$ ($k$ columns of length $
 
 {{ generated:source-guides }}
 
-::: implementation-theorem
+::: implementation
+schema: implementation/v1
 id: block-extension
 label: Main theorem
 title: Guarded two-pass basis extension
-input:
-- name: $\mathbf Q$
-  type: Stored $n\times k$ basis
-- name: $\mathbf W$
-  type: Writable block of $\ell$ new columns of length $n$
-- name: $\tau$
-  type: Deflation threshold
-- name: Output storage
-  type: Supplied extension and coefficient buffers
-output:
-- name: $\mathbf W$
-  type: Residual columns after both projection passes, stored in place
-- name: Extension block
-  type: $\ell$ columns of length $n$
-  details: A dropped column occupies its original slot as zeros.
-- name: Coefficients
-  type: Stored coefficients from the two passes and normalization
-algorithm: |-
-  1. For each new column $j=0,\ldots,\ell-1$, save its original norm $s$ and zero the extension rows of its coefficient column. Use the $k+j$ old and previously processed basis columns, including zero slots.
-  2. Run two classical Gram–Schmidt passes on the current column. In each pass compute all projection coefficients from the column at pass entry, then subtract those projections in order. Sum the two sets of coefficients into the output column.
-  3. Compute the residual norm $t$. If $t\le\operatorname{fl}(\tau s)$, write a zero extension column. Otherwise write the residual divided by $t$ and set the diagonal coefficient to $t$. Continue with the next column.
-algorithm_sources:
-- decl:NLAlib.CGS2.cgs2ExtendRoutine
-cost: |-
-  For candidate $j$ (zero-based), each pass uses $k+j$ dots, negations and vector updates. The static count charges the larger normalization or deflation branch; linear-cost vector calls give $O(n\ell(k+\ell))$ work at positive sizes.
-storage:
-- name: Abstract cells
-  count: $k+\ell+3$ plus called workspace
-  details: |-
-    Coefficients and three scalar temporaries are scoped. The maximum invoked workspace includes a classical pass temporary; caller-owned blocks are separate.
-sources:
-- decl:NLAlib.CGS2.stmtCost_cgs2Extend
-- decl:NLAlib.CGS2.stmtPeak_cgs2Extend_le
+procedure:
+  input:
+  - name: $\mathbf Q$
+    type: Stored $n\times k$ basis
+  - name: $\mathbf W$
+    type: Writable block of $\ell$ new columns of length $n$
+  - name: $\tau$
+    type: Deflation threshold
+  - name: Output storage
+    type: Supplied extension and coefficient buffers
+  output:
+  - name: $\mathbf W$
+    type: Residual columns after both projection passes, stored in place
+  - name: Extension block
+    type: $\ell$ columns of length $n$
+    details: A dropped column occupies its original slot as zeros.
+  - name: Coefficients
+    type: Stored coefficients from the two passes and normalization
+  algorithm: |-
+    1. For each new column $j=0,\ldots,\ell-1$, save its original norm $s$ and zero the extension rows of its coefficient column. Use the $k+j$ old and previously processed basis columns, including zero slots.
+    2. Run two classical Gram–Schmidt passes on the current column. In each pass compute all projection coefficients from the column at pass entry, then subtract those projections in order. Sum the two sets of coefficients into the output column.
+    3. Compute the residual norm $t$. If $t\le\operatorname{fl}(\tau s)$, write a zero extension column. Otherwise write the residual divided by $t$ and set the diagonal coefficient to $t$. Continue with the next column.
+  algorithm_sources:
+  - decl:NLAlib.CGS2.cgs2ExtendRoutine
+work:
+  cost: For candidate $j$ (zero-based), each pass uses $k+j$ dots, negations and vector updates. The static count charges
+    the larger normalization or deflation branch; linear-cost vector calls give $O(n\ell(k+\ell))$ work at positive sizes.
+  operations:
+  - name: Projection dots and updates
+    count: $2(k+j)$ each
+    guarantee: For input column $j$, both classical passes visit the old basis and preceding new columns.
+  - name: Norms
+    primitive: norm
+    count: 2 per input column
+    guarantee: Measure the original column and the twice-projected residual before the threshold test.
+space:
+  storage:
+  - name: Abstract cells
+    count: $k+\ell+3$ plus called workspace
+    details: Coefficients and three scalar temporaries are scoped. The maximum invoked workspace includes a classical
+      pass temporary; caller-owned blocks are separate.
+result:
+  sources:
+  - decl:NLAlib.CGS2.stmtCost_cgs2Extend
+  - decl:NLAlib.CGS2.stmtPeak_cgs2Extend_le
 models:
   exact:
-    model_note: >-
-      The operation contracts are those of [exact Level 1 BLAS](/explore/operation-models/level-one-blas/#exact-blas) on real vectors. The extension theorem assumes a zero threshold and admits each vector length it uses.
-    assumptions: |-
-      Exact arithmetic, exact level-one primitives and comparisons, admissible operands and $\tau=0$. The old basis may include zeros.
-    accuracy: |-
-      The decoded arrays meet the [exact extension contract](#exact-execution) on every admitted input. Orthogonality conclusions carry the contract’s basis hypotheses.
-    sources:
-    - decl:NLAlib.CGS2.cgs2ExtendRoutine_meets_exact
+    contract:
+      model_note: The operation contracts are those of [exact Level 1 BLAS](/explore/operation-models/level-one-blas/#exact-blas)
+        on real vectors. The extension theorem assumes a zero threshold and admits each vector length it uses.
+    result:
+      assumptions: Exact arithmetic, exact level-one primitives and comparisons, admissible operands and $\tau=0$. The
+        old basis may include zeros.
+      accuracy: The decoded arrays meet the [exact extension contract](#exact-execution) on every admitted input. Orthogonality
+        conclusions carry the contract’s basis hypotheses.
+      sources:
+      - decl:NLAlib.CGS2.cgs2ExtendRoutine_meets_exact
   standard:
-    model_note: >-
-      The vector calls can use [the sequential relative BLAS guarantee](/explore/operation-models/level-one-blas/#blas). The two-pass theorem additionally constrains the norm, scaling and orthogonality errors at the dimensions used.
-    assumptions: |-
-      Positive rational threshold, standard scalar rounding, exact comparisons and the [rounded extension hypotheses](#rounded-execution), including the pass budget $c$, norm and scaling budget $E$, and basis window $\eta_0$.
-    accuracy: |-
-      The routine meets the rounded extension contract with $\mu=4c+8(\eta_0+c)^2/\tau+5E$ and $\varepsilon=3c+2E+2\tau$. These bounds include threshold deflation.
-    sources:
-    - decl:NLAlib.CGS2.cgs2ExtendRoutine_meets
-operations:
-- name: Projection dots and updates
-  count: $2(k+j)$ each
-  guarantee: |-
-    For input column $j$, both classical passes visit the old basis and preceding new columns.
-- name: Norms
-  primitive: norm
-  count: 2 per input column
-  guarantee: Measure the original column and the twice-projected residual before the threshold test.
-::: end-implementation-theorem
+    contract:
+      model_note: The vector calls can use [the sequential relative BLAS guarantee](/explore/operation-models/level-one-blas/#blas).
+        The two-pass theorem additionally constrains the norm, scaling and orthogonality errors at the dimensions used.
+    result:
+      assumptions: Positive rational threshold, standard scalar rounding, exact comparisons and the [rounded extension
+        hypotheses](#rounded-execution), including the pass budget $c$, norm and scaling budget $E$, and basis window
+        $\eta_0$.
+      accuracy: The routine meets the rounded extension contract with $\mu=4c+8(\eta_0+c)^2/\tau+5E$ and $\varepsilon=3c+2E+2\tau$.
+        These bounds include threshold deflation.
+      sources:
+      - decl:NLAlib.CGS2.cgs2ExtendRoutine_meets
+::: end-implementation
 
 ## Algorithm
 
