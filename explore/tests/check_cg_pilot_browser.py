@@ -18,7 +18,7 @@ with sync_playwright() as p:
     page.on('pageerror', lambda error: errors.append(str(error)))
     assert page.goto(base).status == 200
     variants = page.locator('main .explorer-link-card[href*="/implementations/"]')
-    assert variants.count() == 2
+    assert variants.count() == 3
     assert variants.locator('ul, li').count() == 0
     assert page.locator('.katex-error').count() == 0
     page.screenshot(path=str(shots / 'overview.png'), full_page=True)
@@ -31,9 +31,9 @@ with sync_playwright() as p:
     assert not formula.locator('.katex-html').count()
     picker = viewer.locator('[data-theorem-picker]')
     choices = picker.locator('input')
-    assert choices.evaluate_all('(xs) => xs.map(x => x.value)') == ['exact', 'relative', 'standard', 'stored-scalar']
+    assert choices.evaluate_all('(xs) => xs.map(x => x.value)') == ['exact', 'relative', 'stored-scalar']
     expect(picker.locator('input:checked')).to_have_value('exact')
-    for model in ['relative', 'stored-scalar', 'standard']:
+    for model in ['stored-scalar', 'relative']:
         picker.locator('label').filter(has=page.locator('input[value="' + model + '"]')).click()
         expect(picker.locator('input:checked')).to_have_value(model)
         assert viewer.locator('[data-theorem-model="' + model + '"]:visible').count() > 0
@@ -43,15 +43,15 @@ with sync_playwright() as p:
         assert link == '?model.' + viewer.get_attribute('data-result-id') + '=' + model + '#' + viewer.get_attribute('data-result-id')
         assert not page.locator('.katex-error').count()
     page.reload()
-    expect(picker.locator('input:checked')).to_have_value('standard')
+    expect(picker.locator('input:checked')).to_have_value('relative')
     page.go_back()
     expect(page).to_have_url(base)
     page.go_forward()
-    expect(picker.locator('input:checked')).to_have_value('standard')
-    for alias in ['sequential', 'pairwise']:
+    expect(picker.locator('input:checked')).to_have_value('relative')
+    for alias in ['standard', 'sequential', 'pairwise']:
         page.goto(base + 'implementations/ordinary/?model=' + alias)
-        expect(picker.locator('input:checked')).to_have_value('standard')
-    page.screenshot(path=str(shots / 'ordinary-standard.png'), full_page=True)
+        expect(picker.locator('input:checked')).to_have_value('relative')
+    page.screenshot(path=str(shots / 'ordinary-relative.png'), full_page=True)
 
     for path in ['conjugate-gradient/implementations/ordinary/',
                  'preconditioned-conjugate-gradient/implementations/standard/',
@@ -79,7 +79,7 @@ with sync_playwright() as p:
     static.goto(base + 'implementations/ordinary/')
     headline = static.locator('.theorem-viewer').first
     expect(headline.locator('[data-theorem-fallback]')).to_be_visible()
-    for model in ['exact', 'relative', 'standard', 'stored-scalar']:
+    for model in ['exact', 'relative', 'stored-scalar']:
         assert headline.locator('[data-theorem-model="' + model + '"]:visible').count() > 0
     browser.close()
 print('PASS: CG family, separate CG/PCG methods, three implementation headlines, model switching, history/reload, source links, mobile, no-JS; no page errors')

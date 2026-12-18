@@ -26,7 +26,7 @@ def serve(route):
 examples = [
     ('hermitian-spectral-bisection', 'shah-eigh', 2),
     ('hermitian-spectral-bisection', 'shah-eigh-automatic-scaling', 1),
-    ('conjugate-gradient', 'ordinary', 4),
+    ('conjugate-gradient', 'ordinary', 3),
     ('conjugate-gradient', 'full-reorthogonalization', 1),
     ('preconditioned-conjugate-gradient', 'standard', 1),
     ('lsqr', 'batched', 1),
@@ -75,6 +75,8 @@ with sync_playwright() as api:
             if count > 1:
                 inputs = viewer.locator('[data-theorem-picker] input')
                 assert inputs.count() == count, url
+                if variant == 'ordinary':
+                    assert inputs.evaluate_all('xs => xs.map(x => x.value)') == ['exact', 'relative', 'stored-scalar']
                 for choice in inputs.all():
                     key = choice.input_value()
                     if javascript:
@@ -94,6 +96,10 @@ with sync_playwright() as api:
                 if javascript:
                     page.reload()
                     assert inputs.last.is_checked()
+                    if variant == 'ordinary':
+                        for alias in ('standard', 'sequential', 'pairwise'):
+                            page.goto(url + '?model=' + alias)
+                            assert inputs.nth(1).is_checked()
             if variant == 'batched':
                 assert 'Peak scratch entries' in viewer.locator('.theorem-memory').inner_text()
                 assert 'Peak scratch entries' not in viewer.locator('.theorem-operation-counts').inner_text()
