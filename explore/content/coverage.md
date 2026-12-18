@@ -36,7 +36,7 @@ Use the [Explorer map](/explore/map/) to browse by task or arithmetic model. Thi
 - [Arnoldi process](/explore/algorithms/arnoldi/) — Basis, Hessenberg relation, breakdown and Krylov span.
 - [Golub–Kahan process](/explore/algorithms/golub-kahan/) — Bidiagonalization, block band structure and Krylov range.
 - [CGLS](/explore/algorithms/cgls/) — Conjugate gradients applied to the normal equations.
-- [GMRES](/explore/algorithms/gmres/) — Residual minimization, finite termination and spectral and field-of-values bounds.
+- [GMRES](/explore/algorithms/gmres/) — Residual minimization, convergence bounds and [residual certificates for stopping tests](/explore/algorithms/gmres/analyses/residual-certificates/).
 - [MINRES](/explore/algorithms/minres/) — Residual polynomials, Chebyshev bounds and outlier estimates.
 - [Preconditioned CG (PCG)](/explore/algorithms/preconditioned-conjugate-gradient/) — Orthogonality, optimality, termination and convergence bounds.
 - [Preconditioned MINRES](/explore/algorithms/preconditioned-minres/) — Preconditioned Lanczos relation, optimality and convergence bounds.
