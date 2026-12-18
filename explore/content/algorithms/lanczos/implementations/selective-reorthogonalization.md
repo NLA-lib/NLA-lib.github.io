@@ -4,7 +4,7 @@ kind: implementation
 id: selective-reorthogonalization
 algorithm: lanczos
 title: Lanczos with selective reorthogonalization
-summary: Reorthogonalize selected components of the Lanczos basis.
+summary: Selective reorthogonalization has no verified implementation in this snapshot.
 status: placeholder
 order: 5
 ---

@@ -40,6 +40,15 @@ Global family pages remain shared conceptual references. A task group can link a
 family while selecting only the members relevant to that task. The Algorithms
 entry point does not also show a parallel global family or method list.
 
+The Lanczos process has two implemented recurrences. The ordinary and
+fully reorthogonalized pages each include width-one oracle accounting in their
+exact model. The rounded models link to distinct run assumptions. The full
+reorthogonalization guarantees apply to the admissible prefix. Selective
+reorthogonalization appears under planned implementations. Reusable analyses
+for matrix functions, quadrature and stochastic trace estimation link to
+the Lanczos results they use. Applying a function to the compression in
+exact arithmetic does not certify a numerical routine for that evaluation.
+
 Galerkin methods contains CG, PCG, Block CG, and FOM. CG groups Exact CG, Perturbed CG and the CG–Lanczos correspondence under Mathematical analyses. Both exact implementations link to Exact CG. The rounded models of ordinary CG link to Perturbed CG. PCG has a separate mathematical page:
 its preconditioned search spaces and spectral hypotheses must not be mixed with
 unpreconditioned CG statements.

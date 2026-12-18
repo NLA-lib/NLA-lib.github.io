@@ -29,11 +29,13 @@ class ExtendedImplementationTests(unittest.TestCase):
     def setUpClass(cls):
         cls.pages = load_pages(CONTENT)
 
-    def test_cg_links_add_accounting_only_to_the_exact_model(self):
+    def test_krylov_links_add_accounting_only_to_the_exact_model(self):
         for family, name, old, routine in [
             ('conjugate-gradient', 'ordinary', 'batched', 'cg'),
             ('conjugate-gradient', 'full-reorthogonalization', 'batched-reorthogonalization', 'reorthCG'),
             ('preconditioned-conjugate-gradient', 'standard', 'batched', 'PCG.solve'),
+            ('lanczos', 'ordinary', 'batched', 'lanczos'),
+            ('lanczos', 'full-reorthogonalization', 'batched-reorthogonalization', 'reorthLanczos'),
         ]:
             with self.subTest(routine=routine):
                 key = 'implementation:' + family + '/'
@@ -49,14 +51,15 @@ class ExtendedImplementationTests(unittest.TestCase):
                 self.assertIn('decl:' + source + '_oracleCost', exact['cost_sources'])
                 self.assertIn('decl:' + source, exact['algorithm_sources'])
                 counts = {r['name']: r['count'] for r in exact['resource_bounds']}
-                self.assertEqual(counts['Forward products'], '$k+1$')
+                products = '$k$' if family == 'lanczos' else '$k+1$'
+                self.assertEqual(counts['Forward products'], products)
                 self.assertEqual(counts['Adjoint products'], '$0$')
                 self.assertIn('Local arithmetic', counts)
                 if routine == 'PCG.solve':
                     self.assertEqual(counts['Passes over the system matrix'], '$k+1$')
                     self.assertEqual(counts['Preconditioner passes'], '$k+1$')
                 else:
-                    self.assertEqual(counts['Passes'], '$k+1$')
+                    self.assertEqual(counts['Passes'], products)
                 for model, fields in data.get('models', {}).items():
                     if model != 'exact':
                         self.assertNotIn('resource_bounds', fields)
@@ -67,8 +70,6 @@ class ExtendedImplementationTests(unittest.TestCase):
             'arnoldi/ordinary': ('k', 'k', '0'),
             'gmres/batched': ('k', 'k', '0'),
             'minres/full-orthogonalization': ('k', 'k', '0'),
-            'lanczos/batched': ('k', 'k', '0'),
-            'lanczos/batched-reorthogonalization': ('k', 'k', '0'),
             'golub-kahan/batched': ('2q', 'qb', 'qb'),
             'hutchpp/batched': ('2', r'2k+\ell', '0'),
             'girard-hutchinson/batched': ('N', 'N', '0'),

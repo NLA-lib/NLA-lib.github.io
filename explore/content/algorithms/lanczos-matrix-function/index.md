@@ -3,51 +3,36 @@ uid: 2e0370c5-dfb6-5566-a7d4-1cd0e423a125
 kind: algorithm
 id: lanczos-matrix-function
 title: Lanczos matrix-function approximation
-summary: Run Lanczos, evaluate $f$ on the small tridiagonal matrix, and lift the result to approximate
-  $f(A)b$.
-status: outline
+summary: Approximate $f(\mathbf{A})\mathbf{b}$ by evaluating $f$ on the small tridiagonal matrix and lifting the result
+  through the Lanczos basis.
+status: ready
 order: 2
 theory:
 - matrix-polynomials
 - polynomial-approximation
+- finite-precision-krylov
 uses:
 - lanczos
 library_results: false
-result_ids:
-- lanczos-fa-exactness
-- lanczos-fa-formula
-- lanczos-fa-interpolation
-- lanczos-fa-kernel-near-optimality
-- lanczos-fa-near-optimality
-- lanczos-fa-near-optimality-lower-bound
-- lanczos-fa-uniform-bound
-- lanczos-fa-recurrence
-- lanczos-fa-cg
 ---
 
-Run Lanczos, evaluate $f$ on the small tridiagonal matrix, and lift the result to approximate $f(A)b$.
+Approximate $f(\mathbf{A})\mathbf{b}$ by evaluating $f$ on the small tridiagonal matrix and lifting the result through the Lanczos basis.
 
 ## Implementations
 
 {{ generated:implementations }}
 
-## Definition
+## Mathematical analyses
 
-{{ statement:nlalib-lanczosfa-bc762b7b }}
-
-
+{{ generated:analyses }}
 
 ## Components
 
 {{ generated:components }}
 
-## Mathematical guarantees
+## Applications
 
-{{ statement:lanczos-fa-uniform-bound }}
-
-## Further results
-
-{{ generated:results }}
+{{ generated:applications }}
 
 ## Mathematical background
 

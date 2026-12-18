@@ -24,7 +24,11 @@ Describe the mathematical object, assumptions and implications. Import shared
 statements using `{{ statement:<id> }}`. For background, list global topic IDs
 in `theory` and use `{{ generated:theory }}`. For an analysis that uses another
 analysis, list qualified IDs in `analysis_dependencies` and render them with
-`{{ generated:analysis-dependencies }}`. Dependencies may cross algorithms.
+`{{ generated:analysis-dependencies }}`. Dependencies may cross algorithms. Use
+`{{ generated:analysis-dependents }}` to show the reverse links. For example,
+the [Lanczos analysis](algorithms/lanczos/analyses/exact.md) leads to CG,
+quadrature and matrix functions. List the dependency only on the consuming
+page. Keep theorem assumptions explicit in each application.
 
 On each applicable implementation model, set e.g.
 `analyses: [conjugate-gradient/perturbed]` in `arithmetic_models`.

@@ -512,9 +512,13 @@ class Explorer:
         groups = [(group['title'], [siblings.pop(i) for i in group['implementations'] if i in siblings])
                   for group in algorithm.meta.get('implementation_groups', [])]
         groups = [(title, members) for title, members in groups if members]
-        if siblings:
-            groups.append(('Other implementations' if groups else '',
-                           sorted(siblings.values(), key=lambda p: (p.meta.get('order', 100), p.meta['title']))))
+        remaining = sorted(siblings.values(), key=lambda p: (p.meta.get('order', 100), p.meta['title']))
+        available = [p for p in remaining if self.status(p) != 'placeholder']
+        planned = [p for p in remaining if self.status(p) == 'placeholder']
+        if available:
+            groups.append(('Other implementations' if groups else '', available))
+        if planned:
+            groups.append(('Planned implementations', planned))
         return groups
 
     @staticmethod
@@ -1221,6 +1225,10 @@ class Explorer:
             return self.cards(self.associated(page, 'analysis_dependencies'))
         if slot == 'analysis-applications':
             return self.analysis_applications(page)
+        if slot == 'analysis-dependents':
+            identifier = page.key.removeprefix('analysis:')
+            dependents = [p for p in self.pages.values() if identifier in p.meta.get('analysis_dependencies', [])]
+            return self.cards(dependents) if dependents else ''
         if slot == 'implementations':
             return self.implementation_cards(page)
         if slot == 'mathematical-method':

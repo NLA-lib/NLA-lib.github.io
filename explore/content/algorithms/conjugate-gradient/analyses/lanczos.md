@@ -8,7 +8,7 @@ summary: Recover CG iterates from a tridiagonal problem and estimate energy erro
 status: ready
 order: 2
 theory: [krylov-spaces, spectral-theory]
-analysis_dependencies: [conjugate-gradient/exact]
+analysis_dependencies: [conjugate-gradient/exact, lanczos/exact]
 ---
 
 Starting Lanczos from the initial residual gives coordinates for the CG correction. The same tridiagonal matrix also describes a quadrature rule for the energy error.
@@ -34,6 +34,10 @@ For a positive definite system, the initial squared energy error is $\mathbf r_0
 ## Applications to implementations
 
 {{ generated:analysis-applications }}
+
+## Analyses using these results
+
+{{ generated:analysis-dependents }}
 
 ## Mathematical background
 

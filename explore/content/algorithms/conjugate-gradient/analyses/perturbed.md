@@ -65,6 +65,10 @@ The gap is $\mathbf b-\mathbf A\mathbf x_j-\mathbf r_j$. Even when the stored re
 
 {{ generated:analysis-applications }}
 
+## Analyses using these results
+
+{{ generated:analysis-dependents }}
+
 ## Mathematical background
 
 {{ generated:theory }}

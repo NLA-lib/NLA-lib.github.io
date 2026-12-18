@@ -62,6 +62,10 @@ An interval can hide isolated eigenvalues or gaps. The following estimates use m
 
 {{ generated:analysis-applications }}
 
+## Analyses using these results
+
+{{ generated:analysis-dependents }}
+
 ## Mathematical background
 
 {{ generated:theory }}

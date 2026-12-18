@@ -4,7 +4,7 @@ kind: algorithm
 id: lanczos
 title: Lanczos process
 summary: Build a Krylov basis and a tridiagonal compression of a symmetric operator.
-status: outline
+status: ready
 order: 1
 theory:
 - krylov-spaces
@@ -20,35 +20,9 @@ search_aliases:
 source_guides:
 - docs/algorithms/Lanczos.md
 library_results: false
-result_ids:
-- lanczos-breakdown
-- lanczos-recurrence
-- lanczos-tridiagonal
-- lanczos-orthogonal-polynomials
-- lanczos-jacobi-matrix
-- random-start-lanczos
-- kaniel-paige-saad
-- ritz-value-gap-free
-implementation_groups:
-- title: Three-term Lanczos
-  summary: Build the basis and coefficients until breakdown or the cap.
-  implementations:
-  - ordinary
-  - batched
-  execution_labels:
-    ordinary: Vector and stored models
-    batched: Batched oracle
-- title: Fully reorthogonalized Lanczos
-  summary: Project against all previously retained vectors.
-  implementations:
-  - full-reorthogonalization
-  - batched-reorthogonalization
-  execution_labels:
-    full-reorthogonalization: Vector and stored models
-    batched-reorthogonalization: Batched oracle
 ---
 
-Build a Krylov basis and a tridiagonal compression of a symmetric operator. This shared factorization supports linear solves, spectral approximation, matrix functions, and quadrature. Its task placements all link to this one mathematical construction.
+For a symmetric matrix $\mathbf{A}$ and starting vector $\mathbf{b}$, Lanczos builds a Krylov basis and a small tridiagonal matrix using one matrix–vector product per active step.
 
 {{ generated:source-guides }}
 
@@ -56,25 +30,13 @@ Build a Krylov basis and a tridiagonal compression of a symmetric operator. This
 
 {{ generated:implementations }}
 
-## Definition
+## Mathematical analyses
 
-{{ statement:lanczos-process-d9e8ae48 }}
+{{ generated:analyses }}
 
-
-
-## Mathematical guarantees
-
-{{ statement:lanczos-tridiagonal }}
-
-## Uses and composed algorithms
-
-Lanczos is a shared process. Its compression supports several tasks; evaluating a function or averaging random probes adds further algorithmic steps, represented by their own pages.
+## Applications
 
 {{ generated:applications }}
-
-## Further results
-
-{{ generated:results }}
 
 ## Mathematical background
 

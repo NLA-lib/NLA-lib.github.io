@@ -70,6 +70,20 @@ class MarkdownExplorerTests(unittest.TestCase):
         self.assertNotIn('?model=other', links)
         self.assertNotIn('ordinary', explorer.render_body(explorer.pages['analysis:lanczos-fa/exact']))
 
+    def test_dependent_analysis_uses_qualified_identity(self):
+        for parent, file in [('lanczos', 'lanczos.md'), ('lanczos-fa', 'fa.md')]:
+            self.page(file, '{{ generated:analyses }}', kind='algorithm', id=parent, title=parent)
+            self.page(parent + '-exact.md', '{{ generated:analysis-applications }}\n\n'
+                      '{{ generated:analysis-dependencies }}\n\n{{ generated:analysis-dependents }}',
+                      kind='analysis', id='exact', algorithm=parent, title=parent + ' exact',
+                      analysis_dependencies=[] if parent == 'lanczos' else ['lanczos/exact'])
+        explorer = Explorer(self.site, self.content)
+        source = explorer.pages['analysis:lanczos/exact']
+        consumer = explorer.pages['analysis:lanczos-fa/exact']
+        self.assertIn(consumer.url, explorer.render_body(source))
+        self.assertIn(source.url, explorer.render_body(consumer))
+        self.assertNotIn(consumer.url, explorer.render_body(consumer))
+
     def test_analysis_dependencies_and_invalid_references(self):
         self.page('lanczos.md', '{{ generated:analyses }}', kind='algorithm', id='lanczos', title='Lanczos')
         def analysis(name, dependency):
