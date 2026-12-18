@@ -544,12 +544,12 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
                 require(string(definition.get('description')) and isinstance(definition.get('operations'), list),
                         'a structured model definition needs a description and operations')
                 body = markdown(definition['description'])
-                for row in definition['operations']:
-                    require(isinstance(row, dict) and all(string(row.get(key)) for key in ('name', 'price', 'guarantee')),
+                for operation in definition['operations']:
+                    require(isinstance(operation, dict) and all(string(operation.get(key)) for key in ('name', 'price', 'guarantee')),
                             'a model operation needs its name, price and guarantee')
                     body += ('<section class="explorer-card model-operation"><h3 class="explorer-card-title">' +
-                             inline(row['name']) + '</h3><p class="model-call-price">Work per call · ' +
-                             inline(row['price']) + '</p>' + markdown(row['guarantee']) + '</section>')
+                             inline(operation['name']) + '</h3><p class="model-call-price">Work per call · ' +
+                             inline(operation['price']) + '</p>' + markdown(operation['guarantee']) + '</section>')
             else:
                 require(string(definition), 'model definition must be Markdown or a structured definition')
                 body = markdown(definition)
@@ -574,6 +574,9 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
                 bound = bound['bound']
             require(string(bound), 'peak_memory must give an inline bound')
             peak = inline(bound)
+        if 'resource_bounds' in data:
+            require('other_work' in data and data.get('cost_sources'),
+                    'resource bounds need oracle work and cost evidence')
         if 'other_work' in data:
             require('operations' in data, 'other work needs an operations table')
         if 'operation_measure' in data:
@@ -612,10 +615,21 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
                               introduction=introduction)
             if 'other_work' in data:
                 # The components have distinct units. Show each count once above its derivation.
-                components = ' · '.join(inline(term) for term in [*terms, other['count']])
-                content['cost'] = ('<div class="theorem-total-work"><p>' + components + '</p>' +
-                                   markdown(data['cost']) + '</div>' +
-                                   section_breakdown(costs))
+                if 'resource_bounds' in data:
+                    bounds = data['resource_bounds']
+                    require(isinstance(bounds, list) and bounds and all(
+                        isinstance(item, dict) and set(item) == {'name', 'count', 'guarantee'}
+                        and all(string(value) for value in item.values()) for item in bounds)
+                        and len({item['name'] for item in bounds}) == len(bounds),
+                        'resource bounds need unique names, counts and explanations')
+                    headline = table('Resource bounds', ('Resource', 'Upper bound'), [
+                        row(inline(item['name']), inline(item['count'])) for item in bounds])
+                    costs = ''.join('<p><strong>' + inline(item['name']) + '</strong> ' +
+                                    inline(item['guarantee']) + '</p>' for item in bounds) + costs
+                else:
+                    headline = '<p>' + ' · '.join(inline(term) for term in [*terms, other['count']]) + '</p>'
+                content['cost'] = ('<div class="theorem-total-work">' + headline +
+                                   markdown(data['cost']) + '</div>' + section_breakdown(costs))
             elif single_work_bound(data):
                 entry = ops[0]
                 content['cost'] = ('<div class="theorem-total-work"><p>' + inline(entry['count']) + ' ' +
@@ -703,7 +717,7 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
     require(string(statement_kind), 'label must be text')
     statement_kind = statement_kind.strip()
     primary = primary or statement_kind == 'Main theorem'
-    fields = {*FIELDS, 'initialization', 'computed_parameters', 'cost_sources', 'parameter_definitions', 'algorithm', 'algorithm_sources', 'operations', 'operation_guarantees', 'operation_measure', 'flop_bound', 'work_breakdown_note', 'other_work', 'storage', 'memory', 'peak_memory', 'peak_by_format', 'memory_notes', 'sources', 'finite_execution', 'model_note', 'model_definition', 'certified_model', 'precision_bound', 'precision_conditions', 'corollary'}
+    fields = {*FIELDS, 'initialization', 'computed_parameters', 'cost_sources', 'parameter_definitions', 'algorithm', 'algorithm_sources', 'operations', 'resource_bounds', 'operation_guarantees', 'operation_measure', 'flop_bound', 'work_breakdown_note', 'other_work', 'storage', 'memory', 'peak_memory', 'peak_by_format', 'memory_notes', 'sources', 'finite_execution', 'model_note', 'model_definition', 'certified_model', 'precision_bound', 'precision_conditions', 'corollary'}
     require(set(data) <= fields | {'id', 'title', 'label', 'models'}, 'contains an unknown field')
     common = sections(data)
     models = {model['id']: model for model in page.meta.get('arithmetic_models', [])}
@@ -775,8 +789,6 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
     control = ''
     if variants:
         labels = {key: selector_model_label(models[key], declarations) for key in variants}
-        for key, certificate in certified.items():
-            labels[key] += ' <span class="theorem-model-origin" title="' + html.escape(certificate) + '">Library model</span>'
         model_names = ' / '.join(labels.values())
         if len(variants) > 1:
             choices = ''.join('<li><label><input class="visually-hidden" type="radio" name="model-' + id_ + '" value="' + key + '"' +

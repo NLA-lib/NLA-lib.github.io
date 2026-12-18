@@ -27,6 +27,8 @@ examples = [
     ('hermitian-spectral-bisection', 'shah-eigh', 2),
     ('hermitian-spectral-bisection', 'shah-eigh-automatic-scaling', 1),
     ('conjugate-gradient', 'ordinary', 4),
+    ('conjugate-gradient', 'full-reorthogonalization', 1),
+    ('preconditioned-conjugate-gradient', 'standard', 1),
     ('lsqr', 'batched', 1),
 ]
 with sync_playwright() as api:
@@ -45,6 +47,10 @@ with sync_playwright() as api:
             assert viewer.locator('section.theorem-memory').count() == 1
             assert page.get_by_role('heading', name='Algorithm', exact=True).count() == 1
             assert not page.locator('main .content-placeholder').count(), url
+            if algorithm.endswith('conjugate-gradient'):
+                assert not page.locator('.execution-links').count(), url
+                assert viewer.locator('table[aria-label="Resource bounds"]').count() == 1
+                assert viewer.locator('[data-theorem-picker]').count() == int(count > 1)
             # The former Shah-only CSS used the same section tags as the old cards.
             # Compare computed styles, including the input heading's position.
             layout = viewer.evaluate('''node => {
@@ -77,6 +83,7 @@ with sync_playwright() as api:
                         if variant == 'ordinary':
                             assert viewer.locator('.theorem-input table:visible').count() == 1
                             assert viewer.locator('.theorem-input tbody tr:visible').count() == (4 if key == 'exact' else 3)
+                            assert viewer.locator('table[aria-label="Resource bounds"]:visible').count() == int(key == 'exact')
                             if key != 'stored-scalar':
                                 assert viewer.locator('.theorem-op-contract > summary:visible').count() > 0
                             assert viewer.locator('.theorem-total-work:visible').count() == 1

@@ -28,17 +28,6 @@ result_ids:
 - pcg-spectrum-minimax-bound
 - pcg-split-system
 - preconditioned-lanczos-recurrence
-implementation_groups:
-- title: Preconditioned CG
-  summary: Apply the system matrix and the inverse preconditioner separately.
-  implementations:
-  - standard
-  - batched
-  - stored-rounded-zero-start
-  execution_labels:
-    standard: Vector operators
-    batched: Two batched oracles
-    stored-rounded-zero-start: Stored from zero
 ---
 
 For a symmetric positive-definite matrix $\mathbf{A}$ and symmetric positive-definite inverse preconditioner $\mathbf{C}$, PCG corresponds to CG on

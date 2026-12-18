@@ -29,12 +29,42 @@ class ExtendedImplementationTests(unittest.TestCase):
     def setUpClass(cls):
         cls.pages = load_pages(CONTENT)
 
+    def test_cg_links_add_accounting_only_to_the_exact_model(self):
+        for family, name, old, routine in [
+            ('conjugate-gradient', 'ordinary', 'batched', 'cg'),
+            ('conjugate-gradient', 'full-reorthogonalization', 'batched-reorthogonalization', 'reorthCG'),
+            ('preconditioned-conjugate-gradient', 'standard', 'batched', 'PCG.solve'),
+        ]:
+            with self.subTest(routine=routine):
+                key = 'implementation:' + family + '/'
+                self.assertEqual(self.pages[key + old].meta['superseded_by'], name)
+                self.assertNotIn('implementation_groups', self.pages['algorithm:' + family].meta)
+                body = BLOCK.search(self.pages[key + name].body)['body']
+                original = theorem_data(body)
+                self.assertNotIn('resource_bounds', original.get('models', {}).get('exact', original))
+                source = 'NLAlib.Krylov.Oracle.' + routine
+                data = theorem_data(body, {source + '_oracleCost'})
+                exact = data.get('models', {}).get('exact', data)
+                self.assertIn('decl:' + source + '_meets', exact['sources'])
+                self.assertIn('decl:' + source + '_oracleCost', exact['cost_sources'])
+                self.assertIn('decl:' + source, exact['algorithm_sources'])
+                counts = {r['name']: r['count'] for r in exact['resource_bounds']}
+                self.assertEqual(counts['Forward products'], '$k+1$')
+                self.assertEqual(counts['Adjoint products'], '$0$')
+                self.assertIn('Local arithmetic', counts)
+                if routine == 'PCG.solve':
+                    self.assertEqual(counts['Passes over the system matrix'], '$k+1$')
+                    self.assertEqual(counts['Preconditioner passes'], '$k+1$')
+                else:
+                    self.assertEqual(counts['Passes'], '$k+1$')
+                for model, fields in data.get('models', {}).items():
+                    if model != 'exact':
+                        self.assertNotIn('resource_bounds', fields)
+                self.assertTrue({'Output entries', 'Peak scratch entries'} <= {r['name'] for r in exact['storage']})
+
     def test_matrix_oracle_pages_link_execution_and_separate_passes_from_products(self):
         cases = {
-            'conjugate-gradient/batched': ('k+1', 'k+1', '0'),
             'conjugate-gradient/batched-fixed': ('k+1', 'k+1', '0'),
-            'conjugate-gradient/batched-reorthogonalization': ('k+1', 'k+1', '0'),
-            'preconditioned-conjugate-gradient/batched': ('k+1', 'k+1', '0'),
             'arnoldi/ordinary': ('k', 'k', '0'),
             'gmres/batched': ('k', 'k', '0'),
             'minres/full-orthogonalization': ('k', 'k', '0'),

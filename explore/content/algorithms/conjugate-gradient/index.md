@@ -42,29 +42,6 @@ result_ids:
 - cg-lanczos
 - cg-error-gauss-quadrature
 - cg-error-gauss-radau-bounds
-implementation_groups:
-- title: Carried-residual CG
-  summary: Stop at convergence or at the iteration cap.
-  implementations:
-  - ordinary
-  - batched
-  execution_labels:
-    ordinary: BLAS and stored scalar
-    batched: Batched oracle
-- title: Fixed-horizon CG
-  summary: Run a prescribed number of rounds within the Krylov grade.
-  implementations:
-  - batched-fixed
-  execution_labels:
-    batched-fixed: Batched oracle
-- title: Fully reorthogonalized CG
-  summary: Project against all previously retained vectors.
-  implementations:
-  - full-reorthogonalization
-  - batched-reorthogonalization
-  execution_labels:
-    full-reorthogonalization: Vector and stored models
-    batched-reorthogonalization: Batched oracle
 ---
 
 Solve a symmetric positive-definite system $\mathbf{A}\mathbf{x}=\mathbf{b}$ using a short Krylov recurrence.

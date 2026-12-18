@@ -83,6 +83,8 @@ PROGRAMS = {
 def model_title(arithmetic, program=None):
     """The name of a model of an implementation page: the arithmetic label and, where the page
     needs it to tell its models apart, what the program is built from, after a middle dot."""
+    if arithmetic == 'relative-error' and program == 'relative-blas-matvec':
+        return 'Relative-error BLAS and matvec'
     label = FACTS['arithmetic'][arithmetic][0]
     if program and PROGRAMS[program].casefold() != label.casefold():
         return label + ' · ' + PROGRAMS[program]

@@ -278,7 +278,7 @@ and under each model for its additions. Omit empty groups.
 | --- | --- |
 | `contract` | `model_note`, `model_definition`, `certified_model`, `operation_guarantees` |
 | `procedure` | `input`, `output`, `computed_parameters`, `initialization`, `algorithm`, `algorithm_sources` |
-| `work` | `cost`, `operation_measure`, `operations`, `other_work`, `flop_bound`, `work_breakdown_note` |
+| `work` | `cost`, `resource_bounds`, `operation_measure`, `operations`, `other_work`, `flop_bound`, `work_breakdown_note` |
 | `space` | `peak_memory`, `peak_by_format`, `storage`, `memory`, `memory_notes` |
 | `evidence` | `cost_sources` for both work and space |
 | `result` | `assumptions`, `parameter_definitions`, `accuracy`, `finite_execution`, `precision_bound`, `precision_conditions`, `sources`, `corollary` |
@@ -294,6 +294,16 @@ For a planned variant use `status: placeholder` with a short explanation.
 When a ready sibling covers it, put the sibling ID in `superseded_by`.
 The old route redirects when the successor is available in the pinned library.
 A genuinely different planned variant retains its own listing.
+
+A width-one link to the batched oracle can preserve a routine's mathematical
+specification. Publish its bounds on the same model when a Lean bridge
+establishes that correspondence. Use `work.resource_bounds` with named
+`count` and `guarantee` rows for the upper bounds. Retain primitive counts
+in `operations` and `other_work` for the derivation. Cite the linked
+implementation, correctness and cost results in their respective groups.
+Gate additional evidence and bounds with `if_declaration` so a snapshot
+without the link can still show the original analysis. Never transfer
+a pass count to another initializer solely by matching the recurrence.
 
 Place model-specific setup in `procedure.initialization`. It appears before
 the shared pseudocode. If the input changes across models, specify the

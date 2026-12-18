@@ -11,7 +11,6 @@ sections_collapsed: true
 arithmetic_models:
 - id: exact
   arithmetic: exact
-  program: blas-matvec
 library_algorithm: pcg
 search_aliases:
 - preconditioned CG
@@ -25,9 +24,16 @@ id: pcg-output
 label: Main theorem
 title: Exact preconditioned CG
 contract:
-  model_note: The recurrence uses [exact Level 1 BLAS](/explore/operation-models/level-one-blas/#exact-blas) and two
-    independent instances of [an exact matrix–vector oracle](/explore/operation-models/matrix-vector-oracle/#exact-matvec-oracle),
-    one for the matrix and one for the preconditioner.
+  model_note:
+    if_declaration: NLAlib.Krylov.Oracle.PCG.solve_oracleCost
+    present: "The recurrence uses [exact Level 1 BLAS](/explore/operation-models/level-one-blas/#exact-blas) and two\
+      \ independent instances of [an exact matrix–vector oracle](/explore/operation-models/matrix-vector-oracle/#exact-matvec-oracle),\
+      \ one for the matrix and one for the preconditioner.\n\nThe system and inverse preconditioner have separate oracles.\
+      \ Each pass submits a single vector. The zero-start entry point writes zeros before the same initialization, so\
+      \ it also queries the initial product. "
+    absent: The recurrence uses [exact Level 1 BLAS](/explore/operation-models/level-one-blas/#exact-blas) and two independent
+      instances of [an exact matrix–vector oracle](/explore/operation-models/matrix-vector-oracle/#exact-matvec-oracle),
+      one for the matrix and one for the preconditioner.
 procedure:
   input:
   - name: $\mathbf A,\mathbf C$
@@ -68,9 +74,49 @@ procedure:
   algorithm_sources:
   - decl:NLAlib.Krylov.CG.HSPCG.solve
   - decl:NLAlib.Krylov.CG.HSPCG.step
+  - if_declaration: NLAlib.Krylov.Oracle.PCG.solve_oracleCost
+    present: decl:NLAlib.Krylov.Oracle.PCG.solve
+  - if_declaration: NLAlib.Krylov.Oracle.PCG.solve_oracleCost
+    present: decl:NLAlib.Krylov.CG.HSPCG.solveRoutine
+  - if_declaration: NLAlib.Krylov.Oracle.PCG.solve_oracleCost
+    present: decl:NLAlib.Krylov.Oracle.PCG.linkTable
+  - if_declaration: NLAlib.Krylov.Oracle.PCG.solve_oracleCost
+    present: decl:NLAlib.Ops.IndexedOracle.matvec
+  - if_declaration: NLAlib.Krylov.Oracle.PCG.solve_oracleCost
+    present: decl:NLAlib.Ops.BatchedOperatorOp.matvec
+  - if_declaration: NLAlib.Krylov.Oracle.PCG.solve_oracleCost
+    present: decl:NLAlib.Ops.SingletonOracle.column
+  - if_declaration: NLAlib.Krylov.Oracle.PCG.solve_oracleCost
+    present: decl:NLAlib.Krylov.Oracle.PCG.zero
+  - if_declaration: NLAlib.Krylov.Oracle.PCG.solve_oracleCost
+    present: decl:NLAlib.Krylov.CG.HSPCG.zeroStartRoutine
 work:
-  cost: Counts include initialization. The full instruction manifest additionally charges structural instructions at
-    the declared weights.
+  cost:
+    if_declaration: NLAlib.Krylov.Oracle.PCG.solve_oracleCost
+    present: These bounds include initialization. Charge $2n$ for each dot product or axpy and one for each scalar division
+      or negation. Copies, tests, constants and work inside the oracles are excluded from local arithmetic.
+    absent: Counts include initialization. The full instruction manifest additionally charges structural instructions
+      at the declared weights.
+  resource_bounds:
+    if_declaration: NLAlib.Krylov.Oracle.PCG.solve_oracleCost
+    present:
+    - name: Passes over the system matrix
+      count: $k+1$
+      guarantee: One system product at initialization and one per round.
+    - name: Forward products
+      count: $k+1$
+      guarantee: Each request to $\mathbf{A}$ has width one.
+    - name: Preconditioner passes
+      count: $k+1$
+      guarantee: One application of $\mathbf C$ at initialization and one after each system product in the loop. Each
+        application is a forward product of width one.
+    - name: Adjoint products
+      count: $0$
+      guarantee: Only forward batches are requested.
+    - name: Local arithmetic
+      count: $2n+k(12n+3)$
+      guarantee: Initialization uses one axpy. Each round uses three dots, three axpy updates, two divisions and one
+        negation.
   operations:
   - name: System matrix–vector product
     primitive: matvec
@@ -114,17 +160,51 @@ work:
     guarantee: Scalar operations, tests and control take a constant number of instructions per round and at initialization.
       At linear work per vector call, all work outside the oracles is $O((n+1)(k+1))$ work units.
 space:
+  peak_memory: $5n+S$ abstract cells
   storage:
-  - name: Abstract cell
-    count: $5n+S$
-    details: The five supplied vectors are the right-hand side and four state vectors. $P$ is this closed solver. The
-      bound includes scoped allocation and declared primitive/query workspace. Both operators account for backing storage
-      separately.
-    parts:
-    - name: Supplied storage
-      count: $5n$
-    - name: Scratch
-      count: $S=\operatorname{staticPeak}(R,P)$
+  - name: Supplied storage
+    count: $5n$
+  - name: Scratch
+    count: $S=\operatorname{staticPeak}(R,P)$
+  - if_declaration: NLAlib.Krylov.Oracle.PCG.solve_oracleCost
+    present:
+      name: Output entries
+      count: $4n$
+      details: Caller-owned real entries.
+  - if_declaration: NLAlib.Krylov.Oracle.PCG.solve_oracleCost
+    present:
+      name: Peak scratch entries
+      count: $2n+4$
+      details: Upper bound for explicit temporary storage.
+  memory_notes: The five supplied vectors are the right-hand side and four state vectors. $P$ is this closed solver.
+    The bound includes scoped allocation and declared primitive/query workspace. Both operators account for backing storage
+    separately. The output is part of the supplied storage. Explicit scratch excludes workspace inside primitive operations.
+evidence:
+  cost_sources:
+  - decl:NLAlib.Krylov.CG.HSPCG.staticCost_solve
+  - decl:NLAlib.Krylov.CG.HSPCG.staticPeak_solve_le
+  - if_declaration: NLAlib.Krylov.Oracle.PCG.solve_oracleCost
+    present: decl:NLAlib.Ops.IndexedOracle.queries_one
+  - if_declaration: NLAlib.Krylov.Oracle.PCG.solve_oracleCost
+    present: decl:NLAlib.Ops.Count.oracle_resources
+  - if_declaration: NLAlib.Krylov.Oracle.PCG.solve_oracleCost
+    present: decl:NLAlib.Ops.BatchedOperatorOp.matvec_oracleCost
+  - if_declaration: NLAlib.Krylov.Oracle.PCG.solve_oracleCost
+    present: decl:NLAlib.Krylov.Oracle.PCG.solve_oracleCost
+  - if_declaration: NLAlib.Krylov.Oracle.PCG.solve_oracleCost
+    present: decl:NLAlib.Krylov.CG.HSPCG.solveCount
+  - if_declaration: NLAlib.Krylov.Oracle.PCG.solve_oracleCost
+    present: decl:NLAlib.Krylov.CG.HSPCG.solvePeak
+  - if_declaration: NLAlib.Krylov.Oracle.PCG.solve_oracleCost
+    present: decl:NLAlib.Krylov.Oracle.PCG.count_le
+  - if_declaration: NLAlib.Krylov.Oracle.PCG.solve_oracleCost
+    present: decl:NLAlib.Krylov.Oracle.PCG.queries
+  - if_declaration: NLAlib.Krylov.Oracle.PCG.solve_oracleCost
+    present: decl:NLAlib.Krylov.Oracle.PCG.queries_mono
+  - if_declaration: NLAlib.Krylov.Oracle.PCG.solve_oracleCost
+    present: decl:NLAlib.Krylov.Oracle.PCG.zero_oracleCost
+  - if_declaration: NLAlib.Krylov.Oracle.PCG.solve_oracleCost
+    present: decl:NLAlib.Ops.exec_within
 result:
   assumptions: Assume exact arithmetic, exact vector operations and both exact operator actions. Supply separated live
     buffers with room for all outputs. Require $k\le\dim\mathcal K(\mathbf C\mathbf A,\mathbf C(\mathbf b-\mathbf A\mathbf
@@ -133,8 +213,16 @@ result:
     A,\mathbf C,\mathbf b,\mathbf x_0,k).$$ The inverse preconditioner is supplied, not constructed by the routine.
   sources:
   - decl:NLAlib.Krylov.CG.HSPCG.runs_solve
-  - decl:NLAlib.Krylov.CG.HSPCG.staticCost_solve
-  - decl:NLAlib.Krylov.CG.HSPCG.staticPeak_solve_le
+  - if_declaration: NLAlib.Krylov.Oracle.PCG.solve_oracleCost
+    present: decl:NLAlib.Ops.BatchedOperatorOp.matvec_meets
+  - if_declaration: NLAlib.Krylov.Oracle.PCG.solve_oracleCost
+    present: decl:NLAlib.Krylov.Oracle.PCG.solve_meets
+  - if_declaration: NLAlib.Krylov.Oracle.PCG.solve_oracleCost
+    present: decl:NLAlib.Krylov.CG.HSPCG.solveSpec
+  - if_declaration: NLAlib.Krylov.Oracle.PCG.solve_oracleCost
+    present: decl:NLAlib.Krylov.Oracle.PCG.system
+  - if_declaration: NLAlib.Krylov.Oracle.PCG.solve_oracleCost
+    present: decl:NLAlib.Krylov.Oracle.PCG.zero_meets
 ::: end-implementation
 
 ## @analysis Rounded execution

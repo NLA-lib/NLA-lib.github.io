@@ -11,7 +11,6 @@ sections_collapsed: true
 arithmetic_models:
 - id: exact
   arithmetic: exact
-  program: blas-matvec
 ---
 
 Project each new residual against the stored history to maintain orthogonality.
@@ -22,9 +21,16 @@ id: reorth-cg-output
 label: Main theorem
 title: CG with full residual reorthogonalization
 contract:
-  model_note: The recurrence uses [exact Level 1 BLAS](/explore/operation-models/level-one-blas/#exact-blas) together
-    with [an exact matrix–vector oracle](/explore/operation-models/matrix-vector-oracle/#exact-matvec-oracle). Vector
-    work and operator applications are counted separately.
+  model_note:
+    if_declaration: NLAlib.Krylov.Oracle.reorthCG_oracleCost
+    present: "The recurrence uses [exact Level 1 BLAS](/explore/operation-models/level-one-blas/#exact-blas) together\
+      \ with [an exact matrix–vector oracle](/explore/operation-models/matrix-vector-oracle/#exact-matvec-oracle). Vector\
+      \ work and operator applications are counted separately.\n\nEvery matrix query submits one vector and costs one\
+      \ forward pass. The zero-start entry point writes zeros before the same initialization, so it also queries the\
+      \ initial product. "
+    absent: The recurrence uses [exact Level 1 BLAS](/explore/operation-models/level-one-blas/#exact-blas) together with
+      [an exact matrix–vector oracle](/explore/operation-models/matrix-vector-oracle/#exact-matvec-oracle). Vector work
+      and operator applications are counted separately.
 procedure:
   input:
   - name: $\mathbf A$
@@ -53,9 +59,43 @@ procedure:
   algorithm_sources:
   - decl:NLAlib.Krylov.CG.Reorth.solve
   - decl:NLAlib.Krylov.CG.Reorth.round
+  - if_declaration: NLAlib.Krylov.Oracle.reorthCG_oracleCost
+    present: decl:NLAlib.Krylov.Oracle.reorthCG
+  - if_declaration: NLAlib.Krylov.Oracle.reorthCG_oracleCost
+    present: decl:NLAlib.Krylov.CG.Reorth.solveRoutine
+  - if_declaration: NLAlib.Krylov.Oracle.reorthCG_oracleCost
+    present: decl:NLAlib.Ops.SingletonOracle.table
+  - if_declaration: NLAlib.Krylov.Oracle.reorthCG_oracleCost
+    present: decl:NLAlib.Ops.BatchedOperatorOp.matvec
+  - if_declaration: NLAlib.Krylov.Oracle.reorthCG_oracleCost
+    present: decl:NLAlib.Ops.SingletonOracle.column
+  - if_declaration: NLAlib.Krylov.Oracle.reorthCG_oracleCost
+    present: decl:NLAlib.Krylov.Oracle.reorthCGZero
+  - if_declaration: NLAlib.Krylov.Oracle.reorthCG_oracleCost
+    present: decl:NLAlib.Krylov.CG.Reorth.zeroStartRoutine
 work:
-  cost: The static budget includes initialization and a triangular number of history projections, even when execution
-    stops early.
+  cost:
+    if_declaration: NLAlib.Krylov.Oracle.reorthCG_oracleCost
+    present: These are upper bounds at the iteration cap. Charge $2n$ for each dot product or axpy and one for each scalar
+      division or negation. Copies, tests, constants and work inside the oracles are excluded from local arithmetic.
+    absent: The static budget includes initialization and a triangular number of history projections, even when execution
+      stops early.
+  resource_bounds:
+    if_declaration: NLAlib.Krylov.Oracle.reorthCG_oracleCost
+    present:
+    - name: Passes
+      count: $k+1$
+      guarantee: One for initialization and one per executed round.
+    - name: Forward products
+      count: $k+1$
+      guarantee: Each request to $\mathbf{A}$ has width one.
+    - name: Adjoint products
+      count: $0$
+      guarantee: Only forward batches are requested.
+    - name: Local arithmetic
+      count: $4n+k(14n+3)+\frac{k(k+1)}{2}(6n+2)$
+      guarantee: Each round costs $14n+3$ before history projections. Each of at most $k(k+1)/2$ projections adds two
+        dots, a division, a negation and an axpy.
   operations:
   - name: Matrix–vector oracle
     primitive: matvec
@@ -77,17 +117,48 @@ work:
     guarantee: Charge linear work for length-$n$ vector operations and unit work for scalar and structural instructions.
       Each history projection uses two dot products and a scaled vector addition.
 space:
+  peak_memory: $4n+S$ abstract cells
   storage:
-  - name: Abstract cell
-    count: $4n+S$
-    details: The right-hand side and three state vectors occupy $4n$ cells. Scoped scratch includes the $kn$ residual
-      history, guard scalar, reused round buffers, and primitive/query workspace. The operator accounts separately for
-      its backing storage.
-    parts:
-    - name: Supplied storage
-      count: $4n$
-    - name: Scratch
-      count: $S=\operatorname{staticPeak}(R,P)$
+  - name: Supplied storage
+    count: $4n$
+  - name: Scratch
+    count: $S=\operatorname{staticPeak}(R,P)$
+  - if_declaration: NLAlib.Krylov.Oracle.reorthCG_oracleCost
+    present:
+      name: Output entries
+      count: $3n$
+      details: Caller-owned real entries.
+  - if_declaration: NLAlib.Krylov.Oracle.reorthCG_oracleCost
+    present:
+      name: Peak scratch entries
+      count: $nk+2n+7$
+      details: Upper bound for explicit temporary storage.
+  memory_notes: The right-hand side and three state vectors occupy $4n$ cells. Scoped scratch includes the $kn$ residual
+    history, guard scalar, reused round buffers, and primitive/query workspace. The operator accounts separately for
+    its backing storage. The output is part of the supplied storage. Explicit scratch excludes workspace inside primitive
+    operations.
+evidence:
+  cost_sources:
+  - decl:NLAlib.Krylov.CG.Reorth.staticCost_solve
+  - decl:NLAlib.Krylov.CG.Reorth.staticPeak_solve_le
+  - if_declaration: NLAlib.Krylov.Oracle.reorthCG_oracleCost
+    present: decl:NLAlib.Ops.BatchedOperatorOp.matvec_oracleCost
+  - if_declaration: NLAlib.Krylov.Oracle.reorthCG_oracleCost
+    present: decl:NLAlib.Krylov.Oracle.reorthCG_oracleCost
+  - if_declaration: NLAlib.Krylov.Oracle.reorthCG_oracleCost
+    present: decl:NLAlib.Krylov.CG.Reorth.solveCount
+  - if_declaration: NLAlib.Krylov.Oracle.reorthCG_oracleCost
+    present: decl:NLAlib.Krylov.CG.Reorth.solvePeak
+  - if_declaration: NLAlib.Krylov.Oracle.reorthCG_oracleCost
+    present: decl:NLAlib.Ops.SingletonOracle.count_le
+  - if_declaration: NLAlib.Krylov.Oracle.reorthCG_oracleCost
+    present: decl:NLAlib.Ops.SingletonOracle.peak_le
+  - if_declaration: NLAlib.Krylov.Oracle.reorthCG_oracleCost
+    present: decl:NLAlib.Ops.Count.oracleCost_le_of_evalCounted
+  - if_declaration: NLAlib.Krylov.Oracle.reorthCG_oracleCost
+    present: decl:NLAlib.Krylov.Oracle.reorthCGZero_oracleCost
+  - if_declaration: NLAlib.Krylov.Oracle.reorthCG_oracleCost
+    present: decl:NLAlib.Ops.exec_within
 result:
   assumptions: Assume exact scalar arithmetic, vector operations and matrix–vector products, exact decoded comparisons,
     and live separated operands with sufficient capacity.
@@ -96,6 +167,16 @@ result:
     b,\mathbf x_0,m).$$ Exact convergence is a successful early exit.
   sources:
   - decl:NLAlib.Krylov.CG.Reorth.runs_solve
-  - decl:NLAlib.Krylov.CG.Reorth.staticCost_solve
-  - decl:NLAlib.Krylov.CG.Reorth.staticPeak_solve_le
+  - if_declaration: NLAlib.Krylov.Oracle.reorthCG_oracleCost
+    present: decl:NLAlib.Ops.BatchedOperatorOp.matvec_meets
+  - if_declaration: NLAlib.Krylov.Oracle.reorthCG_oracleCost
+    present: decl:NLAlib.Krylov.Oracle.reorthCG_meets
+  - if_declaration: NLAlib.Krylov.Oracle.reorthCG_oracleCost
+    present: decl:NLAlib.Krylov.CG.Reorth.solveSpec
+  - if_declaration: NLAlib.Krylov.Oracle.reorthCG_oracleCost
+    present: decl:NLAlib.Krylov.Oracle.local_of_contracts
+  - if_declaration: NLAlib.Krylov.Oracle.reorthCG_oracleCost
+    present: decl:NLAlib.Ops.SingletonOracle.matvec
+  - if_declaration: NLAlib.Krylov.Oracle.reorthCG_oracleCost
+    present: decl:NLAlib.Krylov.Oracle.reorthCGZero_meets
 ::: end-implementation

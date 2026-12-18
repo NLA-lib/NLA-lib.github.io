@@ -8,7 +8,7 @@ VERSION = 'implementation/v1'
 GROUPS = {
     'contract': ('model_note', 'model_definition', 'certified_model', 'operation_guarantees'),
     'procedure': ('input', 'output', 'computed_parameters', 'initialization', 'algorithm', 'algorithm_sources'),
-    'work': ('cost', 'operation_measure', 'operations', 'other_work', 'flop_bound', 'work_breakdown_note'),
+    'work': ('cost', 'resource_bounds', 'operation_measure', 'operations', 'other_work', 'flop_bound', 'work_breakdown_note'),
     'space': ('peak_memory', 'peak_by_format', 'storage', 'memory', 'memory_notes'),
     'evidence': ('cost_sources',),
     'result': ('assumptions', 'parameter_definitions', 'accuracy', 'finite_execution',
