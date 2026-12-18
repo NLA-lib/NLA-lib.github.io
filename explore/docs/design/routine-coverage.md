@@ -23,7 +23,7 @@ A gap means the catalog has no ready implementation page with its required certi
 | [preconditioned-minres](../../content/algorithms/preconditioned-minres/index.md) | 7 | `Matrix.IsHermitian.re_quadForm_sub_mulVec_pminresIterate_le_four_mul_pow` |
 | [probe-spectral-estimation](../../content/algorithms/probe-spectral-estimation/index.md) | 3 | `NLAlib.integral_integral_probeSpectralMeasure` |
 | [qr](../../content/algorithms/qr/index.md) | 2 | `NLAlib.isQR_givensHessenberg` |
-| [randomized-kaczmarz](../../content/algorithms/randomized-kaczmarz/index.md) | 3 | `NLAlib.integral_norm_sub_kaczmarzIterate_sq_le_add_of_hasLaw_iidSequence` |
+| [randomized-kaczmarz](../../content/algorithms/randomized-kaczmarz/index.md) | 4 | `NLAlib.integral_norm_sub_pinv_mulVec_extendedKaczmarzIterate_fst_sq_le_of_hasLaw_iidSequence` |
 | [richardson-iteration](../../content/algorithms/richardson-iteration/index.md) | 1 | `Matrix.PosDef.re_quadForm_sub_richardsonIterate_le` |
 | [sketch-and-precondition](../../content/algorithms/sketch-and-precondition/index.md) | 4 | `NLAlib.IsSubspaceEmbedding.pseudoConditionNumber_mul_sq_le` |
 | [sketch-and-project](../../content/algorithms/sketch-and-project/index.md) | 1 | `NLAlib.integral_norm_sub_sketchAndProjectIterate_sq_le_of_hasLaw_iidSequence` |
