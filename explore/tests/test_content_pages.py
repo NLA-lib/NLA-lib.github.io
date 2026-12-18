@@ -1,6 +1,7 @@
 """The Markdown/metadata boundary owns routes, associations, and source fidelity."""
 import json
 import hashlib
+import re
 from pathlib import Path
 import tempfile
 import unittest
@@ -303,11 +304,37 @@ class MarkdownExplorerTests(unittest.TestCase):
         tree = explorer.render_body(explorer.pages['index:map'])
         self.assertEqual(tree.count('/algorithms/lanczos/implementations/ordinary/?model=exact'), 2)
         self.assertEqual(tree.count('/algorithms/lanczos/analyses/exact/'), 2)
-        self.assertIn('1 implementation · 1 analysis', tree)
+        self.assertIn('1 implementation · 1 analysis page', tree)
         self.assertIn('Krylov methods', tree)
         self.assertNotIn('Legacy', tree)
         self.assertNotIn('model=future', tree)
         self.assertLess(tree.index('/theory/spectral/'), tree.index('/theory/child/'))
+
+    def test_map_distinguishes_displayed_evidence_from_unused_selectors(self):
+        self.page('lanczos.md', kind='algorithm', id='lanczos', title='Lanczos',
+                  library_algorithm='lanczos', result_ids=['bound'])
+        self.page('fa.md', '{{ generated:results }}', kind='algorithm', id='lanczos-fa',
+                  title='Lanczos FA', result_ids=['bound'])
+        tree = Explorer(self.site, self.content).explorer_map()
+        self.assertIn('0 implementations · no results displayed', tree)
+        self.assertIn('0 implementations · results on overview', tree)
+        self.assertNotIn('0 analyses', tree)
+        self.page('ordinary.md', '{{ generated:results }}', kind='implementation', id='ordinary',
+                  algorithm='lanczos', title='Ordinary', status='ready', result_ids=['bound'])
+        tree = Explorer(self.site, self.content).explorer_map()
+        self.assertIn('1 implementation · results in implementations', tree)
+
+    def test_coverage_review_lists_each_method_once_and_tracks_analysis_pages(self):
+        pages = load_pages(Path(__file__).resolve().parents[1] / 'content')
+        review = pages['index:coverage'].body
+        def methods(text):
+            return re.findall(r'\]\(/explore/algorithms/([^/]+)/\)', text)
+
+        self.assertCountEqual(methods(review), [p.meta['id'] for p in pages.values()
+                                                if p.kind == 'algorithm'])
+        dedicated = review.split('## Dedicated mathematical analyses')[1].split('## ')[0]
+        self.assertEqual(set(methods(dedicated)), {p.meta['algorithm'] for p in pages.values()
+                                                   if p.kind == 'analysis'})
 
     def test_task_local_groups_share_canonical_methods_and_derive_membership(self):
         self.page('eigenvalues.md', '{{ generated:task-groups }}', kind='task', id='eigenvalues', title='Eigenvalues', groups=[

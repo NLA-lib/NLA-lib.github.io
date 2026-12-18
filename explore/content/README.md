@@ -76,6 +76,18 @@ including $0$ for unused operations.
 
 ## Coverage and presentation are separate reviews
 
+When adding a method or moving a guarantee, update its entry in [the coverage
+review](coverage.md). Link the algorithm overview once and describe what its
+strongest displayed results establish. Place the entry under dedicated analyses
+when present, otherwise under overview results, implementation results or
+outlines, in that order. Distinguish exact output identities from error bounds.
+The content tests check the method list and which methods have analysis pages.
+
+The [map](map.md) derives locations from the selected library snapshot and
+rendered references. A selector with no results section cannot make a result
+visible. Check the map against the review after rebuilding, especially when
+implementations depend on certificates.
+
 The mathematical audit checks extraction, source identity, actual result placement and
 snapshot continuity. A result rendered anywhere in a selected page passes that placement
 check. This does not establish that the most important guarantees are prominent on the

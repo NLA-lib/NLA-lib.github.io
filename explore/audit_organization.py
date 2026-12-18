@@ -7,27 +7,8 @@ import argparse
 from collections import Counter
 from pathlib import Path
 
-from content_pages import Explorer, STATEMENT
+from content_pages import Explorer, STATEMENT, authored_refs, visible_results
 import theorem_viewer
-
-
-def authored_refs(explorer, page):
-    for statement in STATEMENT.finditer(page.body):
-        if statement[2] in {'result', 'decl'}:
-            yield statement[2], statement[3]
-    yield from theorem_viewer.source_refs(page.body, explorer.records['declarations'],
-                                        page.meta.get('arithmetic_models', []))
-
-
-def visible_results(explorer, page):
-    """Count displayed evidence, never a selector that has no rendering slot."""
-    results = set(explorer.selection(page)[0]) if '{{ generated:results }}' in page.body else set()
-    for kind, key in authored_refs(explorer, page):
-        if kind == 'result':
-            results.add(key)
-        elif kind == 'decl':
-            results.update(explorer.records['declarations'][key].get('results', []))
-    return results
 
 
 def audit(explorer):

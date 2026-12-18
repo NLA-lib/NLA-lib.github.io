@@ -385,6 +385,25 @@ def markdown(text):
 
 
 
+def authored_refs(explorer, page):
+    for statement in STATEMENT.finditer(page.body):
+        if statement[2] in {'result', 'decl'}:
+            yield statement[2], statement[3]
+    yield from theorem_viewer.source_refs(page.body, explorer.records['declarations'],
+                                        page.meta.get('arithmetic_models', []))
+
+
+def visible_results(explorer, page):
+    """Count displayed evidence, never a selector that has no rendering slot."""
+    results = set(explorer.selection(page)[0]) if '{{ generated:results }}' in page.body else set()
+    for kind, key in authored_refs(explorer, page):
+        if kind == 'result':
+            results.add(key)
+        elif kind == 'decl':
+            results.update(explorer.records['declarations'][key].get('results', []))
+    return results
+
+
 class Explorer:
     def __init__(self, site, content):
         self.site = Path(site)
@@ -1170,6 +1189,15 @@ class Explorer:
             return row(self.link(p), children, note)
 
         analyses = pages('analysis')
+        def has_results(page):
+            return bool(visible_results(self, page)) or any(
+                kind == 'decl' and self.records['declarations'][key]['kind'] == 'theorem'
+                for kind, key in authored_refs(self, page))
+
+        overviews = {p.key for p in pages('algorithm') if has_results(p)}
+        program_results = {p.key for p in pages('implementation')
+                           if theorem_viewer.BLOCK.search(p.body) or has_results(p)}
+
         def method(p):
             key = p.meta['id']
             groups = self.implementation_groups(p)
@@ -1180,8 +1208,15 @@ class Explorer:
                 children += row(html.escape(title or 'Implementations'), ''.join(implementation(i) for i in group))
             if results:
                 children += row('Mathematical analyses', ''.join(row(self.link(a)) for a in results))
-            note = count(len(programs), 'implementation') + ' · ' + str(len(results)) + (
-                ' analysis' if len(results) == 1 else ' analyses')
+            locations = []
+            if results:
+                locations.append(count(len(results), 'analysis page'))
+            if p.key in overviews:
+                locations.append('results on overview')
+            if not locations and any(i.key in program_results for i in programs):
+                locations.append('results in implementations')
+            note = ' · '.join([count(len(programs), 'implementation'),
+                               *(locations or ['no results displayed'])])
             return row(self.link(p), children, note, [key, *p.meta.get('search_aliases', [])])
 
         algorithms = pages('algorithm')
