@@ -24,8 +24,6 @@ source_guides:
 
 Ordinary Lanczos stores the vectors and coefficients of the guarded three-term recurrence. The matrix can be supplied through an oracle or stored entry by entry.
 
-{{ generated:source-guides }}
-
 ::: implementation
 schema: implementation/v1
 id: lanczos-recurrence
@@ -411,7 +409,7 @@ models:
       - result:lanczos-scalar-rounded-operation-count-ritz-residual
 ::: end-implementation
 
-## Operations and Storage
+## @resources
 
 These statements give the primitive-call and scratch bounds for BLAS with oracle.
 
@@ -419,7 +417,7 @@ These statements give the primitive-call and scratch bounds for BLAS with oracle
 
 {{ statement:nlalib-krylov-lanczos-stmtpeak-solve-le }}
 
-## Accuracy
+## @results
 
 ### Exact arithmetic
 
@@ -442,12 +440,16 @@ The stored program replaces vector operations and matrix–vector products with 
 
 {{ statement:lanczos-scalar-rounded-operation-count-ritz-residual }}
 
-## Not yet presented
+## @coverage
 
 - The explicit Ritz residual bound of the rounded certificate; it is stated here only for the stored scalar program.
 - The exact and the BLAS-level rounded certificates of the stored program, in which the matrix is stored and the vector operations remain primitives.
 - The finite-precision results about the Lanczos run model are on the theory page [finite-precision Krylov methods](/explore/theory/finite-precision-krylov/), not on this page.
 
-## Mathematical method
+## @background
 
 {{ generated:mathematical-method }}
+
+## @guide
+
+{{ generated:source-guides }}

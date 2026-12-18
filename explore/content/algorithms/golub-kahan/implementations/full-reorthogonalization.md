@@ -40,6 +40,10 @@ source_guides:
 - docs/algorithms/Block-Golub-Kahan.md
 ---
 
+This page describes the library's program for the block Golub–Kahan process. The driver performs no arithmetic of its own: it draws the start block from a tape, applies $\mathbf{A}$ and its adjoint column by column, and calls an extension operation for every orthogonalization. Full reorthogonalization means that every extension is against all stored columns of its side. The matrix is real and is reached only through the two products. The block width is written $\ell$; the Lean statements name it `b`.
+
+The exact certificate identifies the stored output with an exact process. The rounded execution theorems connect the stored output to a rounded-run relation; separate theorems then bound the decoded bases and factors. Generic linking theorems establish both connections when the abstract extension is replaced by a program satisfying its corresponding contract. The scope section records what further specialization is still needed.
+
 ::: implementation
 schema: implementation/v1
 id: block-golub-kahan-output
@@ -164,13 +168,7 @@ models:
       - decl:NLAlib.Krylov.GolubKahan.Band.Certification.staticPeak_solveProgram_le_solvePeak
 ::: end-implementation
 
-This page describes the library's program for the block Golub–Kahan process. The driver performs no arithmetic of its own: it draws the start block from a tape, applies $\mathbf{A}$ and its adjoint column by column, and calls an extension operation for every orthogonalization. Full reorthogonalization means that every extension is against all stored columns of its side. The matrix is real and is reached only through the two products. The block width is written $\ell$; the Lean statements name it `b`.
-
-The exact certificate identifies the stored output with an exact process. The rounded execution theorems connect the stored output to a rounded-run relation; separate theorems then bound the decoded bases and factors. Generic linking theorems establish both connections when the abstract extension is replaced by a program satisfying its corresponding contract. The scope section records what further specialization is still needed.
-
-{{ generated:source-guides }}
-
-## Algorithm
+## @procedure
 
 {{ statement:nlalib-krylov-golubkahan-band-solve-23f709a3 }}
 
@@ -178,7 +176,7 @@ The caller supplies five live output buffers with pairwise distinct buffer indic
 
 {{ generated:implementation-source }}
 
-## Model of arithmetic
+## @contract
 
 {{ generated:arithmetic-model-selector }}
 
@@ -186,7 +184,7 @@ The driver uses three groups of operations: the extension of a stored basis by a
 
 A concrete orthogonalization scheme is a separate program certified against one of the two extension contracts and substituted for the operation by linking. The two-pass Gram–Schmidt extension is such a program.
 
-## Operations and Storage
+## @resources
 
 {{ statement:nlalib-krylov-golubkahan-band-certification-original-staticbudget }}
 
@@ -214,7 +212,7 @@ Assume exact forward and adjoint products, tape draws, and a total `Meets` proof
 :::
 ::: end-model
 
-## Accuracy
+## @results
 
 ::: model exact
 
@@ -276,7 +274,7 @@ The orthogonality bounds rest on a one-step estimate for the Gram defect under a
 
 ::: end-model
 
-## Scope
+## @analysis Scope
 
 The [two-pass CGS extension](/explore/algorithms/gram-schmidt/implementations/two-pass-basis-extension/) supplies exact and rounded `Meets` proofs suitable for the generic bridge. This page presents that bridge and its resource hypotheses; it does not select a complete lower access model for a particular CGS2 instantiation, discharge the linked tree's typing condition in that model, and evaluate its full resource manifest into a dedicated concrete certificate. The same distinction applies to the primitive products, whose cost and accuracy contracts are supplied to the driver.
 
@@ -284,6 +282,10 @@ In exact arithmetic the returned product equals $\mathsf{rbki}(A,\Omega,q)$. Gau
 
 The rounded forward guarantee compares against projection onto the computed left range. This page does not transfer exact Gaussian approximation guarantees to a rounded Krylov range. The rounded results are routine and counted-run theorems; a packaged rounded `Algorithm` certificate is not presented here. The mathematical exact process permits complex scalars, while the stored driver guarantees and rounded extension analysis shown here are real.
 
-## Mathematical method
+## @background
 
 {{ generated:mathematical-method }}
+
+## @guide
+
+{{ generated:source-guides }}

@@ -38,8 +38,6 @@ source_guides:
 
 This implementation extends a stored basis $\mathbf{Q}$ ($k$ columns of length $n$) by a block $\mathbf{W}$ of $\ell$ columns (the Lean statements name the block width `b`). Each column of the block is reduced twice, by classical Gram–Schmidt passes, against the stored basis followed by the new columns already written. A reduced column whose norm is at most a threshold times the input column norm is dropped: a zero column is stored. It is the orthogonalization scheme the library supplies for block Golub–Kahan bidiagonalization.
 
-{{ generated:source-guides }}
-
 ::: implementation
 schema: implementation/v1
 id: block-extension
@@ -116,7 +114,7 @@ models:
       - decl:NLAlib.CGS2.cgs2ExtendRoutine_meets
 ::: end-implementation
 
-## Algorithm
+## @procedure
 
 {{ statement:nlalib-cgs2-cgs2extendroutine-af080b3b }}
 
@@ -124,13 +122,13 @@ This returns an extension and its coefficient block. It does not run a complete 
 
 {{ generated:implementation-source }}
 
-## Model of arithmetic
+## @contract
 
 {{ generated:arithmetic-model-selector }}
 
 The program uses scalar operations, level-one vector operations (dot product, vector update, norm, scaling, copy), and comparisons. The statements below are for two models: exact real scalar arithmetic with exact level-one operations, where the threshold is $0$; and the standard model of rounded arithmetic with level-one error contracts and exact comparisons, where the threshold is positive. Scalars are real.
 
-## Operations and Storage
+## @resources
 
 ::: theorem decl:NLAlib.CGS2.stmtCost_cgs2Extend name="Block extension call count"
 For column $c$, the two passes each use $k+c$ dots, negations and length-$n$ vector updates. The column also uses two norms, $\ell$ zero literals for the coefficient tail, $k+c$ coefficient additions, a threshold literal, a multiplication and a comparison. The count charges the larger deflation branch: $n$ zero literals, or a vector copy, vector division and scalar copy. The exact static count is the sum `cgs2ExtendCount` over all $\ell$ columns. These are primitive calls, with the branch count an upper bound on a particular run.
@@ -140,7 +138,7 @@ For column $c$, the two passes each use $k+c$ dots, negations and length-$n$ vec
 The tree holds $k+\ell$ coefficient scratch cells and three scalar cells. In addition it borrows the largest called operation's workspace, including the one-cell temporary of a classical pass, as specified by `cgs2ExtendPeak`. Caller storage for the old basis, new basis block, updated input block and coefficient block is separate. With linear-cost length-$n$ vector primitives and positive dimensions, numerical work is $O(n\ell(k+\ell))$.
 :::
 
-## Accuracy
+## @results
 
 The exact contract (an exact extension of a basis by a block) is defined on the [Golub–Kahan process](/explore/algorithms/golub-kahan/) page, and the rounded contract with parameters $(\eta_0,\mu,\varepsilon)$ on its [implementation](/explore/algorithms/golub-kahan/implementations/full-reorthogonalization/) page. The first statement of each pair below is about decoded matrices; the second is about the program.
 
@@ -167,14 +165,18 @@ The block Golub–Kahan driver linked with an extension routine meets its exact 
 The corresponding rounded theorem requires an extension meeting the stated rounded contract, matrix-vector error contracts, sampling and the driver's parameter and admission hypotheses. It does not remove the extension's threshold and small-error conditions.
 :::
 
-## Not yet presented
+## @coverage
 
 A general dense QR driver and its triangular-factor interface are separate from the extension guarantees shown here. An explicit CGS2 instantiation of the generic block Golub–Kahan composition is not presented. The rounded model's threshold and small-error hypotheses remain part of its contract; a positive threshold alone is not an orthogonality guarantee.
 
-## Results on the extension contracts
+## @analysis Results on the extension contracts
 
 {{ generated:results }}
 
-## Mathematical method
+## @background
 
 {{ generated:mathematical-method }}
+
+## @guide
+
+{{ generated:source-guides }}

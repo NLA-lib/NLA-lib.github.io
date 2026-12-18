@@ -136,30 +136,29 @@ result:
   - decl:NLAlib.Krylov.CG.HSPCG.staticPeak_solve_le
 ::: end-implementation
 
-## Mathematical method
+## @background
 
 {{ generated:mathematical-method }}
 
-## Algorithm
-
+## @procedure
 
 Apply a supplied inverse preconditioner in the CG recurrence.
 
 {{ generated:cg-definition }}
 
-## Model of arithmetic
+## @contract
 
 {{ generated:arithmetic-model-selector }}
 
-## Operations and Storage
+## @resources
 
 {{ generated:cg-resources }}
 
-## Accuracy
+## @results
 
 {{ generated:cg-accuracy-exact }}
 
-## Not yet presented
+## @coverage
 
 {{ generated:cg-coverage }}
 

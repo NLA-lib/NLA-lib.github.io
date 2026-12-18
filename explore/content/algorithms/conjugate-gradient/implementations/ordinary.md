@@ -390,29 +390,29 @@ models:
       - decl:NLAlib.Krylov.CG.HSCG.Carried.Rounded.Stored.Certification.scalarSpecification
 ::: end-implementation
 
-## Mathematical method
+## @background
 
 {{ generated:mathematical-method }}
 
-## Algorithm
+## @procedure
 
 The standard carried-residual implementation of CG.
 
 {{ generated:cg-definition }}
 
-## Model of arithmetic
+## @contract
 
 {{ generated:arithmetic-model-selector }}
 
 The first three models are for the program of the listing, built from vector operations and a matrix–vector product that is a primitive. They differ in what those operations may return. The last model is for a program lowered from it: the matrix is stored entry by entry, and every matrix–vector product and vector operation is written out as scalar loops, so its only primitives are scalar operations and comparisons.
 
-## Operations and Storage
+## @resources
 
 These counts are at the level of vector operations and hold for the three models built from BLAS and matvec calls. The stored scalar program has its own instruction count, stated with its theorem.
 
 {{ generated:cg-resources }}
 
-## Accuracy
+## @results
 
 ::: model exact
 {{ generated:cg-accuracy-exact }}
@@ -432,7 +432,7 @@ The certified program is `Krylov.CG.HSCG.Carried.Rounded.Stored.scalarProgram`. 
 {{ statement:cg-scalar-rounded-operation-count-energy-error }}
 ::: end-model
 
-## Not yet presented
+## @coverage
 
 - A certificate for a general starting guess in the rounded models. The rounded theorems above are for the program that starts from $\mathbf{x}_0=\mathbf 0$.
 - The exact and the BLAS-level rounded certificates of the stored program, in which the matrix is stored and the vector operations remain primitives.

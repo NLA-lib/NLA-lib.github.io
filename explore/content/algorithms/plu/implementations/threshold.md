@@ -147,11 +147,11 @@ models:
       - decl:NLAlib.Ops.Specification.FiniteOutcome.machineBounds
 ::: end-implementation
 
-## Lean implementation
+## @definitions
 
 {{ generated:implementation-source }}
 
-## Typed integer-pivot launch
+## @variant Typed integer-pivot launch
 
 ::: implementation
 schema: implementation/v1
@@ -237,7 +237,7 @@ models:
       - decl:NLAlib.LU.IntegerPivots.factor_post
 ::: end-implementation
 
-## Operations and Storage
+## @resources
 
 Work and sequential span count full unit-cost structural instructions: scalar operations, comparisons, index queries, addressing, loops, calls, and allocation. Storage is in abstract unit-width cells. Caller storage includes the original matrix and blank output capacities; scratch is additional. These are bounds on the actual Ops tree, including order zero, rather than floating-point operation counts or elapsed-time estimates.
 
@@ -255,17 +255,16 @@ Additional scratch is at most $N^2+2N+7$ cells. The caller supplies $3N^2+N$ res
 Under exact arithmetic, the concrete boxed `Algorithm` checks its specification, work, confinement, and additional-space bounds on its declared original-input domain. This certificate accounts for the actual program and its input/output capacities.
 :::
 
-## Accuracy
+## @results
 
 ::: theorem decl:NLAlib.LU.factorThreshold_meets name="Exact factors from actual pivot history"
 For every original real matrix, the actual logs determine $B$ as above. The returned factors are its canonical lower and upper factors, satisfy $B=LU$, and obey $|L_{ij}|\le\tau^{-1}$. The lower factor is unit triangular. Singular and empty matrices are included; a zero selected pivot has zero active column and skips unsafe division.
 :::
 
-## Not yet presented
+## @coverage
 
 A rounded model is not offered for this threshold listing: rounding the threshold product requires a separate pivot-quality analysis.
 
-
-## Mathematical method
+## @background
 
 {{ generated:mathematical-method }}

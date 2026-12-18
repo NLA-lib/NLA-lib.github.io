@@ -101,8 +101,8 @@ with sync_playwright() as p:
     assert page.get_by_role('link', name='Stochastic Lanczos quadrature', exact=True).count() == 1
     page.get_by_role('link', name='Ordinary Lanczos', exact=True).click()
     assert page.url.split('?')[0].endswith('/algorithms/lanczos/implementations/ordinary/')
-    assert page.get_by_role('heading', name='Operations and Storage').is_visible()
-    assert page.get_by_role('heading', name='Accuracy', exact=True).is_visible()
+    assert page.get_by_role('heading', name='Costs', exact=True).is_visible()
+    assert page.get_by_role('heading', name='Results', exact=True).is_visible()
     assert page.locator('#computation-model').count() == 0
     page.goto(base + 'algorithms/lsqr/')
     assert page.get_by_role('article', name='Definition (LSQR)', exact=True).is_visible()

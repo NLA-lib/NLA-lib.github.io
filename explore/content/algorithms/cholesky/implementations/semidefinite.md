@@ -130,11 +130,11 @@ models:
       - decl:NLAlib.Ops.Specification.FiniteOutcome.machineBounds
 ::: end-implementation
 
-## Lean implementation
+## @definitions
 
 {{ generated:implementation-source }}
 
-## Operations and Storage
+## @resources
 
 ::: theorem decl:NLAlib.Cholesky.SemidefiniteCertification.eval_countPoly_program name="Guarded scalar instruction work"
 The evaluated tree polynomial is
@@ -146,17 +146,16 @@ This bounds abstract work and sequential span including tests, addressing and st
 Additional scoped storage is at most $N^2+2N+3$ scalar cells. Source and blank factor capacities add $2N^2$, so total resident storage is bounded by $3N^2+2N+3$ cells. These bounds include the empty case and describe the sequential abstract machine.
 :::
 
-## Accuracy
+## @results
 
 ::: theorem decl:NLAlib.Cholesky.SemidefiniteCertification.algorithm_checked name="Singular-inclusive exact certificate"
 Every real PSD input is factored successfully. The actual output equals `choleskyLower` of the original input, is lower triangular with **nonnegative** diagonal, and satisfies $\mathbf A=\mathbf L\mathbf L^{\mathsf T}$. Stored upper words are literal zeros. Only the output changes; source and buffer extents are retained, scratch is released, and the tape position is restored. Success follows from the original PSD condition and local arithmetic contracts.
 :::
 
-## Not yet presented
+## @coverage
 
 This page presents the exact guarded program. The relative and finite-range results on the ordinary positive-definite page do not establish rounded success for this zero-testing tree.
 
-
-## Mathematical method
+## @background
 
 {{ generated:mathematical-method }}

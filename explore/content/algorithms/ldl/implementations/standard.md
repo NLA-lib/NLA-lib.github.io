@@ -138,11 +138,11 @@ models:
       - decl:NLAlib.Ops.Specification.FiniteOutcome.machineBounds
 ::: end-implementation
 
-## Lean implementation
+## @definitions
 
 {{ generated:implementation-source }}
 
-## Operations and Storage
+## @resources
 
 ::: theorem decl:NLAlib.LDL.Certification.eval_countPoly_program name="Scalar LDL instruction work"
 The evaluated instruction polynomial is
@@ -154,7 +154,7 @@ It bounds abstract work and sequential span, including diagonal extraction, addr
 Scratch is bounded by $2N^2+2N+3$ scalar cells: the temporary upper factor, residual, two saved vectors and scalar temporaries. Caller source, blank lower factor and blank diagonal vector add $2N^2+N$, for total resident allowance $4N^2+3N+3$. These conservative bounds include order zero and describe the sequential scalar/index model.
 :::
 
-## Accuracy
+## @results
 
 ::: theorem decl:NLAlib.LDL.Certification.algorithm_checked name="Exact Hermitian LDL certificate"
 Every admitted real symmetric input is factored successfully. The actual lower output is canonical `luLower`, and $d_i=(G_i)_{ii}$ is the original Gaussian pivot. The decoded outputs satisfy
@@ -162,11 +162,10 @@ $$\mathbf A=\mathbf L\operatorname{diag}(\mathbf d)\mathbf L^{\mathsf T},$$
 with $\mathbf L$ unit lower triangular and every $d_i\ne0$. Only the two declared outputs change. The source and all extents are preserved, scoped scratch is released and the tape position is restored. The certificate assumes neither an execution trace nor computed-factor correctness.
 :::
 
-## Not yet presented
+## @coverage
 
 This page presents the reviewed exact unpivoted program. Symmetric pivoting with $1\times1$ and $2\times2$ diagonal blocks and rounded LDL analysis need their own implementation connections.
 
-
-## Mathematical method
+## @background
 
 {{ generated:mathematical-method }}

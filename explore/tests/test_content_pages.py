@@ -51,6 +51,25 @@ class MarkdownExplorerTests(unittest.TestCase):
     def page(self, path, body='Some authored prose.', **meta):
         (self.content / path).write_text('---\n' + yaml.safe_dump(meta) + '---\n' + body)
 
+    def test_replacement_redirect_depends_on_available_evidence(self):
+        self.page('lanczos.md', '{{ generated:implementations }}', kind='algorithm',
+                  id='lanczos', title='Lanczos')
+        self.page('planned.md', kind='implementation', id='planned', title='Planned',
+                  algorithm='lanczos', status='placeholder', superseded_by='ready')
+        for available in (False, True):
+            gate = {} if available else {'requires_certificate': 'NLAlib.Pending'}
+            self.page('ready.md', kind='implementation', id='ready', title='Available',
+                      algorithm='lanczos', status='ready', **gate)
+            explorer = Explorer(self.site, self.content)
+            explorer.build()
+            method = self.site / 'algorithms/lanczos'
+            self.assertEqual('/implementations/planned/' in (method / 'index.html').read_text(), not available)
+            for prefix in ('implementations', 'variants'):
+                old = (method / prefix / 'planned/index.html').read_text()
+                self.assertEqual('/implementations/ready/' in old, available)
+                if available:
+                    self.assertIn('location.search+location.hash', old)
+
     def test_execution_switch_groups_recurrences_and_omits_unpublished_models(self):
         group = {'title': 'Ordinary recurrence', 'summary': 'One algorithm.',
                  'implementations': ['ordinary', 'batched'],

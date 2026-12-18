@@ -98,16 +98,16 @@ models:
       - decl:NLAlib.LinearSystems.Refinement.Certification.algorithm_checked
 ::: end-implementation
 
-## Related statements
+## @analysis Related statements
 
 {{ statement:nlalib-linearsystems-refinement-certification-algorithm-checked }}
 
 The condition $\varphi<1$ is part of the admitted inputs. The stored iterates form a [refinement run](/explore/algorithms/iterative-refinement/#run), so every theorem about a run applies to them.
 
-## Mathematical method
+## @background
 
 {{ generated:mathematical-method }}
 
-## Not yet presented
+## @coverage
 
 - A stopping test, and the backward-error results of Carson and Higham.

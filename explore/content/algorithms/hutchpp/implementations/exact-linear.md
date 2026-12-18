@@ -78,7 +78,7 @@ models:
       - decl:NLAlib.HutchPlusPlus.Certification.estimate_checked
 ::: end-implementation
 
-## Gaussian trace accuracy
+## @analysis Gaussian trace accuracy
 
 For a real input, take independent standard Gaussian matrices for the two tape windows. Fix a comparison rank $r$, a tolerance $t\ge0$, and $\delta>0$. The positive sketch width must meet the library's Gaussian embedding threshold for rank $r$, distortion $1/2$ and failure allowance $\delta/2$. Write $E=A-A_r$ for the truncated-SVD residual, $K$ for the Gaussian range-finder factor and $c$ for the Hanson–Wright constant. The probability that the certified execution fails its resource, output or strict trace-accuracy condition $|v-\operatorname{tr}A|<t$ is at most
 $$\delta+2\exp\!\left(-c\min\!\left\{\frac{\ell t^2}{K\|E\|_F^2},\frac{\ell t}{\sqrt K\,\|E\|_F}\right\}\right).$$

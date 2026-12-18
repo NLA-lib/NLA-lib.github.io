@@ -87,11 +87,11 @@ models:
       - decl:NLAlib.length_hessenbergReduceLastSlots
 ::: end-implementation
 
-## Mathematical method
+## @background
 
 {{ generated:mathematical-method }}
 
-## Algorithm
+## @procedure
 
 The actual tree `hessenbergReduceLast` accepts `[N,w,j0] (A) → (A,Lg)`. The complex $N\times N$ matrix is stored in column-major order with real and imaginary words at offsets $2(jN+i)$ and $2(jN+i)+1$. It overwrites the matrix and appends accepted slots to an already-open slotted log, spatially disjoint from the matrix. It returns a log representation of the transformation, not a stored dense unitary matrix.
 
@@ -101,7 +101,7 @@ Both rotations use explicit real scalar loops over the whole square matrix. Thei
 
 {{ generated:implementation-source }}
 
-## Model of arithmetic
+## @contract
 
 {{ generated:arithmetic-model-selector }}
 
@@ -109,7 +109,7 @@ Stored execution requires a scalar interpretation (`IsScalar`), exact comparison
 
 The backward-error theorem additionally assumes `StdModel u id M`, literal zero exactly zero, and $100N^2u\le1$ for positive order $N$. The standard model supplies relative scalar errors without overflow or underflow. This is not a finite-range IEEE certificate.
 
-## Operations and Storage
+## @resources
 
 There are $N-2$ accepted log slots (natural subtraction). For $N\ge2$, the listing has $(N-2)(N-1)/2$ coefficient computations and paired column/row rotations; each pair visits $N$ matrix entries in each direction. These are counts of calls visible in the loops, not a closed total Ops instruction count.
 
@@ -119,7 +119,7 @@ Caller storage consists of $2N^2$ matrix words and `ns` log slots of $1+5w$ word
 The recorded list has exactly $N-2$ slots, including the empty-round cases at orders zero, one and two.
 :::
 
-## Accuracy
+## @results
 
 ::: theorem decl:NLAlib.hessenbergReduceLast_writes_word name="Actual stored output and log"
 Under the execution, literal, capacity and separation hypotheses above, the actual tree terminates, stores `hessenbergReduceLastWord M A`, and appends the accepted slots `hessenbergReduceLastSlots M A`. It writes only the matrix and log and preserves the tape position. The theorem states the operand invariants directly; this tree has no standalone `Routine.Meets` judgment.
@@ -136,6 +136,6 @@ This $V$ is the mathematical unitary represented by the log, not a stored matrix
 For every stored matrix and every tape satisfying the execution contract, the counted loops terminate and append the specified slots. Termination does not require the small-roundoff condition used for backward stability.
 :::
 
-## Not yet presented
+## @coverage
 
 The [accumulator program](/explore/algorithms/hessenberg-reduction/implementations/with-accumulator/) adds stored transformation vectors and has its own replay-error guarantee. This page does not present a closed scalar instruction or total scratch certificate, finite exponent-range guarantees, or an identification with the different top-down Householder construction.

@@ -32,6 +32,13 @@ search_aliases:
 - dense scalar PCG
 ---
 
+This program reads a real symmetric positive-definite system matrix $A$, a
+real symmetric positive-definite **inverse** preconditioner $C$, and a right-hand
+side $b$. Both matrix actions read the supplied dense matrix words through scalar
+row loops. The preconditioner is supplied, rather than constructed by the solver.
+The endpoint is a certified prefix of a rounded PCG run; reaching the iteration
+cap does not assert convergence.
+
 ::: implementation
 schema: implementation/v1
 id: stored-pcg-prefix
@@ -130,14 +137,7 @@ result:
   - decl:NLAlib.Krylov.CG.HSPCG.Rounded.Stored.Certification.initialBytes_problem
 ::: end-implementation
 
-This program reads a real symmetric positive-definite system matrix $A$, a
-real symmetric positive-definite **inverse** preconditioner $C$, and a right-hand
-side $b$. Both matrix actions read the supplied dense matrix words through scalar
-row loops. The preconditioner is supplied, rather than constructed by the solver.
-The endpoint is a certified prefix of a rounded PCG run; reaching the iteration
-cap does not assert convergence.
-
-## Algorithm
+## @procedure
 
 The seven caller buffers contain $A$, $C$, $b$, and four length-$n$ output
 capacities $x,r,z,p$. Matrix storage is column-major, with entry $(i,j)$ at
@@ -179,7 +179,7 @@ need no initialized iterate: the program writes $x=0$ itself.
 
 {{ generated:implementation-source }}
 
-## Model of arithmetic
+## @contract
 
 {{ generated:arithmetic-model-selector }}
 
@@ -207,7 +207,7 @@ These are sufficient hypotheses for this particular rounded prefix theorem.
 They are not an unconditional precision recommendation for all PCG runs.
 The relative-error model does not supply finite-range or underflow guarantees.
 
-## Operations and Storage
+## @resources
 
 ::: theorem decl:NLAlib.Krylov.CG.HSPCG.Rounded.Stored.Certification.eval_countPoly_program name="Explicit scalar instruction bound"
 For order $n$ and cap $k$, the fixed scalar program has the upper bound
@@ -232,7 +232,7 @@ cache, the scoped step buffers and the workspace of the expanded scalar loops.
 No native byte or bit-operation estimate is asserted.
 :::
 
-## Accuracy
+## @results
 
 ::: theorem decl:NLAlib.Krylov.CG.HSPCG.Rounded.Stored.zeroStartRoutine_meets name="Stored scalar routine judgment"
 Under the standard scalar model, exact comparisons, the stated spectral and
@@ -265,7 +265,7 @@ The residual here is the recurrence residual; it need not equal $b-Ax$ exactly
 after rounded updates.
 :::
 
-## Not yet presented
+## @coverage
 
 This endpoint does not certify a general starting guess, build an incomplete
 factorization preconditioner, or turn the cap into a requested solution-error
@@ -274,6 +274,6 @@ transfer to a rounded run; they are not asserted as a convergence rate for
 this stored scalar endpoint. The matrix-free standard recurrence is a
 [different implementation](/explore/algorithms/preconditioned-conjugate-gradient/implementations/standard/).
 
-## Mathematical method
+## @background
 
 {{ generated:mathematical-method }}

@@ -169,11 +169,11 @@ models:
       - decl:NLAlib.LU.Rounded.factorComplete_meets
 ::: end-implementation
 
-## Lean implementation
+## @definitions
 
 {{ generated:implementation-source }}
 
-## Typed integer-pivot launch
+## @variant Typed integer-pivot launch
 
 ::: implementation
 schema: implementation/v1
@@ -263,7 +263,7 @@ models:
       - decl:NLAlib.LU.IntegerPivots.factor_post
 ::: end-implementation
 
-## Operations and Storage
+## @resources
 
 Work and sequential span count full unit-cost structural instructions: scalar operations, comparisons, index queries, addressing, loops, calls, and allocation. Storage is in abstract unit-width cells. Caller storage includes the original matrix and blank output capacities; scratch is additional. These are bounds on the actual Ops tree, including order zero, rather than floating-point operation counts or elapsed-time estimates.
 
@@ -281,7 +281,7 @@ Additional scratch is at most $N^2+2N+7$ cells. The caller supplies $3N^2+2N$ re
 Under exact arithmetic, the concrete boxed `Algorithm` checks its specification, work, confinement, and additional-space bounds on its declared original-input domain. This certificate accounts for the actual program and its input/output capacities.
 :::
 
-## Accuracy
+## @results
 
 ### Exact arithmetic
 
@@ -304,13 +304,12 @@ This is a `Routine.Meets` accuracy theorem for the actual program. The boxed `Al
 At $N=0$ the actual outer guard returns the original memory without reading handles, allocating scratch, entering a frame, or requiring an arithmetic model.
 :::
 
-## Not yet presented
+## @coverage
 
 The typed unsigned-history transfer displayed here is exact-model only. The standard-rounding theorem concerns the abstract index-word interpretation; a rounded native-integer transfer is currently proved for partial LU, not for this policy.
 
 The standard model shown here requires its stated scalar and exact-index laws. A universal native IEEE execution or native throughput guarantee is not presented.
 
-
-## Mathematical method
+## @background
 
 {{ generated:mathematical-method }}

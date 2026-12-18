@@ -313,7 +313,7 @@ def operation_contracts(rows, markdown, inline, *, prices=False, show_usage=True
     return ''.join(items)
 
 
-def render(body, page, markdown, evidence, declarations=(), *, primary=False, optional_result=False, legacy_profiles=None):
+def render(body, page, markdown, evidence, declarations=(), *, primary=False, optional_result=False, legacy_profiles=None, secondary=False):
     def require(condition, message):
         if not condition:
             raise ValueError(f'{page.source}: implementation theorem {message}')
@@ -692,6 +692,8 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
     require(set(data) <= fields | {'id', 'title', 'label', 'models'}, 'contains an unknown field')
     common = sections(data)
     models = {model['id']: model for model in page.meta.get('arithmetic_models', [])}
+    if schema.structured(body):
+        schema.validate_models(data, set(models), secondary=secondary)
     require(isinstance(variants, dict) and variants.keys() <= models.keys(), 'uses an unknown arithmetic model')
     if not variants and len(models) == 1:
         variants = {next(iter(models)): {}}
@@ -791,7 +793,7 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
     def field(key, title, content, *, level=3, opened=False):
         if not content:
             return ''
-        heading = 'h' + str(level)
+        heading = 'h' + str(level + int(secondary))
         label = '<' + heading + '>' + title + '</' + heading + '>'
         attributes = ' class="theorem-field theorem-' + key + '" id="' + id_ + '-' + key + '"'
         body = '<div class="theorem-field-body">' + content + '</div>'
@@ -858,8 +860,9 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
     result = scope + operation_model + field('algorithm', 'Algorithm', algorithm, level=2, opened=True) + costs
     if not has_result:
         return result + '</div>', id_, sources
-    result += ('<section class="implementation-results" aria-labelledby="' + id_ + '-results"><h2 id="' +
-               id_ + '-results">Results</h2>' + result_header(id_, statement_kind, title) + guarantee +
+    heading = 'h3' if secondary else 'h2'
+    result += ('<section class="implementation-results" aria-labelledby="' + id_ + '-results"><' + heading + ' id="' +
+               id_ + '-results">Results</' + heading + '>' + result_header(id_, statement_kind, title) + guarantee +
                field('sources', 'Lean statements and details', field_content('sources'), level=4) + '</article>')
 
     corollaries = [(model, section['corollary']) for model, section in [(None, data), *variants.items()]

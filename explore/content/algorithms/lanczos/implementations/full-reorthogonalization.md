@@ -244,12 +244,14 @@ models:
       - decl:NLAlib.Krylov.Lanczos.Reorth.Rounded.Stored.Certification.algorithm_checked
 ::: end-implementation
 
-{{ generated:source-guides }}
-
-## Exact-arithmetic identity
+## @analysis Exact-arithmetic identity
 
 {{ statement:entry-c5a8c939-5002-53fb-9619-f78a7342d70f }}
 
-## Mathematical method
+## @background
 
 {{ generated:mathematical-method }}
+
+## @guide
+
+{{ generated:source-guides }}

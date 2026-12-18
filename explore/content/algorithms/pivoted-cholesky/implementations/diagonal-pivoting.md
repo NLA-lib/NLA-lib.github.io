@@ -143,11 +143,11 @@ models:
       - decl:NLAlib.Ops.Specification.FiniteOutcome.machineBounds
 ::: end-implementation
 
-## Lean implementation
+## @definitions
 
 {{ generated:implementation-source }}
 
-## Typed integer-pivot launch
+## @variant Typed integer-pivot launch
 
 ::: implementation
 schema: implementation/v1
@@ -230,7 +230,7 @@ models:
       - decl:NLAlib.Cholesky.IntegerPivots.factor_post
 ::: end-implementation
 
-## Operations and Storage
+## @resources
 
 ::: theorem decl:NLAlib.Cholesky.PivotedCertification.eval_countPoly_program name="Pivoted scalar instruction work"
 The evaluated tree polynomial is
@@ -242,7 +242,7 @@ It bounds work and sequential span in the scalar/index model, including actual d
 Additional scratch is at most $N^2+2N+4$ scalar cells. Caller source, blank factor and blank pivot log add $2N^2+N$, giving total resident allowance $3N^2+3N+4$. Scratch is scoped; these are abstract cell bounds rather than bytes or hardware performance estimates.
 :::
 
-## Accuracy
+## @results
 
 ::: theorem decl:NLAlib.Cholesky.PivotedCertification.algorithm_checked name="Exact PSD factor and actual pivot log"
 Every admitted PSD input is factored successfully under the local exact contracts. The actual log gives $p_k\in\{k,\ldots,N-1\}$, the first maximal current residual diagonal at step $k$. Starting with the identity ordering, successively exchange positions $k,p_k$; write the final ordering as $\sigma$. The actual output is the canonical Cholesky factor of $\mathbf B$, where $B_{ij}=A_{\sigma(i),\sigma(j)}$. Equivalently, for $P_{i,\sigma(i)}=1$,
@@ -250,11 +250,10 @@ $$\mathbf P\mathbf A\mathbf P^{\mathsf T}=\mathbf L\mathbf L^{\mathsf T}.$$
 The factor is lower triangular with nonnegative diagonal and literal upper zeros. Source and buffer extents are retained, tape position is restored and scratch is released. No computed-pivot or successful-run premise is assumed.
 :::
 
-## Not yet presented
+## @coverage
 
 This full exact factorization certificate does not supply a tolerance-driven low-rank stopping rule or a rounded execution guarantee.
 
-
-## Mathematical method
+## @background
 
 {{ generated:mathematical-method }}

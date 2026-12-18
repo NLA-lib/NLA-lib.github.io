@@ -508,7 +508,7 @@ models:
       - result:shifted-qr-rounded-small-eig-certificate-accuracy
 ::: end-implementation
 
-## Algorithm
+## @procedure
 
 The worklist holds active diagonal blocks. Let $N=n+1$ be the matrix order and $k$ the shift degree. Each split writes an exact zero on the subdiagonal. The backward-error bound accounts for the discarded entries.
 
@@ -540,7 +540,7 @@ The caller chooses five reals: a condition bound $B\ge1$, a separation $\Gamma>0
 - The iteration cap is $F=\lceil\log(4\Sigma/\omega)/\log(1/0.8016)\rceil+1$, since each round of the loop decouples or contracts the potential by $1.002(1-\gamma)=0.8016$ at $\gamma=0.2$.
 - The small-block solver must have backward error at most $\beta_0=4\Sigma\bigl(R/(16(2k+1)\Sigma)\bigr)^k$, which gives forward error $R=\omega^2/(8080\cdot4\Sigma)$ on its eigenvalues through the [Ostrowski–Elsner matching](/explore/theory/perturbation-theory/#ostrowski-elsner). $R$ is also the radius of the disk samples of `Regularize`. The solver's failure probability must be at most $\varphi_0=\varphi/(12F(n+1))$.
 
-## Shape of the guarantee
+## @analysis Shape of the guarantee
 
 In both models the conclusion has the same form. Except with probability $\varphi$ over the tape, the run sets the failure word to $0$, writes only the matrix, the accumulator and the failure word, and stores an upper triangular $\widehat{\mathbf{T}}$ and a $\widehat{\mathbf{U}}$ such that, for an exact unitary $\mathbf{W}$ and some $\|\mathbf{E}\|_2\le\delta$,
 
@@ -552,7 +552,7 @@ $$R_{\mathrm{rot}}=2(n+1)\bigl(F(k+1+n_p)\,k(n+1)+2k(k+2)\bigr)+(n+1)R_L,$$
 
 where $R_L$ is the corresponding count of one call of the small-block solver. The guarantee is a backward error; a forward error for the eigenvalues needs a separate perturbation bound.
 
-## Model of arithmetic
+## @contract
 
 {{ generated:arithmetic-model-selector }}
 
@@ -588,7 +588,7 @@ $$\log_2\frac1{\min(u_{\mathrm{ShQR}},u^{\mathrm{fwd}}_{\mathrm{SmallEig}})}\le 
 The constants are not stated in closed form (`logb_inv_uShQRSmallEig_le`). With $k=O(\log B\log\log B)$ this is $O(\log^4Y)$ bits, up to a factor $(\log\log Y)^2$. The library has no separate bit bound for the replay term at this level. [BGS + Dense Schur (end-to-end)](/explore/algorithms/qr-iteration/implementations/dense-schur/) bounds its entire threshold, replay term included.
 ::: end-model
 
-## Operations and Storage
+## @resources
 
 The work of a certificate counts instructions: every scalar operation, comparison, index operation, draw, address computation, loop control and allocation costs one unit of work and span. The bounds hold on every tape and every admitted input; they are read off the fixed program. The supplied buffers hold $2(n+1)^2+1+n_p+2(n+1)^2+1$ words. The main theorem gives separate bounds for peak scratch and caller-owned storage.
 
@@ -602,7 +602,7 @@ The cost of the program depends on the solver `L`, and the library has no certif
 The cap $T$ is the largest loop count of the solver, a logarithm of $k\Sigma/(\delta\varphi)$ up to constants. The monomial is an envelope of the paper's count of order $n^4+n^3\log^2$, not its shape.
 ::: end-model
 
-## Accuracy
+## @results
 
 ::: model any-small-block
 {{ statement:shifted-qr-rounded-schur-any-leaf }}
@@ -626,7 +626,7 @@ The general form, `roundedShQRSmallEig_measureReal_not_spectrum_le`, takes the g
 The accepted output of this certificate is the eigenvalue statement. The Schur statement is the theorem on the program above; [BGS + Dense Schur (end-to-end)](/explore/algorithms/qr-iteration/implementations/dense-schur/#certificate) states the Schur form on one counted run.
 ::: end-model
 
-## Not yet presented
+## @coverage
 
 - The formulas of the per-block precision terms of $u_{\mathrm{ShQR}}$ of $u^{\mathrm{fwd}}_{\mathrm{SmallEig}}$ and of $u_{\mathrm{replay}}$, and the deflation threshold words $t$ and $t_L$. The page gives the bit counts instead.
 - Closed bounds for the instruction budget, the scratch and the resident memory.
@@ -634,6 +634,6 @@ The accepted output of this certificate is the eigenvalue statement. The Schur s
 - A bit-operation count. The work counts instructions of unit cost; it gives no bit costs for arithmetic or sampling.
 - A Hessenberg reduction of a general input: this program starts from an upper Hessenberg matrix. [BGS + Dense Schur (end-to-end)](/explore/algorithms/qr-iteration/implementations/dense-schur/) adds it.
 
-## Mathematical method
+## @background
 
 {{ generated:mathematical-method }}

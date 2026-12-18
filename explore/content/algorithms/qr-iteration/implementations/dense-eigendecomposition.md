@@ -396,12 +396,12 @@ models:
       - decl:NLAlib.Schur.eigSolverInputWords
 ::: end-implementation
 
-## Related statements
+## @analysis Related statements
 
 {{ statement:entry-62747732-0492-51d7-8d9a-8add091ef4b9 }}
 
 {{ statement:entry-711f7aa0-b0e8-5381-8ba3-f9b112b49525 }}
 
-## Mathematical method
+## @background
 
 {{ generated:mathematical-method }}

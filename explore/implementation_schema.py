@@ -1,5 +1,7 @@
 """Authoring contract for one implementation record, shared by editor and build."""
 
+import re
+
 import yaml
 
 VERSION = 'implementation/v1'
@@ -96,3 +98,49 @@ def validate_models(data, expected, *, secondary):
 
 def structured(body):
     return body.startswith('schema: ' + VERSION + '\n')
+
+
+# The second string preserves published section fragments across label changes.
+SUPPLEMENTS = {
+    'procedure': ('Implementation details', 'Algorithm'),
+    'contract': ('Arithmetic assumptions', 'Model of arithmetic'),
+    'resources': ('Resource derivation', 'Operations and Storage'),
+    'results': ('Supporting results', 'Accuracy'),
+    'definitions': ('Lean implementation', 'Lean implementation'),
+    'guide': ('Source guide', 'Source guide'),
+    'background': ('Mathematical method', 'Mathematical method'),
+    'coverage': ('Not yet presented', 'Not yet presented'),
+    'precision': ('Precision in bits', 'Precision in bits'),
+}
+
+
+def supplement(heading):
+    if heading.startswith('## @'):
+        role, _, name = heading[4:].partition(' ')
+        if role in SUPPLEMENTS and not name:
+            return SUPPLEMENTS[role]
+        if role in ('analysis', 'variant') and name.strip():
+            if name in {'Operation model', 'Algorithm', 'Costs', 'Results'}:
+                raise ValueError(f'reserved implementation heading {name}')
+            return name, name
+    raise ValueError(f'expected a named implementation supplement, got {heading}')
+
+
+def validate_layout(text, block):
+    # Mask record contents before parsing the surrounding Markdown.
+    marker = '\x00procedure\x00'
+    masked = block.sub(marker, text)
+    intro, *parts = re.split(r'(?m)^## (.+)\n', masked)
+    if intro.count(marker) != 1:
+        raise ValueError('expected one primary procedure before supplements')
+    fragments = set()
+    labels = set()
+    for key, body in zip(parts[::2], parts[1::2]):
+        label, fragment = supplement('## ' + key)
+        fragment = '-'.join(re.findall(r'[a-z0-9]+', fragment.lower())) or 'statement'
+        if fragment in fragments or label in labels:
+            raise ValueError(f'duplicate implementation supplement {key}')
+        labels.add(label)
+        fragments.add(fragment)
+        if body.count(marker) != int(key.startswith('@variant ')):
+            raise ValueError('each additional procedure needs its own @variant section')

@@ -420,7 +420,7 @@ models:
       - decl:NLAlib.ShiftedQR.forwardDeflationAlgorithm
 ::: end-implementation
 
-## Algorithm
+## @procedure
 
 Complex entries are stored as adjacent real and imaginary words, by columns. For matrix order $N$, shift degree $k=2^m$, and tolerance $\delta$, the solver computes $\tau=\delta\|\mathbf{H}\|_{\mathrm F}$ from its input and processes active diagonal blocks.
 
@@ -428,11 +428,11 @@ The input assumptions ensure that a required split is found within the budget. S
 
 Zero input pairs produce identity Givens rotations. Inverse-row solves test pivots and return either the inverse-row result or a singularity flag. The enclosing strategy handles these cases; the theorem does not assume a successful run or that all candidate shifts are nonsingular.
 
-## Model of arithmetic
+## @contract
 
 {{ generated:arithmetic-model-selector }}
 
-## Operation model and spectral primitives
+## @analysis Operation model and spectral primitives
 
 The exact operation model includes real scalar arithmetic, square root, copies, comparisons, dimension literals, and bounded natural-index conversion. It also includes these two operations:
 
@@ -445,7 +445,7 @@ Every spectral problem used by the full driver has order at most $k$. The `ritz`
 
 {{ statement:nlalib-shiftedqr-kernelroutines-a68765a4 }}
 
-## Input assumptions
+## @analysis Input assumptions
 
 The caller supplies a complex upper Hessenberg matrix, parameter words $[B,\theta,\alpha,\gamma,\delta]$, and output capacity. Initial reduction to Hessenberg form is outside this program.
 
@@ -460,11 +460,11 @@ The caller supplies a complex upper Hessenberg matrix, parameter words $[B,\thet
 
 The exact budget and grid inequalities, along with storage-shape conditions, are in the source guide and the full solver interface below. These are mathematical input assumptions, rather than assumptions about execution succeeding.
 
-## Output guarantees
+## @analysis Output guarantees
 
 {{ statement:nlalib-shiftedqr-forwarddeflationalgorithm-3677cbb0 }}
 
-## Cost and storage
+## @analysis Cost and storage
 
 {{ statement:nlalib-shiftedqr-counteddeflationalgorithm-aaf66e60 }}
 
@@ -480,18 +480,18 @@ Some useful component scratch bounds, excluding caller-owned inputs and outputs,
 
 Primitive workspace is accounted for separately by the model and included in the full certificate. These component bounds are not a storage formula for the complete worklist.
 
-## Full solver interface
+## @analysis Full solver interface
 
 {{ statement:nlalib-shiftedqr-exactdeflationalgorithm-80c3e8b3 }}
 
-## Step interface
+## @analysis Step interface
 
 {{ statement:nlalib-shiftedqr-stepalgorithm-0dbb2cc9 }}
 
-## Source guide
+## @guide
 
 {{ generated:source-guides }}
 
-## Mathematical method
+## @background
 
 {{ generated:mathematical-method }}

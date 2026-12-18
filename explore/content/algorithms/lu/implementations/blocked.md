@@ -145,11 +145,11 @@ models:
       - decl:NLAlib.Ops.Specification.FiniteOutcome.machineBounds
 ::: end-implementation
 
-## Lean implementation
+## @definitions
 
 {{ generated:implementation-source }}
 
-## Operations and Storage
+## @resources
 
 Work and sequential span count full unit-cost structural instructions: scalar operations, comparisons, index queries, addressing, loops, calls, and allocation. Storage is in abstract unit-width cells. Caller storage includes the original matrix and blank output capacities; scratch is additional. These are bounds on the actual Ops tree, including order zero, rather than floating-point operation counts or elapsed-time estimates.
 
@@ -171,7 +171,7 @@ The actual tree uses at most $5N^2+2N+3$ additional cells, independent of caller
 For positive $B$, exact ceiling count $Q$, and original nonzero Gaussian pivots, the concrete boxed `Algorithm` checks the actual scalar program's specification, confinement, full instruction work, and additional scratch allowance.
 :::
 
-## Accuracy
+## @results
 
 ::: theorem decl:NLAlib.LU.factorBlocked_meets name="Canonical factors on the original Gaussian domain"
 Assume $B>0$, $Q=(N+B-1)/B$, and $\texttt{gaussState}(A,k)_{kk}\ne0$ for every $k<N$. The actual outputs are the canonical lower and upper factors of the original input, are unit lower and upper triangular, and satisfy $A=LU$. No execution premise or previously supplied factorization is assumed.
@@ -183,11 +183,10 @@ The original Gaussian-pivot condition is the same as for unpivoted scalar LU; po
 At order zero the actual guard returns the original memory without reading operands or entering a frame, independently of block dimensions, handles, aliases, and arithmetic. The factorization certificate additionally retains its declared positive-block and exact-count domain.
 :::
 
-## Not yet presented
+## @coverage
 
 A rounded guarantee for this blocked scalar matrix-product listing is not offered here.
 
-
-## Mathematical method
+## @background
 
 {{ generated:mathematical-method }}

@@ -204,11 +204,11 @@ models:
       - decl:NLAlib.Cholesky.rightLooking_meets_checkedBinary
 ::: end-implementation
 
-## Lean implementation
+## @definitions
 
 {{ generated:implementation-source }}
 
-## Operations and Storage
+## @resources
 
 ::: theorem decl:NLAlib.Cholesky.Certification.eval_countPoly_program name="Actual scalar instruction work"
 The fixed tree has the evaluated instruction polynomial
@@ -220,7 +220,7 @@ It bounds work and sequential span in the scalar/index resource model, including
 Additional scoped storage is at most $N^2+2N+3$ abstract scalar cells: the residual, two saved vectors and scalar temporaries. Caller source and blank factor capacities add $2N^2$ cells, giving total resident allowance $3N^2+2N+3$. These conservative bounds include order zero.
 :::
 
-## Accuracy
+## @results
 
 ### Exact arithmetic
 
@@ -259,11 +259,10 @@ The corresponding write theorem also bounds each factor-entry forward error by $
 For a binary format with at least two exponent bits and an integer rounding map with absolute error at most $1/2$, the represented finite-word machine instantiates this guarantee with $u=2^{-\mathrm{mantissaBits}}$ and $\tau=2^{\mathrm{minExponent}}/2$. Its interpreter rejects targets beyond `maxFinite`; require $\Omega\le\mathrm{maxFinite}$ and all preceding range conditions. This is a theorem about that mathematical binary-word backend, not a native IEEE execution guarantee.
 :::
 
-## Not yet presented
+## @coverage
 
 The library also has an in-place adapter and factor-based solve routines. Their interfaces and solve guarantees are not curated on this factorization page.
 
-
-## Mathematical method
+## @background
 
 {{ generated:mathematical-method }}

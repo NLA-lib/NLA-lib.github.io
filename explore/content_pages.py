@@ -24,6 +24,7 @@ import yaml
 from bibliography import editorial_references, references_panel, frontend_references
 from statement_sources import STATEMENT, load_statements, expand_imports
 
+import implementation_schema
 import theorem_viewer
 from cg_presentation import arithmetic_model_picker, card, disclosure, mathematics, prose
 from notation import math_spans
@@ -262,6 +263,12 @@ def load_pages(directory, overrides=None):
     # conceptual families remain independent of the task's editorial taxonomy.
     grouped_tasks = {p.meta['id'] for p in pages.values() if p.kind == 'task' and 'groups' in p.meta}
     for page in pages.values():
+        if 'superseded_by' in page.meta:
+            target = page.meta['superseded_by']
+            replacement = pages.get(f"implementation:{page.meta.get('algorithm')}/{target}")
+            if (page.kind != 'implementation' or page.meta.get('status') != 'placeholder'
+                    or not replacement or replacement.meta.get('status') != 'ready'):
+                raise ValueError(f'{page.source}: superseded_by needs a ready sibling of a placeholder')
         if 'groups' in page.meta and page.kind != 'task':
             raise ValueError(f'{page.source}: groups belong to task pages')
         if page.kind == 'algorithm':
@@ -391,6 +398,15 @@ class Explorer:
         self.pages = {key: page for key, page in self.pages.items()
                       if 'requires_certificate' not in page.meta or
                       self.records['declarations'].get(page.meta['requires_certificate'], {}).get('kind') == 'theorem'}
+        # A placeholder remains available when the pinned library lacks its successor.
+        self.implementation_redirects = {}
+        for key, page in list(self.pages.items()):
+            if target := page.meta.get('superseded_by'):
+                successor = self.pages.get(f"implementation:{page.meta['algorithm']}/{target}")
+                if successor:
+                    self.implementation_redirects[page.path] = successor.url
+                    self.implementation_redirects[page.path.replace('/implementations/', '/variants/')] = successor.url
+                    del self.pages[key]
         self.shared_statements = load_statements(content)
         self.shared_uids = {item.uid: item for item in self.shared_statements.values()}
         self.shared_blocks = {item.block: item for item in self.shared_statements.values()}
@@ -1284,12 +1300,18 @@ class Explorer:
             slots.append(value)
             return '\n\nEXPLORERGENERATEDBLOCK' + str(len(slots) - 1) + 'END\n\n'
         viewers, viewer_sources = set(), set()
+        primary = theorem_viewer.BLOCK.search(page.body)
+        structured = primary and implementation_schema.structured(primary['body'])
+        if structured:
+            implementation_schema.validate_layout(page.body, theorem_viewer.BLOCK)
+
         def viewer_block(match):
             if page.kind != 'implementation':
                 raise ValueError(f'{page.source}: implementation theorem requires an implementation page')
             rendered, identifier, sources = theorem_viewer.render(match['body'], page, markdown, self.viewer_evidence,
                                                                   self.records['declarations'], optional_result=match['kind'] == 'implementation',
-                                                                  legacy_profiles=self.legacy_profiles)
+                                                                  legacy_profiles=self.legacy_profiles,
+                                                                  secondary=bool(structured and viewers))
             if identifier in viewers:
                 raise ValueError(f'{page.source}: duplicate implementation theorem id {identifier}')
             viewers.add(identifier)
@@ -1331,11 +1353,16 @@ class Explorer:
                 start, end = heading.map
                 stop = headings[index + 1].map[0] if index + 1 < len(headings) else len(lines)
                 title = ''.join(lines[start:end])
+                anchor = slug(title)
+                if structured:
+                    label, fragment = implementation_schema.supplement(title.strip())
+                    title = '## ' + label + '\n'
+                    anchor = slug(fragment)
                 section_body = markdown(''.join(lines[end:stop]))
                 if not section_body.strip():
                     continue
                 opened = '' if page.meta.get('sections_collapsed') or slug(title) in {'mathematical-background', 'appears-under-these-tasks', 'family', 'broader-topics', 'formal-definitions'} else ' open'
-                rendered += '<details class="explorer-section"' + opened + ' id="section-' + slug(title) + '"><summary>' + markdown(title) + \
+                rendered += '<details class="explorer-section"' + opened + ' id="section-' + anchor + '"><summary>' + markdown(title) + \
                     '</summary><div class="explorer-section-body">' + section_body + '</div></details>'
         else:
             rendered = markdown(text)
@@ -1600,6 +1627,7 @@ class Explorer:
         # Keep existing bookmarks, including their arithmetic-model query strings.
         redirects = {'families/cg-type-methods': BASE + 'families/galerkin-methods/',
                      'arithmetic-models': BASE + 'operation-models/'}
+        redirects.update(self.implementation_redirects)
         shah_path = 'algorithms/hermitian-spectral-bisection/implementations/'
         for retired in ('shah-eigh-binary-scaling', 'shah-eigh-exact-setup'):
             redirects[shah_path + retired] = BASE + shah_path + 'shah-eigh-automatic-scaling/'

@@ -450,6 +450,6 @@ models:
         source: decl:NLAlib.SpectralBisection.RelativeAutomatic.adaptiveDense_zero
 ::: end-implementation
 
-## Comparison with Shah’s theorem
+## @analysis Comparison with Shah’s theorem
 
 For fixed admissible failure probability and polynomial kernel error coefficients, Shah’s supplied-radius theorem gives $\log_2(1/\varepsilon)+O(\log n+\log\log(1/\varepsilon))$ sufficient bits. For the automatic scalar routine, fix $\delta,c_N$ and write $L=\log_2(1/\varepsilon)$. Its sharper proved condition gives $4L+O(\log n+\log(1+L))$ sufficient bits. The factor four comes from the request bound $A=4\lceil L\rceil$ in the precision proof. [Shah, Theorem 4.2](https://arxiv.org/html/2408.09880v1#S4.Thmtheorem4.2)

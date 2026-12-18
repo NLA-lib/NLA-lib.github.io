@@ -1,11 +1,13 @@
 # Explorer page design and update process
 
-Draft v1 · Algorithm families · 2026-12-18
+Design v1 · Algorithm families · 2026-12-18
 
-This is the proposed target for new work and migration. The inventory command
-below works today. New page kinds, relations, validation and refresh workflows
-are proposals. Until each lands, use the [current authoring syntax](../../content/README.md)
-and [current architecture](explorer-architecture.md).
+The implementation schema, shared resource sections, named supplements,
+refresh command and presentation audit are available. All 97 ready pages in
+the migration use the same schema. Three placeholders have no verified
+procedure to render. See the [authoring guide](../../content/README.md)
+and [current architecture](explorer-architecture.md). Algorithm theory routes,
+application relations and dependency-driven editorial review remain proposals.
 
 ## One contract for each page kind
 

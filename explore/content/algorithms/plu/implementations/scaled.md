@@ -159,11 +159,11 @@ models:
       - decl:NLAlib.Ops.Specification.FiniteOutcome.machineBounds
 ::: end-implementation
 
-## Lean implementation
+## @definitions
 
 {{ generated:implementation-source }}
 
-## Typed integer-pivot launch
+## @variant Typed integer-pivot launch
 
 ::: implementation
 schema: implementation/v1
@@ -249,7 +249,7 @@ models:
       - decl:NLAlib.LU.IntegerPivots.factor_post
 ::: end-implementation
 
-## Operations and Storage
+## @resources
 
 Work and sequential span count full unit-cost structural instructions: scalar operations, comparisons, index queries, addressing, loops, calls, and allocation. Storage is in abstract unit-width cells. Caller storage includes the original matrix and blank output capacities; scratch is additional. These are bounds on the actual Ops tree, including order zero, rather than floating-point operation counts or elapsed-time estimates.
 
@@ -267,7 +267,7 @@ Additional scratch is at most $N^2+3N+5$ cells. The caller supplies $3N^2+N$ res
 Under exact arithmetic, the concrete boxed `Algorithm` checks its specification, work, confinement, and additional-space bounds on its declared original-input domain. This certificate accounts for the actual program and its input/output capacities.
 :::
 
-## Accuracy
+## @results
 
 ::: theorem decl:NLAlib.LU.factorScaled_meets name="Exact fixed-scale factorization"
 For every original matrix, including singular matrices, zero rows, and order zero, the actual row history gives $B$ and the returned factors equal $\texttt{luLower}(B)$ and $\texttt{luUpper}(B)$, with $B=LU$. The output also satisfies `HasScaledPivotPrefix B N`, recording the completed weighted pivot property relative to original row norms. No nonzero original-pivot or successful-run assumption is required.
@@ -279,11 +279,10 @@ The output includes the actual active-index log, canonical factors of the corres
 
 At $N=0$ the outer guard skips every call and allocation; all factors and the log are empty. A zero pivot writes zero lower-tail literals and skips unsafe reciprocal/division.
 
-## Not yet presented
+## @coverage
 
 This page offers exact arithmetic. A rounded guarantee for the cross-product selector would require an additional analysis of pivot quality and arithmetic range.
 
-
-## Mathematical method
+## @background
 
 {{ generated:mathematical-method }}

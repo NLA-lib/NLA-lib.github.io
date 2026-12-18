@@ -101,7 +101,7 @@ models:
       - result:three-precision-iterative-refinement
 ::: end-implementation
 
-## Related statements
+## @analysis Related statements
 
 {{ statement:three-precision-iterative-refinement }}
 
@@ -111,11 +111,11 @@ models:
 
 The bound is normwise in the 2-norm. Its condition on $u_f$ carries a factor $(n+1)^2$ and its limiting term a factor of order $(n+1)^2\kappa u_r$; neither constant is claimed to be sharp.
 
-## Mathematical method
+## @background
 
 {{ generated:mathematical-method }}
 
-## Not yet presented
+## @coverage
 
 - LU with pivoting, for matrices that are not positive definite.
 - Concrete IEEE formats, overflow and underflow, and byte widths per precision.

@@ -5,19 +5,23 @@ from pathlib import Path
 
 import yaml
 
-from implementation_schema import VERSION, dump, load, structured, validate_models
+from implementation_schema import VERSION, dump, load, structured, validate_models, validate_layout
 from theorem_viewer import BLOCK
 
 
 def refresh(text):
-    metadata = yaml.safe_load(text.split('---\n', 2)[1])
+    parts = text.split('---\n', 2)
+    if len(parts) != 3 or parts[0]:
+        raise ValueError('expected front matter')
+    metadata = yaml.safe_load(parts[1])
     if metadata.get('kind') != 'implementation' or metadata.get('status') != 'ready':
         raise ValueError('expected a ready implementation')
+    validate_layout(parts[2], BLOCK)
     identifiers = set()
     expected = {model['id'] for model in metadata.get('arithmetic_models', [])}
 
     def record(match):
-        if not structured(match["body"]):
+        if not structured(match['body']):
             raise ValueError('expected ' + VERSION)
         data = load(match['body'])
         if data['id'] in identifiers:

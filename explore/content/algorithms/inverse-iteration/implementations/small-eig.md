@@ -103,7 +103,7 @@ models:
       - decl:NLAlib.SmallEig.smallEigProblem_initialBytes
 ::: end-implementation
 
-## Algorithm
+## @procedure
 
 For a complex matrix of order $N$, initialize the accumulator to the identity. If $N\le1$, keep the block. Otherwise add a scaled complex Gaussian perturbation using $2N^2$ real draws, then reduce the result to Hessenberg form with rounded rotations. Replay these rotations on the accumulator. With high probability the perturbation gives separated eigenvalues and bounded eigenvector conditioning.
 
@@ -116,7 +116,7 @@ Every loop is capped, by the words $m,t,m_2\le T$ and by $2N$ rounds of the work
 
 The twelve parameter words are computed by the library from the order bound $n_{\max}$, the norm bound $\Sigma$, the backward error $\delta$, the failure probability $\varphi$ and the two tail records (`smallEigParams`). They are supplied as exact reals, and their computation is not charged.
 
-## Model of arithmetic
+## @contract
 
 {{ generated:arithmetic-model-selector }}
 
@@ -130,7 +130,7 @@ $$\log_2\frac1{u_{\mathrm{SmallEig}}}\le e_1\log_2^2Y+e_2,\qquad Y=\frac{4n_{\ma
 
 This is `logb_inv_uSmallEig_le`: $O(\log^2)$ bits, as in Theorem 1.1. The constants are not stated in closed form.
 
-## Operations and Storage
+## @resources
 
 {{ statement:nlalib-smalleig-smalleigalgorithm-cf55d814 }}
 
@@ -138,7 +138,7 @@ The bound counts every instruction at unit cost: scalar operations, comparisons,
 
 The factor $n^4$ comes from re-randomizing the Hessenberg form after each deflation: `RHess` runs at every node of the worklist, with fresh randomness, at a cost of order $d^3$ for a block of order $d$. One random Hessenberg form followed by one-step decoupling would cost of order $n^3$, but no proof is known for it. The library keeps the per-node re-randomization, and it is open whether it is needed.
 
-## Accuracy
+## @results
 
 {{ statement:nlalib-smalleig-smalleigprog-pwrites-schur }}
 
@@ -156,7 +156,7 @@ This contract lets the [shifted QR program](/explore/algorithms/qr-iteration/imp
 
 {{ statement:small-eig-certificate-accuracy }}
 
-## Not yet presented
+## @coverage
 
 - The formulas of the five per-block precision terms of $u_{\mathrm{SmallEig}}$, of $u^{\mathrm{fwd}}_{\mathrm{SmallEig}}$, and of the twelve parameter words.
 - The guarantees of the blocks on their own: `RHess`, `OneEig`, `DistSpec`, `Decouple` and the core worklist. They are in the Library under `NLAlib.Eigensolvers.SmallEig`.
@@ -164,6 +164,6 @@ This contract lets the [shifted QR program](/explore/algorithms/qr-iteration/imp
 - A bit-operation count. The work counts instructions of unit cost; it gives no bit costs for arithmetic or sampling.
 - A rounded Gaussian or disk sampler: the drawn values are exact.
 
-## Mathematical method
+## @background
 
 {{ generated:mathematical-method }}

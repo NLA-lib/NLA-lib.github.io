@@ -682,10 +682,10 @@ models:
         present: decl:NLAlib.SpectralBisection.scalarWithRadius_eq
 ::: end-implementation
 
-## Precision in bits
+## @precision
 
 {{ statement:nlalib-floatmachine-isaccurate-measurereal-not-isapproxdiagonalization-eigh-bisectiondepth-le-of-logb-le-of-haslaw-eighsamplelaw }}
 
-## Source guide
+## @guide
 
 {{ generated:source-guides }}

@@ -105,6 +105,6 @@ models:
       - decl:NLAlib.Deflation.measureReal_not_accepts_packedGaussianTape_le_of_hasLaw_complexGaussianMatrix
 ::: end-implementation
 
-## Mathematical method
+## @background
 
 {{ generated:mathematical-method }}

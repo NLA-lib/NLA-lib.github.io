@@ -142,11 +142,11 @@ models:
       - decl:NLAlib.Ops.Specification.FiniteOutcome.machineBounds
 ::: end-implementation
 
-## Lean implementation
+## @definitions
 
 {{ generated:implementation-source }}
 
-## Operations and Storage
+## @resources
 
 ::: theorem decl:NLAlib.Cholesky.BlockedCertification.eval_countPoly_program name="Actual blocked-tree instruction polynomial"
 With dimensions $(N,B,Q)$, the evaluated work polynomial is
@@ -164,17 +164,16 @@ It bounds full scalar/index work and sequential span, including packing, arithme
 Additional scoped scratch is at most $6N^2+2N+3$ abstract scalar cells, including the upper factor, blocked LU workspaces and root scaling temporary. Caller source and blank factor add $2N^2$, for total resident allowance $8N^2+2N+3$. These bounds include order zero.
 :::
 
-## Accuracy
+## @results
 
 ::: theorem decl:NLAlib.Cholesky.BlockedCertification.algorithm_checked name="Exact blocked Cholesky certificate"
 For every original real SPD input and valid block controls, the actual program succeeds and returns the canonical `choleskyLower` factor. The factor has positive diagonal and satisfies $\mathbf A=\mathbf L\mathbf L^{\mathsf T}$; its stored upper words are literal zeros. The declared interface preserves the source and every buffer extent, releases scratch and restores the tape position. This includes clipped final panels and empty matrices, without a supplied successful run.
 :::
 
-## Not yet presented
+## @coverage
 
 The rounded results on the ordinary right-looking page concern a different tree. This page exposes the reviewed exact blocked certificate.
 
-
-## Mathematical method
+## @background
 
 {{ generated:mathematical-method }}

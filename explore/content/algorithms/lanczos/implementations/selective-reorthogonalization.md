@@ -4,29 +4,16 @@ kind: implementation
 id: selective-reorthogonalization
 algorithm: lanczos
 title: Lanczos with selective reorthogonalization
-summary: Reorthogonalize selected components rather than sweeping the full basis.
+summary: Reorthogonalize selected components of the Lanczos basis.
 status: placeholder
 order: 5
 ---
 
+Reorthogonalize selected components of the Lanczos basis. This library snapshot has no verified routine for this variant.
+
 ## Mathematical method
 
 {{ generated:mathematical-method }}
-
-
-Reorthogonalize selected components rather than sweeping the full basis.
-
-## Definition
-
-Readable pseudocode and the implementation definition will be filled from reviewed source metadata.
-
-## Operations and Storage
-
-Operation counts, work assumptions, and storage bounds are not curated on this page yet.
-
-## Accuracy
-
-Arithmetic-model choices and checked execution-to-accuracy links will be added here. No model switch is shown until a coherent implementation and theorem are linked.
 
 ## Results
 

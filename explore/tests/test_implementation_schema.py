@@ -2,7 +2,8 @@ from pathlib import Path
 import unittest
 
 from content_pages import load_pages
-from implementation_schema import load, dump
+from implementation_schema import dump, load, validate_layout, validate_models
+from theorem_viewer import BLOCK
 from refresh_implementation import refresh
 
 
@@ -29,3 +30,19 @@ class SchemaTests(unittest.TestCase):
         data = {'id': 'test', 'models': {'exact': {'accuracy': {
             'if_declaration': 'NLAlib.Sample', 'present': 'verified', 'absent': 'pending'}}}}
         self.assertEqual(load(dump(data)), data)
+
+    def test_only_secondary_programs_can_use_a_subset_of_models(self):
+        data = {'models': {'exact': {}}}
+        with self.assertRaises(ValueError):
+            validate_models(data, {'exact', 'rounded'}, secondary=False)
+        validate_models(data, {'exact', 'rounded'}, secondary=True)
+        with self.assertRaises(ValueError):
+            validate_models(data, {'rounded'}, secondary=True)
+
+    def test_supplement_ownership(self):
+        record = '::: implementation\nschema: implementation/v1\nid: main\n::: end-implementation\n'
+        for extra in ('## Algorithm\n', '## @analysis Costs\n', '## @procedure\n## @procedure\n',
+                      '## @variant Missing\n', record, '## @results\n' + record):
+            with self.subTest(extra=extra), self.assertRaises(ValueError):
+                validate_layout(record + extra, BLOCK)
+        validate_layout(record + '## @variant Integer launch\n' + record, BLOCK)

@@ -33,8 +33,6 @@ source_guides:
 
 The checked program overwrites an $n\times m$ input matrix with the mathematical Gram–Schmidt columns. Dependent columns are allowed: a zero residual stays zero. This endpoint returns the basis matrix, rather than storing a triangular coefficient matrix.
 
-{{ generated:source-guides }}
-
 ::: implementation
 schema: implementation/v1
 id: in-place-basis
@@ -112,13 +110,13 @@ models:
       - decl:NLAlib.MGS.Scalar.Certification.staticPeak_program
 ::: end-implementation
 
-## Algorithm
+## @procedure
 
 {{ statement:nlalib-mgs-factorprogram-8f827d72 }}
 
 {{ generated:implementation-source }}
 
-## Model of arithmetic
+## @contract
 
 {{ generated:arithmetic-model-selector }}
 
@@ -133,7 +131,7 @@ The fixed scalar lowering replaces every vector primitive by scalar field instru
 
 A cell is one abstract field value. Translating a complex value to physical real/imaginary storage is a separate representation choice.
 
-## Operations and Storage
+## @resources
 
 ::: model exact
 The column sweeps make $m(m-1)/2$ projection dot products, the same number of vector updates and scalar negations, and $m$ additional self-dot products. There are $m$ zero literals and equality tests, and at most $m$ square roots and vector normalizations. For $n,m\ge1$, with linear-cost length-$n$ vector primitives, numerical work is $O(nm^2)$. The canonical certificate also covers zero dimensions and counts structural instructions.
@@ -147,7 +145,7 @@ The fully linked scalar program needs at most three additional stored scalar cel
 :::
 ::: end-model
 
-## Accuracy
+## @results
 
 ::: model exact
 {{ statement:nlalib-mgs-factorroutine-meets }}
@@ -159,10 +157,14 @@ The algorithm certificate connects this fixed scalar program to the same mathema
 :::
 ::: end-model
 
-## Not yet presented
+## @coverage
 
 Neither offered model is a rounded-arithmetic MGS guarantee. This endpoint does not store R; full QR coefficients and a rounded orthogonality analysis require separate evidence.
 
-## Mathematical method
+## @background
 
 {{ generated:mathematical-method }}
+
+## @guide
+
+{{ generated:source-guides }}

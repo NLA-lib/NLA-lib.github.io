@@ -625,19 +625,19 @@ models:
         present: decl:NLAlib.SpectralSubdivision.runScalarTyped_sound
 ::: end-implementation
 
-## Optional output certificate
+## @analysis Optional output certificate
 
 The optional exact rational [output check](/explore/library/declarations/NLAlib.SpectralSubdivision.checkOutput/) tests one pair of factors against the original input.
 
 {{ statement:spectral-subdivision-checked-output }}
 
-## Grid separation and instruction count
+## @analysis Grid separation and instruction count
 
 {{ statement:spectral-subdivision-grid-separation }}
 
 {{ statement:spectral-subdivision-instruction-count }}
 
-## Mathematical method
+## @background
 
 {{ generated:mathematical-method }}
 

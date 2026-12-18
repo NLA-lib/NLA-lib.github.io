@@ -117,11 +117,11 @@ models:
       - decl:NLAlib.Sign.accepts_signProgram_of_isArithAccurate
 ::: end-implementation
 
-## Mathematical method
+## @background
 
 {{ generated:mathematical-method }}
 
-## Algorithm
+## @procedure
 
 The routine reads a complex $n\times n$ matrix $A$ and two scalar words, tolerance $\varepsilon$ followed by scale $b$, and writes an $n\times n$ matrix $X$. Complex entries use interleaved real and imaginary words in column-major order; entry $(i,j)$ begins at offset $2(jn+i)$. The output block is disjoint from both inputs; the input views may overlap each other. The cap is a natural size argument, fixed independently of the stored values.
 
@@ -131,7 +131,7 @@ The test scans every real and imaginary word, rather than computing a spectral n
 
 {{ generated:implementation-source }}
 
-## Model of arithmetic
+## @contract
 
 {{ generated:arithmetic-model-selector }}
 
@@ -143,7 +143,7 @@ The functional execution model fixes scalar word operations, decoded comparisons
 The numerical theorem additionally assumes the induced `FloatMachine.IsArithAccurate dec u floor Omega mu` laws: scalar and matrix operations meet the stated finite range and error contracts. Here $u$ is the scalar error parameter, $\mathrm{floor}$ the format floor, $\Omega$ its upper range parameter and $\mu(n)$ the matrix-product error coefficient. The theorem retains the input, range, scale, spectral-gap, error and cap restrictions stated below; it is not an unconditional hardware guarantee.
 ::: end-model
 
-## Operations and Storage
+## @resources
 
 ::: definition decl:NLAlib.Sign.wordSpecification name="Resource specification for the fixed program"
 The complete instrumented tree determines `staticBudget`: primitive calls, comparisons and structural instructions are counted. Work and span weight this manifest by the supplied dense resource profile; matrix multiplication work and workspace remain parameters. Scratch is `staticPeak` of this same tree, including primitive workspace and any query reservation. Total memory is $4n^2+2$ supplied words plus that scratch bound.
@@ -155,7 +155,7 @@ The canonical problem supplies two $2n^2$-word matrix blocks, one input and one 
 
 The listing's scoped allocations contain $4n^2+5$ words: two interleaved square work matrices and five scalar cells. This payload is separate from the multiplication primitive's workspace. With $t\le\mathrm{cap}$ executed updates, inspection of the listing gives $2t+1$ matrix multiplications and $O((t+1)n^2)$ scalar arithmetic and comparison work, apart from constant-size initialization. This is a description of the listing, not a closed replacement for the certified instruction manifest. No scalar lowering or bit-operation bound for multiplication is claimed.
 
-## Accuracy
+## @results
 
 ::: theorem decl:NLAlib.Sign.signRoutine_meets name="Total stored result at every cap"
 Under the functional primitive contracts, the routine terminates at every matrix order and cap, writes the packed capped `newtonSchulzSign` result and releases scoped workspace. Only the output matrix changes. Successful stopping and numerical convergence are not premises.
@@ -188,6 +188,6 @@ The same accepted execution carries the resource guarantees of `wordSpecificatio
 :::
 ::: end-model
 
-## Not yet presented
+## @coverage
 
 This page does not claim an uncapped termination theorem for arbitrary input words, convergence from arbitrary scales, a scalar implementation of matrix multiplication, or a closed numerical instruction count replacing the syntactic manifest. A cap exit alone is not a success certificate. The inverse-based Newton sign iteration and polar iterations have different programs and analyses.

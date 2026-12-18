@@ -504,7 +504,7 @@ models:
       - decl:NLAlib.Schur.schurPipelineAlgorithm
 ::: end-implementation
 
-## Algorithm
+## @procedure
 
 The program scales the matrix, regularizes it by a small Gaussian perturbation, reduces it to Hessenberg form, runs shifted QR with accumulation, and scales back.
 
@@ -530,7 +530,7 @@ Each stage is a routine parameter of the pipeline `schurPipelineWith` with its o
 
 The certificate from component data, `schurPipelineAlgorithm`, has work and span equal to the sum of the stages' work bounds and a glue term $128(n+2)^2$, so a swapped stage swaps its cost term.
 
-## Model of arithmetic
+## @contract
 
 {{ generated:arithmetic-model-selector }}
 
@@ -552,7 +552,7 @@ The constants are not stated in closed form (`logb_inv_uDenseSchur_le`).
 **Precision.** $u\le$ `uDenseSchurWith`$(n,\delta,\varphi,n_p,R_L)$, an explicit minimum of eight terms. The polylogarithmic bit bound is specific to the BGS III solver.
 ::: end-model
 
-## Operations and Storage
+## @resources
 
 Work counts instructions: every scalar operation, comparison, index operation, draw, address computation, loop control and allocation costs one unit of work and span. The bounds hold on every tape. The main theorem gives separate bounds for peak scratch and caller-owned storage.
 
@@ -566,7 +566,7 @@ The instrumented static count of the program is at most $385382(n+1)^3(k+1)^4(n_
 The library states no closed work bound for a general `L`. The certificate from component data adds the work bound supplied for each stage, as described under [the stages](#swappable-stages).
 ::: end-model
 
-## Accuracy
+## @results
 
 ::: model bgs-iii-program
 {{ statement:dense-schur-backward-error }}
@@ -584,7 +584,7 @@ The library states no closed work bound for a general `L`. The certificate from 
 {{ statement:dense-schur-small-block-oracle }}
 ::: end-model
 
-## The verified solver
+## @variant The verified solver
 
 ::: implementation
 schema: implementation/v1
@@ -1049,7 +1049,7 @@ $$u\le u_{\mathrm{ver}}=\min\Bigl(u_0(n,\delta_{\mathrm{int}},\varphi),\ \frac{\
 The library instantiates the verified solver at the BGS III program. For another small-block solver, the two general theorems above apply once `denseSchurWith sG L` is shown to meet their hypotheses; the library does not state that instance.
 ::: end-model
 
-## Not yet presented
+## @coverage
 
 - A bit bound for the verified threshold $u_{\mathrm{ver}}$; the bit bound above is for $u_0$.
 - The formulas of the terms of the precision threshold $u_0$ that come from the regularizer, the core and the small-block solver, and of the parameter words.
@@ -1057,6 +1057,6 @@ The library instantiates the verified solver at the BGS III program. For another
 - A bit-operation count. The work counts instructions of unit cost; it gives no bit costs for arithmetic or sampling.
 - A rounded Gaussian or disk sampler: the drawn values are exact.
 
-## Mathematical method
+## @background
 
 {{ generated:mathematical-method }}
