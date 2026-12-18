@@ -11,6 +11,7 @@ sections_collapsed: true
 requires_certificate: NLAlib.SpectralBisection.RelativeAutomatic.adaptiveScalar_resources
 arithmetic_models:
 - id: classical-dense
+  analyses: [hermitian-spectral-bisection/shah-eigh]
   title: Adversarial relative real scalar arithmetic
   requires_program: NLAlib.SpectralBisection.RelativeAutomatic.adaptiveScalar
   library_model:
@@ -25,6 +26,7 @@ arithmetic_models:
   - SampleOp
   - Bookkeeping
 - id: supplied-kernels
+  analyses: [hermitian-spectral-bisection/shah-eigh]
   aliases:
   - float-machine
   title: Adversarial relative real scalar arithmetic with supplied matrix kernels

@@ -11,9 +11,11 @@ library_algorithm: spectral-bisection
 library_results: false
 arithmetic_models:
 - id: float-machine
+  analyses: [hermitian-spectral-bisection/shah-eigh]
   title: Adversarial relative real scalar arithmetic with supplied matrix kernels
   custom_model: true
 - id: classical-dense
+  analyses: [hermitian-spectral-bisection/shah-eigh]
   title: Standard real scalar arithmetic
   library_model:
     declaration: NLAlib.Ops.StdModel
@@ -27,9 +29,6 @@ search_aliases:
 - Randomized, finite precision
 - Shah bisection
 - Randomized spectral bisection
-result_ids:
-- spectral-bisection-diagonalization
-- spectral-bisection-diagonalization-bits
 order: 0
 source_guides:
 - docs/algorithms/Spectral-Bisection.md

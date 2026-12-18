@@ -35,6 +35,10 @@ Shah’s EIGH uses a random shift and a Newton–Schulz iteration to approximate
 
 {{ generated:implementations }}
 
+## Mathematical analyses
+
+{{ generated:analyses }}
+
 ## Related algorithms
 
 For a general complex matrix, a spectral split gives a block upper triangular form. Recursion on the diagonal blocks yields a Schur factorization. [Complex Schur decomposition by spectral subdivision](/explore/algorithms/complex-schur-spectral-subdivision/)
