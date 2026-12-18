@@ -14,6 +14,7 @@ implementation_declarations:
 - NLAlib.LU.schurStep
 arithmetic_models:
 - id: exact
+  analyses: [lu/exact]
   guarantees: >-
     Scalar arithmetic is exact after decoding, and comparisons agree with the decoded ordering.
   arithmetic: exact

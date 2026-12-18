@@ -11,6 +11,7 @@ implementation_declarations:
 - NLAlib.Schur.ElementarySampling.shiftedQR
 arithmetic_models:
 - id: elementary
+  analyses: [qr-iteration/bounds]
   title: Relative real elementary functions with indices and tape reads
   requires_program: NLAlib.Schur.ElementarySampling.shiftedQR
   guarantees: >-

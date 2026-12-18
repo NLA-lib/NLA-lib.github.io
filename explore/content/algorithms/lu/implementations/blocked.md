@@ -15,6 +15,7 @@ implementation_declarations:
 - NLAlib.Ops.ScalarMatrix.update
 arithmetic_models:
 - id: exact
+  analyses: [lu/exact]
   guarantees: >-
     Scalar arithmetic is exact after decoding, and comparisons agree with the decoded ordering.
   arithmetic: exact

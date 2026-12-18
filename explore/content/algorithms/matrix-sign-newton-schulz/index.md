@@ -18,6 +18,7 @@ search_aliases:
 - Newton–Schulz
 source_guides:
 - docs/algorithms/Sign-Deflation.md
+library_results: false
 ---
 
 The Newton–Schulz iteration uses a polynomial recurrence to approximate the sign of a Hermitian matrix. A spectral gap away from zero and a suitable initial scale control convergence. The stored implementation below includes Hermitian completion, an entrywise stopping test and a finite iteration cap; its returned iterate has a numerical guarantee only under the explicit precision and cap hypotheses.
@@ -28,15 +29,13 @@ The Newton–Schulz iteration uses a polynomial recurrence to approximate the si
 
 {{ generated:implementations }}
 
+## Mathematical analyses
+
+{{ generated:analyses }}
+
 ## Definition
 
 {{ statement:newton-schulz-sign-iteration-33cd8a3d }}
-
-
-
-## Results
-
-{{ generated:results }}
 
 ## Used by other algorithms
 

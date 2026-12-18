@@ -12,11 +12,6 @@ theory:
 families:
 - matrix-factorizations
 library_results: false
-result_ids:
-- svd-existence
-- svd-uniqueness
-- eckart-young-frobenius
-- eckart-young-spectral
 ---
 
 Construct singular values and left and right singular vectors.
@@ -25,19 +20,13 @@ Construct singular values and left and right singular vectors.
 
 {{ generated:implementations }}
 
+## Mathematical analyses
+
+{{ generated:analyses }}
+
 ## Definition
 
 {{ statement:singular-value-decomposition-d5bca832 }}
-
-
-
-## Mathematical guarantees
-
-{{ statement:eckart-young-frobenius }}
-
-## Further results
-
-{{ generated:results }}
 
 ## Mathematical background
 

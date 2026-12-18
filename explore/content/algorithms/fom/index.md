@@ -20,11 +20,9 @@ uses:
 
 {{ generated:implementations }}
 
-## Mathematical guarantees
+## Mathematical analyses
 
-The [zero-start implementation](/explore/algorithms/fom/implementations/basis/) returns the Galerkin iterate for positive definite $\mathbf{A}$, so it agrees with CG. After Arnoldi breakdown, zero columns pad the basis to the requested size.
-
-For a singular projected system, the routine chooses the minimum-norm least-squares coefficients using the pseudoinverse. If the projected equations are inconsistent, the returned residual need not satisfy the orthogonality condition above.
+{{ generated:analyses }}
 
 ## Components
 

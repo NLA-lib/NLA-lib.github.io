@@ -13,11 +13,6 @@ theory:
 - best-rank-approximation
 - sketching-theory
 - randomized-low-rank-theory
-result_ids:
-- early-truncation-structural-bound
-- early-truncation-pcp-bound
-- early-truncated-rsvd-lower-bound
-- etrsvd
 library_results: false
 implementation_groups:
 - title: Randomized SVD with early truncation
@@ -36,14 +31,9 @@ implementation_groups:
 
 {{ generated:implementations }}
 
-## Mathematical guarantees
+## Mathematical analyses
 
-Early truncation needs control of how the sketch preserves useful subspaces and projection costs. Its bounds belong here, separately from late truncation's error decomposition. The existing structural and projection-cost results are linked below.
-
-{{ generated:results }}
-
-
-
+{{ generated:analyses }}
 
 ## Mathematical background
 

@@ -15,6 +15,7 @@ implementation_declarations:
 - NLAlib.LU.rookAdvance
 arithmetic_models:
 - id: exact
+  analyses: [pluq/exact]
   guarantees: >-
     Scalar arithmetic is exact after decoding, and comparisons agree with the decoded ordering. Stored index literals, index copies and bounded index queries return their specified natural values.
   arithmetic: exact

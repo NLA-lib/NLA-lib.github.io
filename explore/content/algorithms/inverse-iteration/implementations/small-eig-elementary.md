@@ -11,6 +11,7 @@ implementation_declarations:
 - NLAlib.Schur.ElementarySampling.inverseIteration
 arithmetic_models:
 - id: elementary
+  analyses: [inverse-iteration/bounds]
   title: Relative real elementary functions with indices and tape reads
   requires_program: NLAlib.Schur.ElementarySampling.inverseIteration
   guarantees: >-

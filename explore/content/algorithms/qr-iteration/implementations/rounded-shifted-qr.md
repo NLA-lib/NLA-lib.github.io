@@ -12,6 +12,7 @@ library_algorithm: shifted-qr-rounded
 library_results: false
 arithmetic_models:
 - id: any-small-block
+  analyses: [qr-iteration/bounds]
   custom_model: true
   guarantees: >-
     Scalar instructions obey standard relative rounding with unit roundoff $u$. The admitted bounded indices and comparisons are exact. The supplied small-block solver must meet the backward-error, accumulator and failure-probability bounds of its leaf contract. [Model and bounds](#section-model-of-arithmetic)
@@ -19,6 +20,7 @@ arithmetic_models:
   program: any-small-block
   aliases: [standard, small-eig-oracle]
 - id: bgs-iii-program
+  analyses: [qr-iteration/bounds]
   custom_model: true
   guarantees: >-
     Scalar instructions obey standard relative rounding with unit roundoff $u$. The admitted bounded indices and comparisons are exact. The BGS III small-block program reads its prescribed independent random streams. [Model and bounds](#section-model-of-arithmetic)

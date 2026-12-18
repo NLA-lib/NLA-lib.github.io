@@ -11,11 +11,13 @@ library_algorithm: deflate
 library_results: false
 arithmetic_models:
 - id: word
+  analyses: [deflation/bounds]
   custom_model: true
   guarantees: >-
     Each sample reads the next tape word. Matrix multiplication and full QR implement the supplied word maps. The output copies the first $r$ columns of the returned basis.
   title: Stored-word operations
 - id: gaussian
+  analyses: [deflation/bounds]
   custom_model: true
   guarantees: >-
     Pairs of real draws form a standard complex Gaussian sketch under the tape-law assumption. The sampler, matrix product and full QR obey the stated range and normwise error bounds with factors $c_N,\mu_M(n),\mu_Q(n)$. The output copies the first $r$ basis columns.

@@ -16,11 +16,13 @@ implementation_declarations:
 - NLAlib.Ops.Examples.cgsProj
 arithmetic_models:
 - id: relative
+  analyses: [gram-schmidt/bounds]
   guarantees: >-
     Negation is exact after decoding. At admitted vector lengths, dot, AXPY, norm and division by a scalar satisfy their supplied level-one error bounds. Copy preserves each word.
   arithmetic: relative-error
   program: relative-blas
 - id: standard
+  analyses: [gram-schmidt/bounds]
   guarantees: >-
     Scalar results satisfy $|\widehat t-t|\le u|t|$ with unit roundoff $u$. Negation is exact. Vector operations use the scalar kernels with sequential or pairwise summation selected for the certificate.
   arithmetic: standard

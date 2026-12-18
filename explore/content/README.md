@@ -44,14 +44,12 @@ A canonical URL is a stable navigation identity. It does not establish that its 
 a canonical mathematical algorithm. Only genuinely canonical mathematical methods get
 a separate exact-arithmetic analysis. CG's mathematical iterate is an
 example: implementation recurrences link to that analysis through correspondence results.
-PCG has its own mathematical hypotheses and analysis. An exact randomized estimator such as
-GN can also have mathematical probability bounds on its method page.
-
-Specific numerical algorithms keep their own analysis with their implementation. Shah's
-spectral-bisection solver is randomized and finite precision; its precision, probability,
-parameter choices and numerical error theorems belong on its implementation page. The
-spectral-bisection overview introduces the strategy and links to implementations. Do not
-create a fictional canonical exact solver just to fill a standard page template.
+PCG has its own mathematical hypotheses and analysis. Put guarantees for the
+mathematical method on its analysis page, including probability bounds for
+randomized methods and numerical bounds for specified recurrence models.
+Shah’s EIGH illustrates the distinction. Its shared analysis covers the machine
+assumptions and precision bounds. Each implementation explains how its program
+supplies the parameters and what the actual execution guarantees.
 
 Reusable mathematics belongs on theory pages. Task pages own discovery groups; the same
 method can appear in different groups under different tasks, with one stable method URL.

@@ -5,8 +5,6 @@ id: landweber-iteration
 title: Landweber iteration
 summary: Apply gradient steps to a linear least-squares objective.
 status: outline
-result_ids:
-- landweber-spectral-filter
 theory:
 - singular-values
 - matrix-polynomials
@@ -14,9 +12,13 @@ theory:
 
 {{ statement:landweber-iteration-be6e71b0 }}
 
-## Results
+## Implementations
 
-{{ generated:results }}
+{{ generated:implementations }}
+
+## Mathematical analyses
+
+{{ generated:analyses }}
 
 ## Mathematical background
 

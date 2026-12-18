@@ -30,12 +30,9 @@ When $s=k$, the projected matrix already has rank at most $k$, so the final trun
 
 {{ generated:implementations }}
 
-## Mathematical guarantees
+## Mathematical analyses
 
-A reviewed analysis combining subspace selection and final truncation will be curated here. This outline does not assert a new checked guarantee for the combined method.
-
-
-
+{{ generated:analyses }}
 
 ## Mathematical background
 

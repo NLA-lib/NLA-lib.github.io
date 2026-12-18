@@ -18,16 +18,6 @@ search_aliases:
 source_guides:
 - docs/algorithms/Conjugate-Gradient.md
 library_results: false
-result_ids:
-- pcg-chebyshev-bound
-- pcg-finite-termination
-- pcg-optimality
-- pcg-orthogonality
-- pcg-outlier-bound
-- pcg-recurrence
-- pcg-spectrum-minimax-bound
-- pcg-split-system
-- preconditioned-lanczos-recurrence
 ---
 
 For a symmetric positive-definite matrix $\mathbf{A}$ and symmetric positive-definite inverse preconditioner $\mathbf{C}$, PCG corresponds to CG on
@@ -42,17 +32,9 @@ The transformed spectrum governs convergence. The preconditioner changes the sea
 
 {{ generated:implementations }}
 
-## Mathematical guarantees
+## Mathematical analyses
 
-These library results describe the mathematical PCG iterates. The exact recurrence
-implementation connects its stored output to those iterates. The separate
-[stored scalar program from zero](/explore/algorithms/preconditioned-conjugate-gradient/implementations/stored-rounded-zero-start/)
-certifies a rounded run prefix under spectral and precision hypotheses; it does
-not inherit the exact convergence rate automatically.
-
-{{ generated:results }}
-
-
+{{ generated:analyses }}
 
 ## Mathematical background
 

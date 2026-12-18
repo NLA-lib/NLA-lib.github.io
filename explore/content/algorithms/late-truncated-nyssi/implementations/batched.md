@@ -19,6 +19,7 @@ implementation_declarations:
 - NLAlib.LowRank.Oracle.liftFactors
 arithmetic_models:
 - id: exact
+  analyses: [late-truncated-nyssi/bounds]
   custom_model: true
   title: Exact real arithmetic with batched matrix access
   guarantees: A forward batch returns $\mathbf{H}\mathbf{D}$ for the submitted block $\mathbf{D}$. For symmetric inputs this also equals $\mathbf{H}^\top \mathbf{D}$. Dense products and thin singular value decompositions are exact. Division is used only for nonzero singular values.

@@ -10,6 +10,7 @@ sections_collapsed: true
 library_algorithm: small-eig
 arithmetic_models:
 - id: standard
+  analyses: [inverse-iteration/bounds]
   custom_model: true
   guarantees: >-
     Scalar results satisfy $|\widehat t-t|\le u|t|$ with unit roundoff $u$. Index conversion, comparisons and natural literals through $n+1$ are exact. The disk sampler uses two independent uniform tape entries. Gaussian draws return the exact word on an independent standard-normal stream.

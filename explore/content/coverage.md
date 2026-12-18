@@ -19,24 +19,17 @@ Use the [Explorer map](/explore/map/) to browse by task or arithmetic model. Thi
 - [Stochastic Lanczos quadrature](/explore/algorithms/stochastic-lanczos-quadrature/) — Stochastic estimation error with Lanczos quadrature.
 - [Hermitian spectral bisection](/explore/algorithms/hermitian-spectral-bisection/) — [Shah’s EIGH](/explore/algorithms/hermitian-spectral-bisection/analyses/shah-eigh/) gives a global accuracy theorem and two precision bounds. The supplied-radius and automatic routines have separate program guarantees.
 
-## Results on implementation pages
-
-These results depend on the selected routine or model. Some pages also contain mathematical properties that could be shared across implementations.
+### Additional analyses from implementation results
 
 - [Block CG](/explore/algorithms/block-conjugate-gradient/) — Exact pseudoinverse recurrence, residual identity and block Krylov membership.
 - [Full orthogonalization method (FOM)](/explore/algorithms/fom/) — Galerkin iterate, breakdown handling and agreement with CG for positive definite inputs.
 - [LSQR](/explore/algorithms/lsqr/) — Exact iterates and a formula for the normal residual, including at breakdown.
 - [LSMR](/explore/algorithms/lsmr/) — Exact iterates and Krylov membership of the iterate and search direction.
 - [Complex Schur decomposition by spectral subdivision](/explore/algorithms/complex-schur-spectral-subdivision/) — Spectral separation, checked Schur output and work bounds for the subdivision program.
-- [Inverse iteration](/explore/algorithms/inverse-iteration/) — Accuracy of the small eigenproblem solver under its sampling assumptions. This leaves general inverse iteration convergence as a separate question.
+- [Inverse iteration](/explore/algorithms/inverse-iteration/) — Contraction of the small-block eigenvalue search. This leaves general inverse iteration convergence as a separate question.
 - [Hermitian LDL factorization](/explore/algorithms/ldl/) — Exact factorization under the routine’s pivot assumptions.
-- [PLUQ factorization](/explore/algorithms/pluq/) — Reconstruction after the logged row and column permutations.
-- [Early-and-late-truncated RSVD](/explore/algorithms/early-and-late-truncated-rsvd/) — Factor product for the two truncations. The overview explicitly leaves a combined approximation guarantee open.
-
-## Results on algorithm overviews
-
-The following overviews already expose mathematical results. Some also link to routines. A separate analysis page could organize these results without changing their mathematical scope.
-
+- [PLUQ factorization](/explore/algorithms/pluq/) — LU after permutation. The routines justify their pivot logs.
+- [Early-and-late-truncated RSVD](/explore/algorithms/early-and-late-truncated-rsvd/) — Selected range and optimality inside the projected space. A combined error bound remains open.
 
 ### Linear systems and Krylov spaces
 

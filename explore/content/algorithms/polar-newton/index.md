@@ -7,8 +7,6 @@ summary: Use pseudoinverse averaging to approach a polar factor.
 status: outline
 library_algorithm: polar-newton
 library_results: false
-result_ids:
-- polar-newton-iteration
 theory:
 - matrix-functions
 - singular-values
@@ -20,9 +18,13 @@ families:
 
 {{ statement:nlalib-polarnewtoniterate-27bc7cdd }}
 
-## Results
+## Implementations
 
-{{ generated:results }}
+{{ generated:implementations }}
+
+## Mathematical analyses
+
+{{ generated:analyses }}
 
 ## Mathematical background
 

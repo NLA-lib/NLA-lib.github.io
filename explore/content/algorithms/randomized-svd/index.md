@@ -15,11 +15,6 @@ library_algorithm: randomized-svd
 families:
 - rsvd-type-methods
 library_results: false
-result_ids:
-- range-finder-structural-bound
-- randomized-svd-expected-error
-- randomized-svd-tail
-- randomized-svd-lower-bound
 search_aliases:
 - randomized range finder
 - RSVD
@@ -42,15 +37,9 @@ Let $\mathbf{Y}=\mathbf{A}\mathbf\Omega$ and let $\mathbf{P}_{\mathbf{Y}}$ be th
 
 {{ generated:implementations }}
 
-## Mathematical guarantees
+## Mathematical analyses
 
-{{ statement:randomized-svd-expected-error }}
-
-The range approximation is the common starting point for late truncation. Early truncation instead selects a smaller subspace from the sketch before projecting the matrix.
-
-{{ generated:results }}
-
-
+{{ generated:analyses }}
 
 ## Used by other algorithms
 

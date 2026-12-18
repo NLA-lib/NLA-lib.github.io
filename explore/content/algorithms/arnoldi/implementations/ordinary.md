@@ -16,6 +16,7 @@ implementation_declarations:
 - NLAlib.Ops.SingletonOracle.column
 arithmetic_models:
 - id: exact
+  analyses: [arnoldi/exact]
   custom_model: true
   title: Exact real arithmetic with batched matrix access
   guarantees: Use exact real kernels. Each access to $\mathbf{A}$ is one forward batch of width one.

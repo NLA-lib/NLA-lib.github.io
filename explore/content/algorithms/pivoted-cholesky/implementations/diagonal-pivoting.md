@@ -8,6 +8,7 @@ status: ready
 sections_collapsed: true
 arithmetic_models:
 - id: exact
+  analyses: [pivoted-cholesky/bounds]
   guarantees: >-
     Scalar arithmetic is exact after decoding, and comparisons agree with the decoded ordering. Stored index literals, index copies and bounded index queries return their specified natural values.
   arithmetic: exact

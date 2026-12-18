@@ -14,6 +14,7 @@ implementation_declarations:
 - NLAlib.leftInstructions
 arithmetic_models:
 - id: exact
+  analyses: [givens-hessenberg-qr/exact]
   arithmetic: exact
   program: stored-scalar
 ---

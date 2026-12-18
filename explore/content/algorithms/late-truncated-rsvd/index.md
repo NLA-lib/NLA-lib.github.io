@@ -31,12 +31,9 @@ implementation_groups:
 
 {{ generated:implementations }}
 
-## Mathematical guarantees
+## Mathematical analyses
 
-{{ statement:nlalib-frobnorm-sub-truncatedsvd-rsvd-sq }}
-
-
-
+{{ generated:analyses }}
 
 ## Components
 

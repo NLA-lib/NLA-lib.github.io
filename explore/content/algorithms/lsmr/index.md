@@ -21,6 +21,10 @@ The [zero-start routine](/explore/algorithms/lsmr/implementations/batched/) shar
 
 {{ generated:implementations }}
 
+## Mathematical analyses
+
+{{ generated:analyses }}
+
 ## Mathematical background
 
 {{ generated:theory }}

@@ -16,6 +16,7 @@ implementation_declarations:
 - NLAlib.Krylov.GolubKahan.Band.Oracle.batch
 arithmetic_models:
 - id: exact
+  analyses: [golub-kahan/exact]
   custom_model: true
   title: Exact real arithmetic with batched matrix access
   guarantees: The oracle accepts forward and adjoint blocks. Tape draws and basis extensions only access local data.

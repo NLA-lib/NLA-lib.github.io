@@ -8,12 +8,15 @@ status: ready
 sections_collapsed: true
 arithmetic_models:
 - id: exact
+  analyses: [cholesky/bounds]
   arithmetic: exact
   program: stored-scalar
 - id: standard
+  analyses: [cholesky/bounds]
   arithmetic: standard
   program: stored-scalar
 - id: finite-range
+  analyses: [cholesky/bounds]
   custom_model: true
   guarantees: >-
     For a safe exact scalar result $t$, the returned word $z$ satisfies $|\operatorname{dec}(z)-t|\le u|t|+\tau$. A guarded instruction can reject an unsafe target. The zero literal decodes exactly, and all targets of magnitude at most $\Omega$ must be safe.

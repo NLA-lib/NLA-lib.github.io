@@ -18,10 +18,12 @@ implementation_declarations:
 - NLAlib.MGS.Scalar.Certification.program
 arithmetic_models:
 - id: exact
+  analyses: [gram-schmidt/bounds]
   guarantees: >-
     Scalar and level-one vector operations return their exact values, including the Hermitian inner product. Comparisons use the exact decoded values.
   arithmetic: exact
 - id: scalar
+  analyses: [gram-schmidt/bounds]
   custom_model: true
   guarantees: >-
     Real and complex scalar operations, including conjugation, return the exact decoded values. Tests on those values are exact.

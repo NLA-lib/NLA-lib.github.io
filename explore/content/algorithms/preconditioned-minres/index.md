@@ -5,14 +5,6 @@ id: preconditioned-minres
 title: Preconditioned MINRES
 summary: Minimize a preconditioned residual norm for a Hermitian system.
 status: outline
-result_ids:
-- pminres-optimality
-- pminres-polynomial-bound
-- pminres-chebyshev-bound
-- pminres-finite-termination
-- pminres-lanczos
-- pminres-split-system
-- preconditioned-lanczos-recurrence
 theory:
 - krylov-spaces
 - spectral-theory
@@ -23,9 +15,13 @@ families:
 
 {{ statement:preconditioned-minres-c9704060 }}
 
-## Results
+## Implementations
 
-{{ generated:results }}
+{{ generated:implementations }}
+
+## Mathematical analyses
+
+{{ generated:analyses }}
 
 ## Mathematical background
 

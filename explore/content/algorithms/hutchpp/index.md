@@ -18,8 +18,6 @@ search_aliases:
 - trace estimation
 source_guides:
 - docs/algorithms/HutchPlusPlus.md
-result_ids:
-- hutchpp-unbiased
 implementation_groups:
 - title: Hutch++
   summary: Estimate the projected trace and average the residual quadratic forms.
@@ -29,6 +27,7 @@ implementation_groups:
   execution_labels:
     exact-linear: Column calls
     batched: Two forward batches
+library_results: false
 ---
 
 Combine a low-rank approximation with residual trace estimation.
@@ -39,23 +38,17 @@ Combine a low-rank approximation with residual trace estimation.
 
 {{ generated:implementations }}
 
+## Mathematical analyses
+
+{{ generated:analyses }}
+
 ## Definition
 
 {{ statement:nlalib-hutchpp-b6d6ec43 }}
 
-
-
 ## Components
 
 {{ generated:components }}
-
-## Mathematical guarantees
-
-{{ statement:hutchpp-unbiased }}
-
-## Further results
-
-{{ generated:results }}
 
 ## Mathematical background
 

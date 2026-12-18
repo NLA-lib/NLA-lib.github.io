@@ -38,17 +38,9 @@ Singular values are indexed from zero, $\sigma_0\ge\sigma_1\ge\cdots$, so the be
 
 {{ generated:implementations }}
 
-## Mathematical guarantees
+## Mathematical analyses
 
-These are upper bounds on the expected squared error for a real matrix $\mathbf{A}$ with $n$ columns, an $n\times\ell$ test matrix $\mathbf{X}$ with independent standard normal entries, and every number of power steps $p\ge0$. The truncated output satisfies each bound with the same right side as the untruncated projection.
-
-{{ statement:nlalib-integral-specnorm-sub-truncatedsvd-rsvd-pow-mul-sq-le-singulargapratio-of-haslaw-gaussianmatrix }}
-
-{{ statement:nlalib-integral-frobnorm-sub-truncatedsvd-rsvd-pow-mul-sq-le-singulargapratio-of-haslaw-gaussianmatrix }}
-
-{{ statement:nlalib-integral-specnorm-sub-truncatedsvd-rsvd-pow-mul-sq-le-one-add-sq-mul-of-haslaw-gaussianmatrix }}
-
-{{ statement:nlalib-exists-forall-integral-specnorm-sub-truncatedsvd-rsvd-pow-mul-sq-le-of-haslaw-gaussianmatrix }}
+{{ generated:analyses }}
 
 ## Components
 

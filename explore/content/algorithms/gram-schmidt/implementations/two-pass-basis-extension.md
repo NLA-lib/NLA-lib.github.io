@@ -14,10 +14,12 @@ implementation_declarations:
 - NLAlib.Krylov.Lanczos.Reorth.cgsPass
 arithmetic_models:
 - id: exact
+  analyses: [gram-schmidt/bounds]
   guarantees: >-
     The dot, AXPY, norm and scaling operations return exact vector or scalar values. The scalar arithmetic and comparisons are exact.
   arithmetic: exact
 - id: standard
+  analyses: [gram-schmidt/bounds]
   guarantees: >-
     Scalar results satisfy $|\widehat t-t|\le u|t|$ with unit roundoff $u$. Comparisons are exact. Norm estimation and vector updates satisfy the relative-error bounds of the rounded extension model.
   arithmetic: standard

@@ -18,6 +18,7 @@ implementation_declarations:
 - NLAlib.Krylov.OracleSolvers.qrUpdate
 arithmetic_models:
 - id: exact
+  analyses: [lsqr/exact]
   custom_model: true
   title: Exact real arithmetic with batched matrix access
   guarantees: Count calls to a fixed hidden matrix and charge the local operations separately.

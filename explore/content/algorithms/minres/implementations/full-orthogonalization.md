@@ -18,6 +18,7 @@ implementation_declarations:
 - NLAlib.SpectralKernels.pseudoinverse
 arithmetic_models:
 - id: exact
+  analyses: [minres/exact]
   custom_model: true
   title: Exact real arithmetic with batched matrix access
   guarantees: Use exact real kernels. Each access to $\mathbf{A}$ is one forward batch of width one.

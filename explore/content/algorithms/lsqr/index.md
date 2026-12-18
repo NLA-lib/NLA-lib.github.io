@@ -19,15 +19,13 @@ The [zero-start routine](/explore/algorithms/lsqr/implementations/batched/) uses
 
 {{ generated:implementations }}
 
+## Mathematical analyses
+
+{{ generated:analyses }}
+
 ## Definition
 
 {{ statement:lsqr-0368af89 }}
-
-
-
-## Results
-
-{{ generated:results }}
 
 ## Mathematical background
 

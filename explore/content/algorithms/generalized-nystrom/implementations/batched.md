@@ -16,6 +16,7 @@ implementation_declarations:
 - NLAlib.SpectralKernels.transpose
 arithmetic_models:
 - id: exact
+  analyses: [generalized-nystrom/bounds]
   custom_model: true
   title: Exact real arithmetic with batched matrix access
   guarantees: A forward batch returns $\mathbf{A}\mathbf{D}$ for the submitted block $\mathbf{D}$. An adjoint batch returns $\mathbf{A}^\top \mathbf{D}$. In a joint batch both inputs are fixed before either answer is available. Dense products and thin singular value decompositions are exact. Division is used only for nonzero singular values.

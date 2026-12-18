@@ -16,11 +16,13 @@ implementation_declarations:
 - NLAlib.Sign.test
 arithmetic_models:
 - id: word
+  analyses: [matrix-sign-newton-schulz/bounds]
   custom_model: true
   guarantees: >-
     Scalar operations and matrix multiplication return their supplied word functions. Comparisons order decoded values, index literals designate their indices, and the decoded zero and one are distinct.
   title: Functional scalar operations and matrix multiplication
 - id: guarded
+  analyses: [matrix-sign-newton-schulz/bounds]
   custom_model: true
   guarantees: >-
     Within the admitted range, scalar operations and the matrix product meet the finite-range error laws of `FloatMachine.IsArithAccurate`. The model specifies unit roundoff $u$, floor, upper range $\Omega$ and product error factor $\mu(n)$. [Arithmetic assumptions](#section-model-of-arithmetic)

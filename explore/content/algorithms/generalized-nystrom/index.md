@@ -12,10 +12,6 @@ theory:
 - randomized-low-rank-theory
 library_algorithm: generalized-nystrom
 library_results: false
-result_ids:
-- generalized-nystrom-expected-error
-- generalized-nystrom-tail
-- generalized-nystrom-lower-bound
 families:
 - generalized-nystrom-methods
 search_aliases:
@@ -40,19 +36,13 @@ Use two sketches to construct a low-rank approximation of a general matrix.
 
 {{ generated:implementations }}
 
+## Mathematical analyses
+
+{{ generated:analyses }}
+
 ## Definition
 
 {{ statement:nlalib-generalizednystrom-a93c5a2a }}
-
-
-
-## Mathematical guarantees
-
-{{ statement:generalized-nystrom-expected-error }}
-
-## Further results
-
-{{ generated:results }}
 
 ## Mathematical background
 

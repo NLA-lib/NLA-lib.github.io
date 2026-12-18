@@ -12,9 +12,6 @@ theory:
 families:
 - matrix-factorizations
 library_results: false
-result_ids:
-- givens-qr
-- least-squares-qr
 ---
 
 Factor a real or complex matrix into an orthogonal or unitary basis and a triangular factor. The factorization definition is shared by several algorithms; their execution guarantees depend on the particular routine and arithmetic model.
@@ -36,15 +33,13 @@ These are factorization methods. [Hessenberg shifted QR (BGS)](/explore/algorith
 
 For full Givens QR, let $\widehat{\mathbf Q},\widehat{\mathbf R}$ be the computed factors and $d=\max(m,n)$. Under the relative scalar model with $0\le u\le1/100$ and an exact unit literal, there are a unitary $\mathbf U$ and a perturbation $\Delta\mathbf A$ such that $\mathbf A+\Delta\mathbf A=\mathbf U\widehat{\mathbf R}$. The returned $\widehat{\mathbf R}$ is upper trapezoidal. If $24d^2u\le1/2$, then $\|\Delta\mathbf A\|_2\le48d^2u\|\mathbf A\|_2$ and $\|\widehat{\mathbf Q}-\mathbf U\|_2\le48d^2u$. [Program theorem](/explore/library/declarations/NLAlib.GivensQR.program_backward/) · [Coefficient bound](/explore/library/declarations/NLAlib.RectangularGivensQR.errorCoefficient_le/)
 
+## Mathematical analyses
+
+{{ generated:analyses }}
+
 ## Definition
 
 {{ statement:qr-factorization-adb72f11 }}
-
-
-
-## Results
-
-{{ generated:results }}
 
 ## Used by other algorithms
 

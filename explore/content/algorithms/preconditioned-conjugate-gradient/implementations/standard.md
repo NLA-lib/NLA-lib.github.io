@@ -10,6 +10,7 @@ order: 1
 sections_collapsed: true
 arithmetic_models:
 - id: exact
+  analyses: [preconditioned-conjugate-gradient/exact]
   arithmetic: exact
 library_algorithm: pcg
 search_aliases:

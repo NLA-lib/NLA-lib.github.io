@@ -12,6 +12,7 @@ library_algorithm: iterative-refinement-three-precision
 library_results: false
 arithmetic_models:
 - id: three-precisions
+  analyses: [iterative-refinement/bounds]
   custom_model: true
   guarantees: >-
     Scalar arithmetic has standard relative error at the factorization, working and residual precisions. Widening is exact. Narrowing has relative error bounded by the destination unit roundoff.

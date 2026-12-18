@@ -31,6 +31,10 @@ Colbrook’s Schur routine alternates vertical and horizontal cuts and approxima
 
 {{ generated:implementations }}
 
+## Mathematical analyses
+
+{{ generated:analyses }}
+
 ## Related algorithms
 
 For a Hermitian matrix, a real cut separates two orthogonal invariant subspaces, and the final factor is diagonal. [Hermitian spectral bisection](/explore/algorithms/hermitian-spectral-bisection/)

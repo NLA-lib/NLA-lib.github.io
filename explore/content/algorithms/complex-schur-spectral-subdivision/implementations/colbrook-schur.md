@@ -15,11 +15,13 @@ result_ids:
 - spectral-subdivision-cubic-work
 arithmetic_models:
 - id: dense-ops
+  analyses: [complex-schur-spectral-subdivision/bounds]
   guarantees: >-
     Scalar operations obey the adversarial relative-error model. Matrix multiplication, full QR and checked right triangular solve have dimension-dependent accuracy, work and scratch contracts.
   title: Adversarial relative real scalar arithmetic with supplied matrix kernels
   custom_model: true
 - id: scalar-linked
+  analyses: [complex-schur-spectral-subdivision/bounds]
   guarantees: >-
     Complex products, Givens QR and right triangular solves expand to scalar operations. The work model charges one op per scalar, index, sampling, query and control instruction.
   title: Adversarial relative real scalar arithmetic

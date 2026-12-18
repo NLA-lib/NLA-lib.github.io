@@ -16,6 +16,7 @@ implementation_declarations:
 - NLAlib.Krylov.GolubKahan.Band.linkTable
 arithmetic_models:
 - id: exact
+  analyses: [golub-kahan/exact]
   custom_model: true
   guarantees: >-
     The two product maps return the exact forward and adjoint actions. Basis extension meets the exact extension contract. Each draw copies the next tape word.

@@ -17,6 +17,7 @@ implementation_declarations:
 - NLAlib.Ops.SingletonOracle.column
 arithmetic_models:
 - id: exact
+  analyses: [girard-hutchinson/bounds]
   custom_model: true
   title: Exact real arithmetic with batched matrix access
   guarantees: The probes are non-adaptive. Their values come entirely from the tape. The streaming implementation still requests each product separately.

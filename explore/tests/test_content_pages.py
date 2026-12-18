@@ -332,7 +332,7 @@ class MarkdownExplorerTests(unittest.TestCase):
 
         self.assertCountEqual(methods(review), [p.meta['id'] for p in pages.values()
                                                 if p.kind == 'algorithm'])
-        dedicated = review.split('## Dedicated mathematical analyses')[1].split('## ')[0]
+        dedicated = review.split('## Dedicated mathematical analyses')[1].split('\n## ')[0]
         self.assertEqual(set(methods(dedicated)), {p.meta['algorithm'] for p in pages.values()
                                                    if p.kind == 'analysis'})
 

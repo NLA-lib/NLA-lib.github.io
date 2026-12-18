@@ -18,10 +18,6 @@ search_aliases:
 - NysBKI
 - block Krylov Nyström
 library_results: false
-result_ids:
-- nysbki-gapless-error
-- nysbki-gapped-error
-- nystrom-bki-simulated-block
 implementation_groups:
 - title: Block Krylov Nyström
   summary: Draw the starting block before the first query. Return two low-rank factors.
@@ -39,6 +35,10 @@ Use a block Krylov test matrix in a Nyström approximation of a positive-semidef
 
 {{ generated:implementations }}
 
+## Mathematical analyses
+
+{{ generated:analyses }}
+
 ## Definition
 
 {{ statement:nlalib-nystrombki-8647f4e3 }}
@@ -48,22 +48,6 @@ Singular values are indexed from zero, $\sigma_0\ge\sigma_1\ge\cdots$; for a pos
 ## Components
 
 {{ generated:components }}
-
-## Mathematical guarantees
-
-The two expectation bounds are upper bounds on the expected spectral error, not its square, for a real positive-semidefinite $\mathbf{A}$ of order $n$ and an $n\times\ell$ start block $\mathbf{X}$ with independent standard normal entries.
-
-{{ statement:nysbki-gapped-error }}
-
-{{ statement:nysbki-gapless-error }}
-
-{{ statement:nystrom-bki-simulated-block }}
-
-The same result groups contain a relative form of the gapless bound with a factor $(1+\varepsilon)^2$ and forms that give a sufficient depth; they are in the Library.
-
-## Further results
-
-{{ generated:results }}
 
 ## Used by other algorithms
 

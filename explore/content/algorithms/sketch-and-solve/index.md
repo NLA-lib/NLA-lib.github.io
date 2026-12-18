@@ -14,6 +14,7 @@ theory:
 library_algorithm: sketch-and-solve
 search_aliases:
 - sketched least squares
+library_results: false
 ---
 
 Solve a compressed least-squares problem produced by a sketch.
@@ -22,15 +23,13 @@ Solve a compressed least-squares problem produced by a sketch.
 
 {{ generated:implementations }}
 
+## Mathematical analyses
+
+{{ generated:analyses }}
+
 ## Definition
 
 {{ statement:nlalib-sketchandsolve-9af30d5f }}
-
-
-
-## Results
-
-{{ generated:results }}
 
 ## Mathematical background
 

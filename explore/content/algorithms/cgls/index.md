@@ -14,8 +14,6 @@ uses:
 families:
 - residual-minimization-methods
 library_results: false
-result_ids:
-- cgls
 ---
 
 Apply a conjugate-gradient recurrence to a least-squares problem.
@@ -24,19 +22,17 @@ Apply a conjugate-gradient recurrence to a least-squares problem.
 
 {{ generated:implementations }}
 
+## Mathematical analyses
+
+{{ generated:analyses }}
+
 ## Definition
 
 {{ statement:cgls-d881b1fc }}
 
-
-
 ## Components
 
 {{ generated:components }}
-
-## Results
-
-{{ generated:results }}
 
 ## Mathematical background
 

@@ -17,8 +17,6 @@ search_aliases:
 - ETGN
 - early truncated GN
 - early truncated generalized Nystrom
-result_ids:
-- etgn
 implementation_groups:
 - title: Generalized Nyström with early truncation
   summary: Draw two independent sketches before the first query. Return two low-rank factors.
@@ -38,13 +36,9 @@ Early-truncated generalized Nyström (ETGN) selects the smaller range from the s
 
 {{ generated:implementations }}
 
-## Mathematical guarantees
+## Mathematical analyses
 
-{{ statement:etgn }}
-
-## Further results
-
-{{ generated:results }}
+{{ generated:analyses }}
 
 ## Mathematical background
 

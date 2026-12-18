@@ -22,6 +22,7 @@ implementation_declarations:
 - NLAlib.HutchPlusPlus.combineTrace
 arithmetic_models:
 - id: exact
+  analyses: [hutchpp/bounds]
   custom_model: true
   title: Exact real arithmetic with batched matrix access
   guarantees: Only the batched oracle reads $\mathbf{A}$. Sampling, basis construction and contractions use local operations.

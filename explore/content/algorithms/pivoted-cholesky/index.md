@@ -5,8 +5,6 @@ id: pivoted-cholesky
 title: Pivoted Cholesky
 summary: Factor a positive-semidefinite matrix by selecting residual diagonal pivots.
 status: ready
-result_ids:
-- pivoted-cholesky-rank
 theory:
 - spectral-theory
 - matrix-factorization-theory
@@ -21,13 +19,13 @@ Pivoted Cholesky selects residual diagonal pivots and applies symmetric row and 
 
 {{ generated:implementations }}
 
+## Mathematical analyses
+
+{{ generated:analyses }}
+
 ## Definition
 
 {{ statement:pivoted-cholesky-7ba672b5 }}
-
-## Results
-
-{{ generated:results }}
 
 ## Mathematical background
 

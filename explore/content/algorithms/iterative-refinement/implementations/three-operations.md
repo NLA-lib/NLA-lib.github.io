@@ -12,6 +12,7 @@ library_algorithm: iterative-refinement
 library_results: false
 arithmetic_models:
 - id: operation-accuracies
+  analyses: [iterative-refinement/bounds]
   custom_model: true
   title: Prescribed accuracy of each operation
 search_aliases:

@@ -9,6 +9,7 @@ status: ready
 sections_collapsed: true
 arithmetic_models:
 - id: exact-linear
+  analyses: [hutchpp/bounds]
   guarantees: >-
     The operator product returns the exact linear action on its input vector. Scalar and vector primitives return exact values, comparisons agree with the decoded ordering and each draw reads the designated tape entry.
   title: Exact scalar, vector and operator primitives

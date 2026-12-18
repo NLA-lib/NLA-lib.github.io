@@ -7,8 +7,6 @@ summary: Use an inverse-free cubic iteration for the polar factor.
 status: outline
 library_algorithm: polar-newton-schulz
 library_results: false
-result_ids:
-- polar-newton-schulz-iteration
 theory:
 - matrix-functions
 - singular-values
@@ -20,9 +18,13 @@ families:
 
 {{ statement:nlalib-polarschulziterate-469e6e39 }}
 
-## Results
+## Implementations
 
-{{ generated:results }}
+{{ generated:implementations }}
+
+## Mathematical analyses
+
+{{ generated:analyses }}
 
 ## Mathematical background
 

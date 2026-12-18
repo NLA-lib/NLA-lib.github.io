@@ -18,6 +18,10 @@ Block CG advances a block of right-hand sides together. The [batched routine](/e
 
 {{ generated:implementations }}
 
+## Mathematical analyses
+
+{{ generated:analyses }}
+
 ## Mathematical background
 
 {{ generated:theory }}

@@ -12,6 +12,7 @@ library_algorithm: shifted-qr
 library_results: false
 arithmetic_models:
 - id: exact
+  analyses: [qr-iteration/bounds]
   custom_model: true
   guarantees: >-
     Scalar arithmetic is exact. The supplied Ritz and local eigenvalue routines meet the contracts at the prescribed tolerances. [Ritz and local eigenvalue contracts](#section-operation-model-and-spectral-primitives)

@@ -11,9 +11,6 @@ theory:
 families:
 - matrix-factorizations
 library_results: false
-result_ids:
-- lu-existence
-- lu-row-inclusion
 ---
 
 {{ statement:lu-factorization-a7033c37 }}
@@ -24,13 +21,9 @@ Unpivoted LU writes $A=LU$ with a unit lower-triangular factor and an upper-tria
 
 {{ generated:implementations }}
 
-## Mathematical guarantees
+## Mathematical analyses
 
-The results below give mathematical existence, inclusion, and pivoting guarantees. Stored execution, arithmetic assumptions, and resource certificates are presented on the implementation pages.
-
-## Results
-
-{{ generated:results }}
+{{ generated:analyses }}
 
 ## Mathematical background
 

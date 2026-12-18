@@ -20,6 +20,7 @@ implementation_declarations:
 - NLAlib.SpectralKernels.transpose
 arithmetic_models:
 - id: exact
+  analyses: [nystrom/bounds]
   custom_model: true
   title: Exact real arithmetic with Gaussian tape and batched access
   guarantees: Draw independent standard normal words from the Gaussian stream. A forward batch returns $\mathbf{H}\mathbf{D}$ for the submitted block $\mathbf{D}$. For symmetric inputs this also equals $\mathbf{H}^\top \mathbf{D}$. Dense products and thin singular value decompositions are exact. Division is used only for nonzero singular values.

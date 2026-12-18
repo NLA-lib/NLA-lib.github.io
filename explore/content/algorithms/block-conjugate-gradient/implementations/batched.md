@@ -16,6 +16,7 @@ implementation_declarations:
 - NLAlib.SpectralKernels.pseudoinverse
 arithmetic_models:
 - id: exact
+  analyses: [block-conjugate-gradient/exact]
   custom_model: true
   title: Exact real arithmetic with batched matrix access
   guarantees: Count calls to a fixed hidden matrix and charge the local operations separately.

@@ -11,13 +11,6 @@ theory:
 - random-matrices
 library_algorithm: girard-hutchinson
 library_results: false
-result_ids:
-- girard-hutchinson-tail
-- girard-hutchinson-unbiased
-- girard-hutchinson-variance
-- hutchinson-variance-gaussian
-- hutchinson-variance-rademacher
-- rademacher-probe-optimality
 ---
 
 Estimate a trace using quadratic forms of random probes.
@@ -26,19 +19,13 @@ Estimate a trace using quadratic forms of random probes.
 
 {{ generated:implementations }}
 
+## Mathematical analyses
+
+{{ generated:analyses }}
+
 ## Definition
 
 {{ statement:nlalib-girardhutchinson-d1ee9b33 }}
-
-
-
-## Mathematical guarantees
-
-{{ statement:girard-hutchinson-unbiased }}
-
-## Further results
-
-{{ generated:results }}
 
 ## Used by other algorithms
 

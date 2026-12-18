@@ -11,10 +11,6 @@ theory:
 families:
 - matrix-factorizations
 library_results: false
-result_ids:
-- partial-pivoting-growth
-- partial-pivoting-success
-- partial-pivoting-growth-sharp
 library_algorithm: partial-pivoting
 search_aliases:
 - partial pivoting
@@ -34,13 +30,9 @@ For the packed factors returned by LAPACK’s unblocked routine, see the [DGETF2
 
 {{ generated:implementations }}
 
-## Mathematical guarantees
+## Mathematical analyses
 
-The results below retain the mathematical partial-pivoting success and growth guarantees. Each implementation page specifies its own actual pivot policy, original-input domain, arithmetic assumptions, and stored execution bounds.
-
-## Results
-
-{{ generated:results }}
+{{ generated:analyses }}
 
 ## Mathematical background
 

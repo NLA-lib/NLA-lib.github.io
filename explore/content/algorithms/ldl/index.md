@@ -18,6 +18,10 @@ where $\mathbf L$ is unit lower triangular. The diagonal entries may have either
 
 {{ generated:implementations }}
 
+## Mathematical analyses
+
+{{ generated:analyses }}
+
 ## Definition
 
 ::: definition decl:NLAlib.IsLDL name="LDL factor identity"
