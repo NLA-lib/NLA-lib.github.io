@@ -22,7 +22,9 @@ uses:
 
 ## Mathematical guarantees
 
-Existence, breakdown conditions, and the relation to CG for positive-definite systems will be curated here. This outline does not assert a checked FOM theorem.
+The [zero-start implementation](/explore/algorithms/fom/implementations/basis/) returns the Galerkin iterate for positive definite $\mathbf{A}$, so it agrees with CG. After Arnoldi breakdown, zero columns pad the basis to the requested size.
+
+For a singular projected system, the routine chooses the minimum-norm least-squares coefficients using the pseudoinverse. If the projected equations are inconsistent, the returned residual need not satisfy the orthogonality condition above.
 
 ## Components
 

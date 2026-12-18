@@ -15,6 +15,8 @@ families:
 
 LSMR targets $\|\mathbf{A}^\top(\mathbf{b}-\mathbf{A}\mathbf{x})\|_2$ using products with $\mathbf{A}$ and $\mathbf{A}^\top$. A second rotation sequence updates the directions without forming $\mathbf{A}^\top\mathbf{A}$.
 
+The [zero-start routine](/explore/algorithms/lsmr/implementations/batched/) shares its first search direction with [LSQR](/explore/algorithms/lsqr/). The second rotation gives an exact formula for the normal residual and a criterion for reaching the minimum-norm solution, including at breakdown.
+
 ## Implementations
 
 {{ generated:implementations }}

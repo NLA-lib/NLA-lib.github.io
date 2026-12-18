@@ -28,7 +28,7 @@ result_ids:
 - minres-two-interval-sharp
 ---
 
-Minimize the residual over a Krylov space for a symmetric system.
+The [short recurrence](/explore/algorithms/minres/implementations/short-recurrence/) retains two previous directions and rotations. For symmetric invertible $\mathbf{A}$, it returns the same zero-start iterate as [GMRES](/explore/algorithms/gmres/) in exact arithmetic.
 
 ## Implementations
 

@@ -12,7 +12,7 @@ theory:
 - krylov-spaces
 ---
 
-Block CG advances a block of right-hand sides together. The batched implementation uses small Gram matrices and pseudoinverses. Lean verifies its costs. Convergence at rank loss remains open.
+Block CG advances a block of right-hand sides together. The [batched routine](/explore/algorithms/block-conjugate-gradient/implementations/batched/) solves a small system with a pseudoinverse at each step. For positive definite $\mathbf{A}$, the updated residual is orthogonal to the preceding search block even if its columns are dependent. This stepwise guarantee leaves convergence at rank loss open.
 
 ## Implementations
 

@@ -5,9 +5,9 @@ id: batched
 algorithm: lsqr
 title: LSQR with Golub–Kahan bidiagonalization
 summary: Apply one rotation to each new bidiagonal column.
-status: outline
+status: ready
 order: 2
-requires_certificate: NLAlib.Krylov.OracleSolvers.lsqr_oracleCost
+requires_certificate: NLAlib.Krylov.OracleSolvers.lsqr_meets
 implementation_declarations:
 - NLAlib.Krylov.OracleSolvers.lsqr
 - NLAlib.Krylov.OracleSolvers.clear
@@ -25,7 +25,7 @@ arithmetic_models:
 
 ::: implementation
 id: batched-resources
-label: Resource bounds
+label: Main theorem
 title: LSQR with Golub–Kahan bidiagonalization
 input:
 - name: $\mathbf{A}$
@@ -56,9 +56,12 @@ algorithm_sources:
 models:
   exact:
     assumptions: Start at zero and use exact local operations and a fixed matrix oracle.
-    accuracy: The exact LSQR recurrence produces $\mathbf{x}_k\in\mathcal{K}_k(\mathbf{A}^\top\mathbf{A},\mathbf{A}^\top\mathbf{b})$ even at breakdown. The two Golub–Kahan product identities hold at every step. Its normal residual is $\mathbf{A}^\top(\mathbf{b}-\mathbf{A}\mathbf{x}_k)=u_k f_k\mathbf{v}_{k+1}$, where $u_k$ and $f_k$ are the trailing diagonal and right-hand side. The iterate equals $\mathbf{A}^\dagger\mathbf{b}$ exactly when this product vanishes. The routine has verified resource bounds. Its equivalence to this recurrence remains open.
+    accuracy: The routine returns the exact LSQR iterate at every horizon, including at breakdown. It belongs to $\mathcal{K}_k(\mathbf{A}^\top\mathbf{A},\mathbf{A}^\top\mathbf{b})$. Its normal residual is $\mathbf{A}^\top(\mathbf{b}-\mathbf{A}\mathbf{x}_k)=u_k f_k\mathbf{v}_{k+1}$, where $u_k$ and $f_k$ are the trailing diagonal and right-hand side. The iterate equals $\mathbf{A}^\dagger\mathbf{b}$ exactly when this product vanishes.
     memory_notes: Count explicitly allocated entries above the input and output buffers. The bound excludes scratch internal to primitive kernels.
     sources:
+    - decl:NLAlib.Krylov.OracleSolvers.lsqr_meets
+    - decl:NLAlib.Krylov.OracleSolvers.lsqrSpec
+    - decl:NLAlib.Krylov.OracleSolvers.Registers.bidiagonal_run
     - decl:NLAlib.Krylov.OracleSolvers.qrState
     - decl:NLAlib.Krylov.OracleSolvers.qrStep
     - decl:NLAlib.Krylov.OracleSolvers.qrState_normalResidual

@@ -5,9 +5,9 @@ id: batched
 algorithm: block-conjugate-gradient
 title: Block conjugate gradient
 summary: Advance a block of right-hand sides in one batch per iteration.
-status: outline
+status: ready
 order: 2
-requires_certificate: NLAlib.Krylov.OracleSolvers.blockCG_oracleCost
+requires_certificate: NLAlib.Krylov.OracleSolvers.blockCG_meets
 implementation_declarations:
 - NLAlib.Krylov.OracleSolvers.blockCG
 - NLAlib.Krylov.OracleSolvers.clear
@@ -23,7 +23,7 @@ arithmetic_models:
 
 ::: implementation
 id: batched-resources
-label: Resource bounds
+label: Main theorem
 title: Block conjugate gradient
 input:
 - name: $\mathbf{A}$
@@ -48,9 +48,11 @@ algorithm_sources:
 models:
   exact:
     assumptions: Start at zero and use exact local operations and a fixed matrix oracle.
-    accuracy: The exact recurrence preserves $\mathbf{R}_k=\mathbf{B}-\mathbf{A}\mathbf{X}_k$ and keeps each column of $\mathbf{X}_k$ in the order-$k$ block Krylov space. For positive definite $\mathbf{A}$ each correction is a Galerkin solve on the current search block, even with dependent columns. The routine has verified resource bounds. Its equivalence to this recurrence remains open.
+    accuracy: The routine returns the solution block of the exact pseudoinverse recurrence. It preserves $\mathbf{R}_k=\mathbf{B}-\mathbf{A}\mathbf{X}_k$ and keeps every column of $\mathbf{X}_k$ in the order-$k$ block Krylov space. For positive definite $\mathbf{A}$ each correction is the Galerkin solve on the current search block, even with dependent columns.
     memory_notes: Count explicitly allocated entries above the input and output buffers. The bound excludes scratch internal to primitive kernels.
     sources:
+    - decl:NLAlib.Krylov.OracleSolvers.blockCG_meets
+    - decl:NLAlib.Krylov.OracleSolvers.blockCGSpec
     - decl:NLAlib.Krylov.OracleSolvers.blockState
     - decl:NLAlib.Krylov.OracleSolvers.blockStep
     - decl:NLAlib.Krylov.OracleSolvers.blockState_residual

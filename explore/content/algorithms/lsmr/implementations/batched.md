@@ -5,9 +5,9 @@ id: batched
 algorithm: lsmr
 title: LSMR with Golub–Kahan bidiagonalization
 summary: Use a second sequence of rotations for the normal residual.
-status: outline
+status: ready
 order: 2
-requires_certificate: NLAlib.Krylov.OracleSolvers.lsmr_oracleCost
+requires_certificate: NLAlib.Krylov.OracleSolvers.lsmr_meets
 implementation_declarations:
 - NLAlib.Krylov.OracleSolvers.lsmr
 - NLAlib.Krylov.OracleSolvers.clear
@@ -25,7 +25,7 @@ arithmetic_models:
 
 ::: implementation
 id: batched-resources
-label: Resource bounds
+label: Main theorem
 title: LSMR with Golub–Kahan bidiagonalization
 input:
 - name: $\mathbf{A}$
@@ -56,9 +56,12 @@ algorithm_sources:
 models:
   exact:
     assumptions: Start at zero and use exact local operations and a fixed matrix oracle.
-    accuracy: The exact LSMR recurrence keeps both $\mathbf{x}_k$ and its second direction in $\mathcal{K}_k(\mathbf{A}^\top\mathbf{A},\mathbf{A}^\top\mathbf{b})$ even at breakdown. Its first direction agrees with LSQR at every step. Its normal residual is $\mathbf{A}^\top(\mathbf{b}-\mathbf{A}\mathbf{x}_k)=f_k\mathbf{z}_k$, where $f_k$ is the trailing right-hand side and $\mathbf{z}_k$ is the axis from the second rotation. The iterate equals $\mathbf{A}^\dagger\mathbf{b}$ exactly when this product vanishes. The routine has verified resource bounds. Its equivalence to this recurrence remains open.
+    accuracy: The routine returns the exact LSMR iterate at every horizon, including at breakdown. The iterate and its second search direction belong to $\mathcal{K}_k(\mathbf{A}^\top\mathbf{A},\mathbf{A}^\top\mathbf{b})$. Its normal residual is $\mathbf{A}^\top(\mathbf{b}-\mathbf{A}\mathbf{x}_k)=f_k\mathbf{z}_k$, where $f_k$ is the trailing right-hand side and $\mathbf{z}_k$ is the axis from the second rotation. The iterate equals $\mathbf{A}^\dagger\mathbf{b}$ exactly when this product vanishes.
     memory_notes: Count explicitly allocated entries above the input and output buffers. The bound excludes scratch internal to primitive kernels.
     sources:
+    - decl:NLAlib.Krylov.OracleSolvers.lsmr_meets
+    - decl:NLAlib.Krylov.OracleSolvers.lsmrSpec
+    - decl:NLAlib.Krylov.OracleSolvers.Registers.bidiagonal_run
     - decl:NLAlib.Krylov.OracleSolvers.mrState
     - decl:NLAlib.Krylov.OracleSolvers.mrStep
     - decl:NLAlib.Krylov.OracleSolvers.mrState_normalResidual

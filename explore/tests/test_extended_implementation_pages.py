@@ -561,16 +561,15 @@ class ExtendedImplementationTests(unittest.TestCase):
                 page = self.pages['implementation:' + key]
                 routine = page.meta['implementation_declarations'][0]
                 model = theorem_data(BLOCK.search(page.body)['body'])['models']['exact']
-                execution = key == 'fom/basis'
                 evidence = {'fom': 'fom_meets', 'block-conjugate-gradient': 'blockState_correction',
                             'minres': 'shortState_eq', 'lsqr': 'qrState_eq_pinv_iff',
                             'lsmr': 'mrState_eq_pinv_iff'}
                 name = evidence[key.split('/')[0]]
                 self.assertIn('decl:NLAlib.Krylov.OracleSolvers.' + name, model['sources'])
-                self.assertEqual('remains open' in model['accuracy'], not execution)
-                self.assertEqual(page.meta['status'], 'ready' if execution else 'outline')
-                gate = '_meets' if execution else '_oracleCost'
-                self.assertEqual(page.meta['requires_certificate'], routine + gate)
+                self.assertNotIn('remains open', model['accuracy'])
+                self.assertEqual(page.meta['status'], 'ready')
+                self.assertEqual(page.meta['requires_certificate'], routine + '_meets')
+                self.assertIn('decl:' + routine + '_meets', model['sources'])
                 for suffix in ['_oracleCost', '_localWork',
                                '_stmtPeak_le' if 'block-conjugate' in key else '_stmtPeak']:
                     self.assertIn('decl:' + routine + suffix, model['cost_sources'])

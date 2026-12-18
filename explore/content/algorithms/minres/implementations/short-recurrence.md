@@ -5,9 +5,9 @@ id: short-recurrence
 algorithm: minres
 title: MINRES with a short recurrence
 summary: Update two search directions using the Lanczos recurrence.
-status: outline
+status: ready
 order: 2
-requires_certificate: NLAlib.Krylov.OracleSolvers.minres_oracleCost
+requires_certificate: NLAlib.Krylov.OracleSolvers.minres_meets
 implementation_declarations:
 - NLAlib.Krylov.OracleSolvers.minres
 - NLAlib.Krylov.OracleSolvers.clear
@@ -24,7 +24,7 @@ arithmetic_models:
 
 ::: implementation
 id: short-recurrence-resources
-label: Resource bounds
+label: Main theorem
 title: MINRES with a short recurrence
 input:
 - name: $\mathbf{A}$
@@ -52,9 +52,11 @@ algorithm_sources:
 models:
   exact:
     assumptions: Start at zero and use exact local operations and a fixed matrix oracle.
-    accuracy: The real short recurrence agrees with the unpreconditioned Paige–Saunders recurrence, including at zero pivots. For symmetric invertible $\mathbf{A}$ it produces the zero-start GMRES iterate at every step. The routine has verified resource bounds. Its equivalence to this recurrence remains open.
+    accuracy: The routine returns the unpreconditioned Paige–Saunders iterate at every horizon, including at zero pivots. For symmetric invertible $\mathbf{A}$ the result equals the zero-start GMRES iterate.
     memory_notes: Count explicitly allocated entries above the input and output buffers. The bound excludes scratch internal to primitive kernels.
     sources:
+    - decl:NLAlib.Krylov.OracleSolvers.minres_meets
+    - decl:NLAlib.Krylov.OracleSolvers.minres_gmres_meets
     - decl:NLAlib.Krylov.OracleSolvers.shortState
     - decl:NLAlib.Krylov.OracleSolvers.shortStep
     - decl:NLAlib.Krylov.OracleSolvers.shortState_eq
