@@ -1362,7 +1362,9 @@ class Explorer:
     def write(self, path, title, body, active='', breadcrumb=''):
         body = statement_links(body)
         template = re.sub(r'<nav class="menu"[^>]*>.*?</nav>', navigation(active), self.template, flags=re.S)
-        page = re.sub(r'<main id="content">.*?</main>', lambda _: '<main id="content">' + breadcrumb + '<div class="page-heading"><h1 class="page-title">' + inline_title(mathematics(title)) + '</h1></div>' + body + '</main>', template, flags=re.S)
+        # A previously exported homepage carries its own editor ID. Drop it
+        # when replacing the body so the next export assigns this page's ID.
+        page = re.sub(r'<main id="content"[^>]*>.*?</main>', lambda _: '<main id="content">' + breadcrumb + '<div class="page-heading"><h1 class="page-title">' + inline_title(mathematics(title)) + '</h1></div>' + body + '</main>', template, flags=re.S)
         page = re.sub(r'<title>.*?</title>', lambda _: '<title>NLA-lib · Explorer' + (' · ' + html.escape(title) if path else '') + '</title>', page)
         page = re.sub(r'<meta name="description"[^>]*>', '', page)
         page = re.sub(r'<link rel="canonical"[^>]*>', '', page)

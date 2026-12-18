@@ -200,6 +200,16 @@ class MarkdownExplorerTests(unittest.TestCase):
         self.assertIn('reports an admission', body)
         self.assertNotIn('<strong>Theorem</strong>', body)
 
+    def test_rebuild_replaces_exported_homepage_and_its_editor_identity(self):
+        self.site.joinpath('index.html').write_text(
+            '<main id="content" data-editor-page="home" data-editor-readonly="true">Old homepage</main>')
+        Explorer(self.site, self.content).build()
+        rendered = (self.site / 'algorithms/lanczos/implementations/ordinary/index.html').read_text()
+        self.assertIn('Pseudocode will go here.', rendered)
+        self.assertNotIn('Old homepage', rendered)
+        self.assertNotIn('data-editor-page="home"', rendered)
+        self.assertNotIn('data-editor-readonly', rendered)
+
     def test_markdown_rebuild_refreshes_asset_versions(self):
         self.site.joinpath('index.html').write_text('<html><head><link href="/explore/cg-pilot.css?v=old"></head><body class="explore-pages"><main id="content"></main></body></html>')
         Explorer(self.site, self.content).build()
