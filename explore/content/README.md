@@ -516,6 +516,18 @@ For a checked standard scalar model, `library_model` names the Lean `declaration
 in the snapshot. For a custom model, set `custom_model: true` and describe its extra primitives
 or supplied prices in `model_note`. The selector displays a warning icon beside its title.
 
+For an exact batched routine using the library’s dense spectral oracle, put
+the qualified Lean definition in both `implementation_declarations` and the
+model’s `signature_routine`. The renderer checks the routine type against the
+compiled operations, including the extra sampling primitive for Gaussian
+starts. State the pricing and assumptions in `operation_guarantees`. Reserve
+`custom_model` for a contract that needs additional assumptions or operations.
+See the [model audit](../docs/design/routine-operation-model-audit.md).
+
+An analysis that depends on a theorem absent from earlier snapshots can use
+`requires_certificate` with its qualified theorem name. Verify that all other
+referenced declarations exist in every snapshot with that theorem.
+
 ## Programs and models of an implementation page
 
 An algorithm page is a named algorithm, with its attribution where the library cites one

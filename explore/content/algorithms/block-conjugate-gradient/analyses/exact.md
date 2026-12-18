@@ -6,6 +6,7 @@ algorithm: block-conjugate-gradient
 title: Block CG search spaces and orthogonality
 summary: A pseudoinverse allows the search block to lose rank.
 status: ready
+requires_certificate: NLAlib.Krylov.OracleSolvers.blockState_residual
 order: 0
 theory:
 - krylov-spaces

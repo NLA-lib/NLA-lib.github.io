@@ -21,7 +21,7 @@ implementation_declarations:
 arithmetic_models:
 - id: exact
   analyses: [rbki-sum/bounds]
-  custom_model: true
+  signature_routine: NLAlib.LowRank.Gaussian.rbkiSumFactors
   title: Exact real arithmetic with Gaussian tape and batched access
   guarantees: Draw independent standard normal words from the Gaussian stream. A forward batch returns $\mathbf{A}\mathbf{D}$ for the submitted block $\mathbf{D}$. An adjoint batch returns $\mathbf{A}^\top \mathbf{D}$. In a joint batch both inputs are fixed before either answer is available. Dense products and thin singular value decompositions are exact. Division is used only for nonzero singular values.
 ---
@@ -81,9 +81,7 @@ models:
       model_note: Only batched queries can read $\mathbf{A}$. The routine samples its own start. The execution guarantee
         holds for every tape. Local operations use exact real scalars, zero tests, dense products and thin SVD on stored
         matrices.
-      model_definition: |-
-        The [spectral oracle model](/explore/library/declarations/NLAlib.Ops.RealKernels.denseSpectralOracle/) extends dense spectral arithmetic with three kinds of batch. A forward batch returns $\mathbf{A}\mathbf{D}$, an adjoint batch returns $\mathbf{A}^\top \mathbf{E}$, and a joint batch fixes both inputs before either result is available. Each costs one pass, including an empty batch. Each column counts once in its own direction.
-
+      operation_guarantees: |-
         For local arithmetic, charge $2xyz$ for an $x\times y$ by $y\times z$ product and $\mathsf{S}(x,y)$ for the supplied cost of a thin SVD. Each scalar multiply or divide costs one. Copies, tests, constants and oracle calls contribute zero to this arithmetic total.
 
         One Gaussian tape read costs $w$ units. The sampling charge is separate from local arithmetic and matrix products.

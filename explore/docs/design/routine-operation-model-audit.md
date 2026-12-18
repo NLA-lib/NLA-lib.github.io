@@ -1,6 +1,36 @@
 # Operation models for Explorer routines
 
-The initial inventory covers the 36 ready implementation pages outside the two Shah pages. They expose 57 selector choices. A choice can govern multiple results, particularly on pivoting pages. Eight additional implementation pages are placeholders.
+The review at NLAlib `86d94c40` covers 91 ready implementation pages with
+114 arithmetic-model choices. The branch includes library main `0e96c121`
+and Explorer main `629a509`. Of these choices, 45 use the dense spectral
+oracle signature checked below, 24 explicitly declare a custom contract and
+the remaining 45 include registered certificates, scalar call checks and
+contract specializations. These counts describe different types of evidence.
+
+## Batched signature checks
+
+The library catalog entry `dense-spectral-oracles` is the local kernel family
+`Ops.RealKernels.denseSpectral`. The access model
+`Ops.RealKernels.denseSpectralOracle` adds `BatchedOperatorOp` for a hidden
+matrix. The distinction matters even if local SVD is the most expensive step.
+
+* 26 choices use `DenseSpectralOracleOp` directly. They cover 19 supplied-sketch
+  routines and seven solver implementations. Full-storage MINRES uses GMRES.
+* 19 Gaussian variants add `SampleOp` through `LowRank.Gaussian.Operation`.
+  They require a law on the tape and charge for draws and storage.
+* The Explorer checks the routine type and the composition of the operation
+  family from the export. The program theorems still supply the interpretation,
+  local prices, oracle counts and numerical guarantees. A matching signature
+  alone never earns a whole-program certificate.
+
+## Custom choices to review first
+
+| Implementation | Evidence and next decision |
+| --- | --- |
+| Arnoldi with retained images | The Lean routine is generic over scalar, BLAS1 and batched access. It can use a narrower set of operations than GMRES. Bind a concrete specialization before treating it as a fixed dense spectral routine. |
+| Girard–Hutchinson and Hutch++ | Both use the shared batch primitive. The former adds its own local operations and the latter adds index, BLAS and sampling operations. A common sampled interface should preserve the streaming and two-batch schedules. |
+| Block Golub–Kahan | The batched program combines `OrthOp`, sampling and batched access. The full-reorthogonalization driver uses a forward/adjoint pair and an extension contract. Both need an explicit justification for the extension cost and result. |
+| Shah supplied kernels, both radius policies | The supplied complex kernel contracts have separate numerical assumptions. Both scalar choices already have standard-model call checks. |
 
 ## Certified models
 
@@ -27,7 +57,7 @@ These are 16 certified assignments. On the pivoting pages the real model applies
 | Classical Gram–Schmidt, relative and standard | The first theorem accepts supplied BLAS error coefficients. The sequential and pairwise library contracts give particular coefficients. The linked standard implementation executes scalar arithmetic and has schedule-specific reduction bounds. |
 | Modified Gram–Schmidt, exact | Exact Level 1 BLAS supplies the real specialization. The theorem also permits complex words and Hermitian dot products. |
 | Two-pass basis extension, exact and standard | Exact Level 1 BLAS realizes the zero-threshold real theorem. The rounded theorem can use sequential relative BLAS subject to its pass, dimension and orthogonality budgets. |
-| Ordinary CG, exact, relative, standard. Full-reorthogonalization CG, exact | Level 1 BLAS and one matvec oracle. The relative CG theorem accepts caller-supplied allowances. The standard theorem derives the BLAS allowances from the rounding model and reduction schedule. |
+| Ordinary CG, exact and relative | Level 1 BLAS and one matvec oracle. The relative CG theorem accepts caller-supplied allowances. |
 | PCG, standard implementation, exact choice | Exact Level 1 BLAS and two exact matvec actions. The matrix and preconditioner have distinct contracts and call counts. |
 | Ordinary Lanczos, oracle BLAS and oracle arithmetic | BLAS and a normwise matvec oracle in the first choice. In the second, vector operations reduce to scalar arithmetic while matvec remains an oracle. |
 | Full-reorthogonalization Lanczos, exact and standard | Level 1 BLAS and a matvec oracle. The rounded theorem also constrains basis extension at each step. |
@@ -53,7 +83,7 @@ The Lean fixture checks the scalar and BLAS specializations for Givens rotation,
 
 ## Exact batched access
 
-The [coverage report](routine-coverage.md) tracks current algorithm pages. The initial inventory above also includes stored and rounded choices that retain their own contracts.
+The [coverage report](routine-coverage.md) tracks current algorithm pages. Stored and rounded choices retain their own contracts.
 
 A batch fixes all of its columns before receiving a response. The width counts products and a request counts one pass. A vector call is a width-one request. For PCG, `IndexedOracle` separates the system and applied inverse preconditioner. For Golub–Kahan, forward and adjoint requests refer to the same matrix. The cost tables separate local arithmetic from oracle work.
 
@@ -62,7 +92,7 @@ A batch fixes all of its columns before receiving a response. The width counts p
 | CG, PCG and Lanczos | Width-one wrappers reuse the vector routines. Query bounds use the iteration cap. |
 | Block Golub–Kahan | Each round submits a forward block and an adjoint block. |
 | Arnoldi | Modified Gram–Schmidt builds the basis and retains each image. The projection identity recovers the Hessenberg matrix. |
-| GMRES and MINRES | The zero-start solver applies the pseudoinverse of the retained images locally. The MINRES equivalence requires an invertible symmetric matrix. The cost is for full storage. |
+| GMRES and full-storage MINRES | The zero-start solver applies the pseudoinverse of the retained images locally. The MINRES equivalence requires an invertible symmetric matrix. The cost is for full storage. |
 | Generalized Nyström, randomized SVD and randomized block Krylov | Each Gaussian routine draws its starting blocks from the tape and calls the supplied-sketch routine. The two versions have identical query, pass and local arithmetic bounds. The Gaussian version also charges draws and scratch space for the blocks. |
 | Hutch++ and Girard–Hutchinson | Hutch++ submits two dependent batches. The streaming estimator submits one probe at a time. |
 

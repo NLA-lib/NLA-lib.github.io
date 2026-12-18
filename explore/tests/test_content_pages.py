@@ -71,6 +71,19 @@ class MarkdownExplorerTests(unittest.TestCase):
         self.assertNotIn('?model=other', links)
         self.assertNotIn('ordinary', explorer.render_body(explorer.pages['analysis:lanczos-fa/exact']))
 
+    def test_unpublished_analysis_is_hidden_on_older_snapshots(self):
+        self.page('lanczos.md', '{{ generated:analyses }}', kind='algorithm', id='lanczos', title='Lanczos')
+        self.page('exact.md', '{{ generated:analysis-applications }}', kind='analysis', id='exact',
+                  algorithm='lanczos', title='Exact Lanczos', requires_certificate='NLAlib.New.bound')
+        self.page('ordinary.md', kind='implementation', id='ordinary', algorithm='lanczos',
+                  title='Ordinary', arithmetic_models=[dict(id='exact', arithmetic='exact',
+                                                           analyses=['lanczos/exact'])])
+        explorer = Explorer(self.site, self.content)
+        self.assertNotIn('analysis:lanczos/exact', explorer.pages)
+        self.assertNotIn('/analyses/exact/', explorer.render_body(explorer.pages['algorithm:lanczos']))
+        model = explorer.pages['implementation:lanczos/ordinary'].meta['arithmetic_models'][0]
+        self.assertEqual(model['analyses'], [])
+
     def test_dependent_analysis_uses_qualified_identity(self):
         for parent, file in [('lanczos', 'lanczos.md'), ('lanczos-fa', 'fa.md')]:
             self.page(file, '{{ generated:analyses }}', kind='algorithm', id=parent, title=parent)

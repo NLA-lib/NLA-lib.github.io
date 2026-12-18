@@ -18,7 +18,7 @@ implementation_declarations:
 arithmetic_models:
 - id: exact
   analyses: [minres/exact]
-  custom_model: true
+  signature_routine: NLAlib.Krylov.OracleSolvers.minres
   title: Exact real arithmetic with batched matrix access
   guarantees: Count calls to a fixed hidden matrix and charge the local operations separately.
 ---
@@ -56,8 +56,8 @@ models:
   exact:
     contract:
       model_note: Only oracle calls can access the input matrix.
-      model_definition: Count $2n$ operations per dot product or axpy of length $n$, $n$ for division of a vector by
-        a scalar and one per scalar arithmetic operation. Copies, tests and literal loads are free in this arithmetic
+      operation_guarantees: Count $2n$ operations per dot product or axpy of length $n$, $n$ for division of a vector
+        by a scalar and one per scalar arithmetic operation. Copies, tests and literal loads are free in this arithmetic
         count.
     work:
       cost: Five vectors and twelve scalar cells suffice for all steps.

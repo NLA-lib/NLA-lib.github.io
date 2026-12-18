@@ -19,7 +19,7 @@ implementation_declarations:
 arithmetic_models:
 - id: exact
   analyses: [gmres/exact]
-  custom_model: true
+  signature_routine: NLAlib.Krylov.Arnoldi.gmres
   title: Exact real arithmetic with batched matrix access
   guarantees: Use exact real kernels. Each access to $\mathbf{A}$ is one forward batch of width one.
 ---
@@ -60,7 +60,7 @@ models:
   exact:
     contract:
       model_note: Use exact real kernels. Each access to $\mathbf{A}$ is one forward batch of width one.
-      model_definition: Count $2n$ for a dot product or an axpy, $n$ for scaling and one for a square root or negation.
+      operation_guarantees: Count $2n$ for a dot product or an axpy, $n$ for scaling and one for a square root or negation.
         Copies, tests and constants have zero arithmetic price. The static budget includes the guarded normalization
         even when a zero norm makes the routine skip it. Charge $2abc$ for multiplying $a\times b$ and $b\times c$ matrices.
         Write $S(n,k)$ for the chosen SVD price and $t=\min(n,k)$.

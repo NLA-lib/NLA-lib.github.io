@@ -203,9 +203,9 @@ def load_pages(directory, overrides=None):
         if meta['kind'] in {'implementation', 'analysis'} and not isinstance(meta.get('algorithm'), str):
             raise ValueError(f'{file}: {meta["kind"]} requires algorithm')
         if 'requires_certificate' in meta and (
-                meta['kind'] != 'implementation' or not isinstance(meta['requires_certificate'], str)
+                meta['kind'] not in {'implementation', 'analysis'} or not isinstance(meta['requires_certificate'], str)
                 or not re.fullmatch(r"NLAlib(?:\.[\w']+)+", meta['requires_certificate'])):
-            raise ValueError(f'{file}: requires_certificate needs a qualified implementation theorem')
+            raise ValueError(f'{file}: requires_certificate needs a qualified theorem')
         if meta.get('status', 'outline') not in {'ready', 'outline', 'placeholder'}:
             raise ValueError(f'{file}: invalid status')
         if not isinstance(meta.get('sections_collapsed', False), bool):
@@ -241,6 +241,10 @@ def load_pages(directory, overrides=None):
                     raise ValueError(f'{file}: requires_program needs a qualified library declaration')
                 if 'custom_model' in model and model['custom_model'] is not True:
                     raise ValueError(f'{file}: custom_model must be true when specified')
+                if 'signature_routine' in model and (
+                        model.get('custom_model') or model.get('library_model')
+                        or model['signature_routine'] not in meta.get('implementation_declarations', [])):
+                    raise ValueError(f'{file}: signature_routine must be a listed implementation without another model binding')
                 if 'library_model' in model:
                     library_model = model['library_model']
                     if (model.get('custom_model') or not isinstance(library_model, dict)
@@ -438,6 +442,11 @@ class Explorer:
         self.pages = {key: page for key, page in self.pages.items()
                       if 'requires_certificate' not in page.meta or
                       self.records['declarations'].get(page.meta['requires_certificate'], {}).get('kind') == 'theorem'}
+        # Older snapshots can predate the theorem for a linked mathematical analysis.
+        for page in self.pages.values():
+            for model in page.meta.get('arithmetic_models', []):
+                if 'analyses' in model:
+                    model['analyses'] = [key for key in model['analyses'] if 'analysis:' + key in self.pages]
         # A placeholder remains available when the pinned library lacks its successor.
         self.implementation_redirects = {}
         for key, page in list(self.pages.items()):

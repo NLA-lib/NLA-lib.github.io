@@ -6,6 +6,7 @@ algorithm: lsqr
 title: The LSQR normal residual
 summary: The next right bidiagonalization vector and two scalars determine whether the iterate has reached the minimum-norm solution.
 status: ready
+requires_certificate: NLAlib.Krylov.OracleSolvers.qrState_mem
 order: 0
 theory:
 - krylov-spaces

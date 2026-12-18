@@ -16,7 +16,7 @@ implementation_declarations:
 arithmetic_models:
 - id: exact
   analyses: [fom/exact]
-  custom_model: true
+  signature_routine: NLAlib.Krylov.OracleSolvers.fom
   title: Exact real arithmetic with batched matrix access
   guarantees: Count calls to a fixed hidden matrix and charge the local operations separately.
 ---
@@ -50,8 +50,8 @@ models:
   exact:
     contract:
       model_note: Only oracle calls can access the input matrix.
-      model_definition: Count $2n$ operations per dot product or axpy of length $n$, $n$ for division of a vector by
-        a scalar and one per scalar arithmetic operation. Copies, tests and literal loads are free in this arithmetic
+      operation_guarantees: Count $2n$ operations per dot product or axpy of length $n$, $n$ for division of a vector
+        by a scalar and one per scalar arithmetic operation. Copies, tests and literal loads are free in this arithmetic
         count. Charge $2abc$ for an $a\times b$ by $b\times c$ product. Write $J(t)=S(t,t)+t^2+2t^3$ for a square pseudoinverse
         with SVD price $S$.
     work:

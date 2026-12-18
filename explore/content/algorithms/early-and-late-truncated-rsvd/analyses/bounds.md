@@ -6,6 +6,7 @@ algorithm: early-and-late-truncated-rsvd
 title: Two truncations and the lifted approximation
 summary: Early truncation selects a subspace.
 status: ready
+requires_certificate: NLAlib.LowRank.Oracle.rangeProjector_leading
 order: 0
 theory:
 - singular-values

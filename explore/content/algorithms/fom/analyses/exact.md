@@ -6,6 +6,7 @@ algorithm: fom
 title: The exact FOM projection
 summary: Arnoldi reduces the problem to a small projected system.
 status: ready
+requires_certificate: NLAlib.Krylov.OracleSolvers.fom_eq
 order: 0
 theory:
 - krylov-spaces

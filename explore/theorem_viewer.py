@@ -138,6 +138,31 @@ def certified_profile(binding, declarations, algorithm_sources, legacy_profiles=
     return profile, summary
 
 
+def spectral_oracle_signature(routine, declarations):
+    """Check the compiled operation type, independently of any whole-run certificate."""
+    core = 'NLAlib.Ops.RealKernels.DenseSpectralOracleOp'
+    access = 'NLAlib.Ops.RealKernels.denseSpectralOracle'
+    sampled = 'NLAlib.LowRank.Gaussian.Operation'
+    def signature(name):
+        record = declarations.get(name, {})
+        if record.get('admission_reported'):
+            raise ValueError(f'uncertified operation signature for {name}')
+        return ' '.join(record.get('signature', '').replace('NLAlib.', '').split())
+
+    def uses(name, dependencies):
+        return dependencies <= set(declarations.get(name, {}).get('proof_or_value_dependencies', []))
+
+    sig = signature(routine)
+    op = sampled if sig.endswith('Ops.Routine LowRank.Gaussian.Operation Ops.CmpTst') else core
+    if (declarations.get(routine, {}).get('kind') != 'def'
+            or not sig.endswith('Ops.Routine ' + op.removeprefix('NLAlib.') + ' Ops.CmpTst')
+            or 'Ops.AccessModel Ops.RealKernels.DenseSpectralOracleOp Ops.CmpTst ' not in signature(access)
+            or not uses(core, {'NLAlib.Ops.BatchedOperatorOp', 'NLAlib.Ops.RealKernels.DenseSpectralOp'})
+            or (op == sampled and not uses(sampled, {core, 'NLAlib.Ops.SampleOp'}))):
+        raise ValueError(f'{routine} must use the compiled dense spectral oracle signature')
+    return op, access
+
+
 def selector_model_label(model, declarations):
     label = html.escape(model['title'])
     if model.get('custom_model'):
@@ -746,6 +771,16 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
     # The selected operation model owns its guarantees even when the program has no result.
     certified = {}
     for key, parts in panels.items():
+        if routine := models[key].get('signature_routine'):
+            op, access = spectral_oracle_signature(routine, declarations)
+            name = 'Dense spectral operations and batched matrix access'
+            if op == 'NLAlib.LowRank.Gaussian.Operation':
+                name += ' with a sampling tape'
+            parts['model_note'] = (f'<p><a href="/explore/library/declarations/{op}/">{name}</a>'
+                                   f' · <a href="/explore/library/declarations/{access}/">Base access model</a></p>'
+                                   '<p>Each batch counts as one pass, even at width zero. Each column counts '
+                                   'as one product in its direction. A joint batch fixes both inputs before '
+                                   'either answer is available.</p>' + parts.get('model_note', ''))
         if 'operation_signature' in models[key]:
             validate_inventory(variants[key].get('operations', data.get('operations', [])),
                                models[key]['operation_signature'])

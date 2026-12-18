@@ -6,6 +6,7 @@ algorithm: lsmr
 title: The LSMR normal residual
 summary: The normal residual factors into a scalar and a direction.
 status: ready
+requires_certificate: NLAlib.Krylov.OracleSolvers.mrState_mem
 order: 0
 theory:
 - krylov-spaces

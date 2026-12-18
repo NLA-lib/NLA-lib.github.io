@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 import yaml
 
 from content_pages import load_pages
-from theorem_viewer import BLOCK, model_available, render, selector_model_label, source_refs, theorem_data, validate_inventory
+from theorem_viewer import BLOCK, model_available, render, selector_model_label, spectral_oracle_signature, source_refs, theorem_data, validate_inventory
 from statement_sources import STATEMENT
 
 
@@ -28,6 +28,28 @@ class ExtendedImplementationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.pages = load_pages(CONTENT)
+
+    def test_batched_signature_requires_the_library_operations_and_tape(self):
+        core = 'NLAlib.Ops.RealKernels.DenseSpectralOracleOp'
+        access = 'NLAlib.Ops.RealKernels.denseSpectralOracle'
+        tape = 'NLAlib.LowRank.Gaussian.Operation'
+        routine = 'NLAlib.LowRank.Gaussian.rsvdFactors'
+        records = {
+            core: {'proof_or_value_dependencies': ['NLAlib.Ops.BatchedOperatorOp',
+                                                   'NLAlib.Ops.RealKernels.DenseSpectralOp']},
+            access: {'signature': 'model : Ops.AccessModel Ops.RealKernels.DenseSpectralOracleOp Ops.CmpTst P'},
+            tape: {'proof_or_value_dependencies': [core, 'NLAlib.Ops.SampleOp']},
+            routine: {'kind': 'def', 'signature': 'f : Ops.Routine LowRank.Gaussian.Operation Ops.CmpTst'},
+        }
+        self.assertEqual(spectral_oracle_signature(routine, records), (tape, access))
+        records[tape]['proof_or_value_dependencies'].pop()
+        with self.assertRaisesRegex(ValueError, 'signature'):
+            spectral_oracle_signature(routine, records)
+        records[routine]['signature'] = 'f : Ops.Routine Ops.RealKernels.DenseSpectralOracleOp Ops.CmpTst'
+        self.assertEqual(spectral_oracle_signature(routine, records), (core, access))
+        records[core]['proof_or_value_dependencies'].remove('NLAlib.Ops.BatchedOperatorOp')
+        with self.assertRaisesRegex(ValueError, 'signature'):
+            spectral_oracle_signature(routine, records)
 
     def test_krylov_links_add_accounting_only_to_the_exact_model(self):
         for family, name, old, routine in [

@@ -21,7 +21,7 @@ implementation_declarations:
 arithmetic_models:
 - id: exact
   analyses: [nystrom/bounds]
-  custom_model: true
+  signature_routine: NLAlib.LowRank.Gaussian.nystromFactors
   title: Exact real arithmetic with Gaussian tape and batched access
   guarantees: Draw independent standard normal words from the Gaussian stream. A forward batch returns $\mathbf{H}\mathbf{D}$ for the submitted block $\mathbf{D}$. For symmetric inputs this also equals $\mathbf{H}^\top \mathbf{D}$. Dense products and thin singular value decompositions are exact. Division is used only for nonzero singular values.
 ---
@@ -72,9 +72,7 @@ models:
       model_note: Only batched queries can read $\mathbf{H}$. The routine samples its own start. The execution guarantee
         holds for every tape. Local operations use exact real scalars, zero tests, dense products and thin SVD on stored
         matrices.
-      model_definition: |-
-        The [spectral oracle model](/explore/library/declarations/NLAlib.Ops.RealKernels.denseSpectralOracle/) extends dense spectral arithmetic with three kinds of batch. A forward batch returns $\mathbf{H}\mathbf{D}$, an adjoint batch returns $\mathbf{H}^\top \mathbf{E}$, and a joint batch fixes both inputs before either result is available. Each costs one pass, including an empty batch. Each column counts once in its own direction.
-
+      operation_guarantees: |-
         For local arithmetic, charge $2xyz$ for an $x\times y$ by $y\times z$ product and $\mathsf{S}(x,y)$ for the supplied cost of a thin SVD. Each scalar multiply or divide costs one. Copies, tests, constants and oracle calls contribute zero to this arithmetic total.
 
         One Gaussian tape read costs $w$ units. The sampling charge is separate from local arithmetic and matrix products.
