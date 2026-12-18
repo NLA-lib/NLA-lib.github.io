@@ -77,6 +77,9 @@ models:
       model_note: Only batched queries can read $\mathbf{A}$. The routine samples its own start. The execution guarantee
         holds for every tape. Local operations use exact real scalars, zero tests, dense products and thin SVD on stored
         matrices.
+      certified_model:
+        profile: dense-spectral-batched-sampled
+        algorithm: NLAlib.LowRank.Gaussian.Certification.rsvdAlgorithm
       operation_guarantees: |-
         For local arithmetic, charge $2xyz$ for an $x\times y$ by $y\times z$ product and $\mathsf{S}(x,y)$ for the supplied cost of a thin SVD. Each scalar multiply or divide costs one. Copies, tests, constants and oracle calls contribute zero to this arithmetic total.
 
@@ -145,6 +148,11 @@ models:
         **Gaussian error bound.** For $\ell\ge k+2$ the expected squared Frobenius error is at most $1+k/(\ell-k-1)$ times the optimal squared error at rank $k$.
 
         **Deviation probability.** The linked deviation bounds control both the squared Frobenius and squared spectral errors of the stored product.
+      finite_execution:
+        source: decl:NLAlib.LowRank.Gaussian.Certification.rsvd_checked
+        statement: The checked program terminates with the stated output under its model contracts. For a finite backend,
+          size admission, legal initial words, the primitive contracts and sufficient payload and instruction limits
+          give the same guarantee. The program budget includes control and workspace at the supplied prices.
       sources:
       - decl:NLAlib.LowRank.Gaussian.rsvdFactors_gaussian
       - decl:NLAlib.LowRank.Gaussian.measureReal_frobNorm_sub_rsvdFactors_sq_gt_le

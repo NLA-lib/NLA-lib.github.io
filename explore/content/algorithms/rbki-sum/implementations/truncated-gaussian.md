@@ -95,6 +95,9 @@ models:
       model_note: Only batched queries can read $\mathbf{A}$. The routine samples its own start. The execution guarantee
         holds for every tape. Local operations use exact real scalars, zero tests, dense products and thin SVD on stored
         matrices.
+      certified_model:
+        profile: dense-spectral-batched-sampled
+        algorithm: NLAlib.LowRank.Gaussian.Certification.lateRBKISumAlgorithm
       operation_guarantees: |-
         For local arithmetic, charge $2xyz$ for an $x\times y$ by $y\times z$ product and $\mathsf{S}(x,y)$ for the supplied cost of a thin SVD. Each scalar multiply or divide costs one. Copies, tests, constants and oracle calls contribute zero to this arithmetic total.
 
@@ -174,6 +177,11 @@ models:
         **Gaussian error bound.** For $r\ge1$, $\ell\ge k+2$, $p\ge k+j+2$ and $0<\gamma\le1$, the expected squared Frobenius error is at most the optimal squared rank-$k$ error times $1+\frac{2k\gamma}{j+1}+\frac{4k\exp(-2\sqrt{2}(r+d-1)\sqrt{\gamma})}{\ell-k-1}+\frac{4(k+j)\exp(-3(r-1))}{p-k-j-1}$.
 
         **Deviation probability.** For $0<\varepsilon\le1$ and $\delta>0$, the linked depth and width conditions give Frobenius error at most $1+\varepsilon$ times the optimal error with probability at least $1-\delta$. The extra width and longer depth scale with $\varepsilon^{-1/3}$ up to logarithms.
+      finite_execution:
+        source: decl:NLAlib.LowRank.Gaussian.Certification.lateRBKISum_checked
+        statement: The checked program terminates with the stated output under its model contracts. For a finite backend,
+          size admission, legal initial words, the primitive contracts and sufficient payload and instruction limits
+          give the same guarantee. The program budget includes control and workspace at the supplied prices.
       sources:
       - decl:NLAlib.LowRank.Gaussian.lateRBKISumFactors_gaussian
       - decl:NLAlib.LowRank.Gaussian.integral_frobNorm_sub_lateRBKISumFactors_sq_le

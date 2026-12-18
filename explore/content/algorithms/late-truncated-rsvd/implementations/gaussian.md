@@ -91,6 +91,9 @@ models:
       model_note: Only batched queries can read $\mathbf{A}$. The routine samples its own start. The execution guarantee
         holds for every tape. Local operations use exact real scalars, zero tests, dense products and thin SVD on stored
         matrices.
+      certified_model:
+        profile: dense-spectral-batched-sampled
+        algorithm: NLAlib.LowRank.Gaussian.Certification.lateRSVDAlgorithm
       operation_guarantees: |-
         For local arithmetic, charge $2xyz$ for an $x\times y$ by $y\times z$ product and $\mathsf{S}(x,y)$ for the supplied cost of a thin SVD. Each scalar multiply or divide costs one. Copies, tests, constants and oracle calls contribute zero to this arithmetic total.
 
@@ -171,6 +174,11 @@ models:
         **Deviation probability.** The spectral deviation inequality holds for every optimal cut, including ties.
 
         **Necessary width.** Suppose the squared Frobenius error is within a factor $1+\varepsilon$ of optimal with probability at least $1/2$ for every real symmetric input of order $k+3\lfloor k/(8\varepsilon)\rfloor$. For $0<\varepsilon\le\min(1/6500,k/14000)$, the first sketch must have $\ell>k/(12800\varepsilon)$ columns. This hypothesis includes indefinite inputs.
+      finite_execution:
+        source: decl:NLAlib.LowRank.Gaussian.Certification.lateRSVD_checked
+        statement: The checked program terminates with the stated output under its model contracts. For a finite backend,
+          size admission, legal initial words, the primitive contracts and sufficient payload and instruction limits
+          give the same guarantee. The program budget includes control and workspace at the supplied prices.
       sources:
       - decl:NLAlib.LowRank.Gaussian.lateRSVDFactors_gaussian
       - decl:NLAlib.LowRank.Gaussian.measureReal_specNorm_sub_lateRSVDFactors_sq_gt_le

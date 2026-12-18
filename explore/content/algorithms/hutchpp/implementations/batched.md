@@ -23,7 +23,6 @@ implementation_declarations:
 arithmetic_models:
 - id: exact
   analyses: [hutchpp/bounds]
-  custom_model: true
   title: Exact real arithmetic with batched matrix access
   guarantees: Only the batched oracle reads $\mathbf{A}$. Sampling, basis construction and contractions use local operations.
 ---
@@ -64,7 +63,10 @@ models:
     contract:
       model_note: Only the batched oracle reads $\mathbf{A}$. Sampling, basis construction and contractions use local
         operations.
-      model_definition: Charge $2n$ per dot product or axpy, $n$ per scaling and one per scalar arithmetic operation
+      certified_model:
+        profile: blas-batched-indexed
+        algorithm: NLAlib.HutchPlusPlus.Oracle.Certification.algorithm
+      operation_guarantees: Charge $2n$ per dot product or axpy, $n$ per scaling and one per scalar arithmetic operation
         or square root. Exclude tests, constants, dimension conversion, sampling, copies and oracle work.
     work:
       cost: There are $p=k(k-1)/2+k\ell$ projections, each costing $4n+1$. Normalizations cost at most $k(3n+1)$. The
@@ -109,6 +111,11 @@ models:
         t=\operatorname{tr}(\mathbf{Q}^\top\mathbf{A}\mathbf{Q})+
         \frac{1}{\ell}\operatorname{tr}(\mathbf{W}^\top\mathbf{A}\mathbf{W}).
         $$
+      finite_execution:
+        source: decl:NLAlib.HutchPlusPlus.Oracle.Certification.run_checked
+        statement: The checked program terminates with the stated output under its model contracts. For a finite backend,
+          size admission, legal initial words, the primitive contracts and sufficient payload and instruction limits
+          give the same guarantee. The program budget includes control and workspace at the supplied prices.
       sources:
       - decl:NLAlib.HutchPlusPlus.Oracle.estimate_meets
       - decl:NLAlib.HutchPlusPlus.estimateRoutineWith_meets

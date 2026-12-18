@@ -81,6 +81,9 @@ models:
       model_note: Only batched queries can read $\mathbf{A}$. The routine samples its own start. The execution guarantee
         holds for every tape. Local operations use exact real scalars, zero tests, dense products and thin SVD on stored
         matrices.
+      certified_model:
+        profile: dense-spectral-batched-sampled
+        algorithm: NLAlib.LowRank.Gaussian.Certification.rbkiSumAlgorithm
       operation_guarantees: |-
         For local arithmetic, charge $2xyz$ for an $x\times y$ by $y\times z$ product and $\mathsf{S}(x,y)$ for the supplied cost of a thin SVD. Each scalar multiply or divide costs one. Copies, tests, constants and oracle calls contribute zero to this arithmetic total.
 
@@ -148,6 +151,11 @@ models:
         Write $\mathbf{P}_{\mathbf{D}}$ for the orthogonal projector onto the column space of $\mathbf{D}$. Let $\mathbf{K}_s(\mathbf{M},\mathbf{D})=[\mathbf{D},\mathbf{M}\mathbf{D},\ldots,\mathbf{M}^{s-1}\mathbf{D}]$ with zero columns at $s=0$. The run succeeds and returns $\mathbf{U}\mathbf{V}^\top=\mathbf{P}_{\mathbf{A}[\mathbf{K}_{r+d}(\mathbf{A}^\top \mathbf{A},\mathbf{X}),\,\mathbf{K}_r(\mathbf{A}^\top \mathbf{A},\mathbf{S})]} \mathbf{A}$. The cursor advances by $n\ell+np$ positions. Cells outside the output block are preserved.
 
         **Gaussian error bound.** For $r\ge1$, $\ell\ge k+2$, $p\ge k+j+2$ and $0<\gamma\le1$, the expected squared Frobenius error is at most the optimal squared rank-$k$ error times $1+\frac{2k\gamma}{j+1}+\frac{4k\exp(-2\sqrt{2}(r+d-1)\sqrt{\gamma})}{\ell-k-1}+\frac{4(k+j)\exp(-3(r-1))}{p-k-j-1}$.
+      finite_execution:
+        source: decl:NLAlib.LowRank.Gaussian.Certification.rbkiSum_checked
+        statement: The checked program terminates with the stated output under its model contracts. For a finite backend,
+          size admission, legal initial words, the primitive contracts and sufficient payload and instruction limits
+          give the same guarantee. The program budget includes control and workspace at the supplied prices.
       sources:
       - decl:NLAlib.LowRank.Gaussian.rbkiSumFactors_gaussian
       - decl:NLAlib.LowRank.Gaussian.integral_frobNorm_sub_rbkiSumFactors_sq_le

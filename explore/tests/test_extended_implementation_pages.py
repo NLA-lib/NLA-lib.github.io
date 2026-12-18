@@ -51,6 +51,28 @@ class ExtendedImplementationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'signature'):
             spectral_oracle_signature(routine, records)
 
+    def test_tape_certificate_needs_both_constructors_and_the_actual_routine(self):
+        from theorem_viewer import certified_profile
+        core = 'NLAlib.Ops.RealKernels.SpectralPrices.model'
+        extension = 'NLAlib.Ops.AccessModel.withSamples'
+        supplied = 'NLAlib.LowRank.Oracle.rsvdFactors'
+        sampled = 'NLAlib.LowRank.Gaussian.rsvdFactors'
+        binding = {'profile': 'sampled', 'algorithm': 'NLAlib.Gaussian.algorithm'}
+        record = {'kind': 'def', 'statement_dependencies': [core, extension, sampled],
+                  'signature': 'Gaussian.algorithm : Ops.Algorithm ((price.model inputs A).withSamples draw) S'}
+        records = {binding['algorithm']: record,
+                   core: {'certificate_profiles': {'base': ('Base', (core,))}},
+                   extension: {'certificate_profiles': {'sampled': ('Sampling', (extension, core))}}}
+        sources = ['decl:' + sampled, 'decl:' + supplied]
+        self.assertEqual(certified_profile(binding, records, sources), ('sampled', 'Sampling'))
+        with self.assertRaises(ValueError):
+            certified_profile(binding, records, sources[::-1])
+        with self.assertRaises(ValueError):
+            certified_profile({**binding, 'profile': 'base'}, records, sources)
+        record['statement_dependencies'].remove(extension)
+        with self.assertRaises(ValueError):
+            certified_profile(binding, records, sources)
+
     def test_krylov_links_add_accounting_only_to_the_exact_model(self):
         for family, name, old, routine in [
             ('conjugate-gradient', 'ordinary', 'batched', 'cg'),

@@ -79,6 +79,9 @@ models:
       model_note: Only batched queries can read $\mathbf{H}$. The routine samples its own start. The execution guarantee
         holds for every tape. Local operations use exact real scalars, zero tests, dense products and thin SVD on stored
         matrices.
+      certified_model:
+        profile: dense-spectral-batched-sampled
+        algorithm: NLAlib.LowRank.Gaussian.Certification.nystromSIAlgorithm
       operation_guarantees: |-
         For local arithmetic, charge $2xyz$ for an $x\times y$ by $y\times z$ product and $\mathsf{S}(x,y)$ for the supplied cost of a thin SVD. Each scalar multiply or divide costs one. Copies, tests, constants and oracle calls contribute zero to this arithmetic total.
 
@@ -145,6 +148,11 @@ models:
         Take $\mathbf{D}=\mathbf{H}^q\mathbf{X}$. The run succeeds and returns $\mathbf{U}\mathbf{V}^\top=\mathbf{H}\mathbf{D}(\mathbf{D}^\top \mathbf{H}\mathbf{D})^\dagger \mathbf{D}^\top \mathbf{H}$. The cursor advances by $n\ell$ positions. Cells outside the output block are preserved.
 
         **Gaussian error bound.** For positive semidefinite $\mathbf{H}$, $\ell\ge k+2$, $\eta>0$, write $E=(1+\eta)^2\sigma_{k+1}(\mathbf{H})+c\frac{k}{\ell-k-1}\|\mathbf{H}-[\mathbf{H}]_k\|_*$ with $c=\exp(-8q\eta/(2+\eta))$. The expected spectral error is at most $E$. Singular values here start at index one.
+      finite_execution:
+        source: decl:NLAlib.LowRank.Gaussian.Certification.nystromSI_checked
+        statement: The checked program terminates with the stated output under its model contracts. For a finite backend,
+          size admission, legal initial words, the primitive contracts and sufficient payload and instruction limits
+          give the same guarantee. The program budget includes control and workspace at the supplied prices.
       sources:
       - decl:NLAlib.LowRank.Gaussian.nystromSIFactors_gaussian
       - decl:NLAlib.LowRank.Gaussian.integral_specNorm_sub_nystromSIFactors_le

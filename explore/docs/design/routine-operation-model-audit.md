@@ -1,36 +1,31 @@
 # Operation models for Explorer routines
 
-The review at NLAlib `86d94c40` covers 91 ready implementation pages with
-114 arithmetic-model choices. The branch includes library main `0e96c121`
-and Explorer main `629a509`. Of these choices, 45 use the dense spectral
-oracle signature checked below, 24 explicitly declare a custom contract and
-the remaining 45 include registered certificates, scalar call checks and
-contract specializations. These counts describe different types of evidence.
+The batched migration covers 49 implementation pages. Twenty arithmetic choices
+elsewhere still declare custom contracts. The snapshot determines which
+certificates are available.
 
-## Batched signature checks
+## Batched execution certificates
 
-The library catalog entry `dense-spectral-oracles` is the local kernel family
-`Ops.RealKernels.denseSpectral`. The access model
-`Ops.RealKernels.denseSpectralOracle` adds `BatchedOperatorOp` for a hidden
-matrix. The distinction matters even if local SVD is the most expensive step.
+The routine signature identifies the permitted operations. The compiled
+`Ops.Algorithm` ties a routine to a model, input slots, output predicate
+and resource budget. The Explorer checks both the model and the cited
+program. The finite execution theorem states the additional backend conditions.
 
-* 26 choices use `DenseSpectralOracleOp` directly. They cover 19 supplied-sketch
-  routines and seven solver implementations. Full-storage MINRES uses GMRES.
-* 19 Gaussian variants add `SampleOp` through `LowRank.Gaussian.Operation`.
-  They require a law on the tape and charge for draws and storage.
-* The Explorer checks the routine type and the composition of the operation
-  family from the export. The program theorems still supply the interpretation,
-  local prices, oracle counts and numerical guarantees. A matching signature
-  alone never earns a whole-program certificate.
+| Pages | Registered model | Execution evidence |
+| --- | --- | --- |
+| 19 supplied-sketch methods | `dense-spectral-batched` | One or two stored sketches, a hidden matrix and a factor pair. |
+| 19 Gaussian methods | `dense-spectral-batched-sampled` | The program fills its sketches from the tape. Execution is pointwise. Gaussian claims use a separate law. |
+| Seven projected or recurrence solvers | `dense-spectral-batched` | Six distinct solvers. Full-storage MINRES uses GMRES under the additional equivalence hypotheses. |
+| Arnoldi with retained images | `blas-batched` | The basis uses vector kernels and width-one products. A second spectral specialization supports the solver family. |
+| Girard–Hutchinson | `blas-batched-sampled` | The scalar draw loop implements each probe. The streaming schedule uses one pass per probe. |
+| Block Golub–Kahan | `blas-batched-sampled` | Linked CGS2 at threshold zero keeps both block calls per round and charges both local passes. |
+| Hutch++ | `blas-batched-indexed` | The same scalar, vector, batch and tape contracts with dimension conversion. The two submissions are dependent. |
 
-## Custom choices to review first
-
-| Implementation | Evidence and next decision |
-| --- | --- |
-| Arnoldi with retained images | The Lean routine is generic over scalar, BLAS1 and batched access. It can use a narrower set of operations than GMRES. Bind a concrete specialization before treating it as a fixed dense spectral routine. |
-| Girard–Hutchinson and Hutch++ | Both use the shared batch primitive. The former adds its own local operations and the latter adds index, BLAS and sampling operations. A common sampled interface should preserve the streaming and two-batch schedules. |
-| Block Golub–Kahan | The batched program combines `OrthOp`, sampling and batched access. The full-reorthogonalization driver uses a forward/adjoint pair and an extension contract. Both need an explicit justification for the extension cost and result. |
-| Shah supplied kernels, both radius policies | The supplied complex kernel contracts have separate numerical assumptions. Both scalar choices already have standard-model call checks. |
+The weighted manifest includes control, scratch and the caller's prices.
+Page arithmetic totals use the stated pricing conventions. An oracle call
+can have zero local arithmetic cost while still charging its pass and columns.
+The supplied complex kernels in Shah's two radius policies retain their
+separate numerical assumptions.
 
 ## Certified models
 
@@ -44,7 +39,7 @@ The Explorer marks a result **Library model** when its compiled Lean algorithm c
 | Ordinary CG, ordinary Lanczos and full-reorthogonalization Lanczos, stored-scalar choices | Real scalar arithmetic, adversarial relative | The counted scalar certificates use `RoundedScalarBlas.model`. Matrix products and vector updates are linked to scalar routines. |
 | Stored rounded zero-start PCG | Real scalar arithmetic, adversarial relative | The stored PCG certificate uses `RoundedScalarBlas.model` for both matrix applications and for the vector operations. |
 
-These are 16 certified assignments. On the pivoting pages the real model applies to the factorization result. The separate native-launch results also require unsigned index widths, representability, typed buffers and successful bounded execution. A finite execution theorem about an implementation does not change the primitive model of the abstract factorization proof.
+These are 16 additional certified assignments. On the pivoting pages the real model applies to the factorization result. The separate native-launch results also require unsigned index widths, representability, typed buffers and successful bounded execution. A finite execution theorem about an implementation does not change the primitive model of the abstract factorization proof.
 
 ## Contract specializations and compositions
 
@@ -74,7 +69,7 @@ The Lean fixture checks the scalar and BLAS specializations for Givens rotation,
 | Right-looking Cholesky, finite range | Its guarded arithmetic admits additive underflow error and can fail on a range violation. |
 | Modified Gram–Schmidt, scalar | Even over real inputs the linked program contains a conjugation opcode. For complex inputs conjugation also changes the value. |
 | Colbrook Schur, supplied kernels. Sampled QR deflation, word and Gaussian choices | Packed-complex matrix kernels, supplied prices and tape reads. Colbrook uses a triangular solve. Deflation uses full QR and multiplication. Its probabilistic guarantee additionally requires a Gaussian tape law. The catalog dense factorization tier gives exact real kernel identities. |
-| Golub–Kahan, exact and rounded | The registered forward and adjoint oracle supplies both actions of one matrix, with separate prices. Both schedules use a basis-extension contract. The rounded choice also needs its extension error parameters. |
+| Golub–Kahan, column-at-a-time exact and rounded | The registered forward and adjoint oracle supplies both actions of one matrix, with separate prices. Both schedules use a basis-extension contract. The rounded choice also needs its extension error parameters. |
 | Capped Newton–Schulz, word and guarded | The word model supplies a matrix product on stored entries. The guarded Hermitian analysis adds range and product-error assumptions. |
 | Iterative refinement, three operations and three precisions | One implementation assumes error laws for a residual, a correction solve and an update. The other uses distinct precisions in the numerical phases. A triangular-solve primitive or one scalar roundoff parameter cannot express these guarantees. |
 | SmallEig inverse iteration. BGS III choices in dense Schur, dense eigendecomposition and rounded shifted QR | The fixed SmallEig model includes an exact polar-disk sampler with a unit call price, alongside scalar arithmetic, indices and tape reads. Separate elementary-function implementations compute the sample from two uniform words. Their sampler execution, local rounding and disk avoidance bounds are proved. The original whole-solver probability bounds still apply to the exact-sampler programs. |
@@ -96,7 +91,7 @@ A batch fixes all of its columns before receiving a response. The width counts p
 | Generalized Nyström, randomized SVD and randomized block Krylov | Each Gaussian routine draws its starting blocks from the tape and calls the supplied-sketch routine. The two versions have identical query, pass and local arithmetic bounds. The Gaussian version also charges draws and scratch space for the blocks. |
 | Hutch++ and Girard–Hutchinson | Hutch++ submits two dependent batches. The streaming estimator submits one probe at a time. |
 
-## Remaining Krylov work
+## Krylov coverage
 
 Block CG, FOM, short-recurrence MINRES, LSQR and LSMR have fixed-step routines with query, arithmetic and workspace proofs. All five have exact output proofs. FOM returns the Galerkin iterate, short MINRES returns the Paige–Saunders iterate, and the other three return their respective block or bidiagonal recurrence solutions. Selective reorthogonalization still needs execution evidence. Ritz value bounds for a supplied subspace leave the computation of the projected eigenpairs to be implemented.
 

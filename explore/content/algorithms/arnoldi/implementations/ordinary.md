@@ -17,7 +17,6 @@ implementation_declarations:
 arithmetic_models:
 - id: exact
   analyses: [arnoldi/exact]
-  custom_model: true
   title: Exact real arithmetic with batched matrix access
   guarantees: Use exact real kernels. Each access to $\mathbf{A}$ is one forward batch of width one.
 ---
@@ -54,7 +53,10 @@ models:
   exact:
     contract:
       model_note: Use exact real kernels. Each access to $\mathbf{A}$ is one forward batch of width one.
-      model_definition: Count $2n$ for a dot product or an axpy, $n$ for scaling and one for a square root or negation.
+      certified_model:
+        profile: blas-batched
+        algorithm: NLAlib.Krylov.Arnoldi.Certification.algorithm
+      operation_guarantees: Count $2n$ for a dot product or an axpy, $n$ for scaling and one for a square root or negation.
         Copies, tests and constants have zero arithmetic price. The static budget includes the guarded normalization
         even when a zero norm makes the routine skip it.
     work:
@@ -95,6 +97,11 @@ models:
       accuracy: The outputs are the modified Gram–Schmidt Arnoldi basis and $\mathbf{Y}=\mathbf{A}\mathbf{V}_k$, where
         $\mathbf{V}_k$ consists of the first $k$ columns. Their product $\mathbf{V}^{\top}\mathbf{Y}$ equals the Arnoldi
         Hessenberg matrix.
+      finite_execution:
+        source: decl:NLAlib.Krylov.Arnoldi.Certification.run_checked
+        statement: The checked program terminates with the stated output under its model contracts. For a finite backend,
+          size admission, legal initial words, the primitive contracts and sufficient payload and instruction limits
+          give the same guarantee. The program budget includes control and workspace at the supplied prices.
       sources:
       - decl:NLAlib.Krylov.Arnoldi.basis_meets
       - decl:NLAlib.Krylov.Arnoldi.projected_eq

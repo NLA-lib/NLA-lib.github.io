@@ -60,6 +60,9 @@ models:
   exact:
     contract:
       model_note: Use exact real kernels. Each access to $\mathbf{A}$ is one forward batch of width one.
+      certified_model:
+        profile: dense-spectral-batched
+        algorithm: NLAlib.Krylov.OracleSolvers.Certification.gmresAlgorithm
       operation_guarantees: Count $2n$ for a dot product or an axpy, $n$ for scaling and one for a square root or negation.
         Copies, tests and constants have zero arithmetic price. The static budget includes the guarded normalization
         even when a zero norm makes the routine skip it. Charge $2abc$ for multiplying $a\times b$ and $b\times c$ matrices.
@@ -104,6 +107,11 @@ models:
     result:
       assumptions: Take $\mathbf{A}$ symmetric and invertible, use the identity preconditioner and start at zero.
       accuracy: The returned vector equals the iterate of the unpreconditioned MINRES recurrence at step $k$.
+      finite_execution:
+        source: decl:NLAlib.Krylov.OracleSolvers.Certification.gmres_checked
+        statement: The checked program terminates with the stated output under its model contracts. For a finite backend,
+          size admission, legal initial words, the primitive contracts and sufficient payload and instruction limits
+          give the same guarantee. The program budget includes control and workspace at the supplied prices.
       sources:
       - decl:NLAlib.Krylov.Arnoldi.gmres_meets
       - decl:NLAlib.Krylov.Arnoldi.basis_meets

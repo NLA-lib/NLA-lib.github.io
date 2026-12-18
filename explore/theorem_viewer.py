@@ -108,6 +108,58 @@ def model_available(model, declarations):
     return True
 
 
+def fixed_profile(signature, record, declarations, profile):
+    """Match the model argument of Ops.Algorithm, including Lean's field notation."""
+    result = re.search(r': Ops\.Algorithm (\(.+)', signature)
+    if not result:
+        return None
+    depth = 0
+    for end, char in enumerate(result[1]):
+        depth += (char == '(') - (char == ')')
+        if depth == 0:
+            break
+    else:
+        return None
+    term = result[1][:end + 1]
+    deps = set(record.get('statement_dependencies', []))
+    head = re.match(r'\(([\w.]+)', term)
+    if head:
+        # A named specialization can close over the input layout and prices.
+        alias = 'NLAlib.' + head[1]
+        model = declarations.get(alias, {})
+        if alias in deps and model.get('kind') == 'def' and not model.get('admission_reported'):
+            if 'Ops.AccessModel ' in model.get('signature', '') and not model.get('certificate_profiles'):
+                deps = set(model.get('proof_or_value_dependencies', []))
+                term = None
+    for name in deps:
+        entry = declarations.get(name, {}).get('certificate_profiles', {}).get(profile)
+        if not entry:
+            continue
+        summary, constructors = entry
+        if not set(constructors) <= deps:
+            continue
+        if any(declarations.get(c, {}).get('admission_reported') for c in constructors):
+            continue
+        if term is None:
+            # A composed access model must use exactly the registered constructors.
+            actual = {c for c in deps if declarations.get(c, {}).get('certificate_profiles')}
+            if actual == set(constructors):
+                return profile, summary
+            continue
+        base = constructors[-1].removeprefix('NLAlib.')
+        # Lean prints either the qualified model or a prices argument followed by .model.
+        base_pattern = re.escape(base)
+        if base.endswith('.model'):
+            base_pattern += r'|\w+\.model'
+        pattern = r'\((?:' + base_pattern + r') [^()]+\)'
+        if len(constructors) == 2:
+            extension = re.escape(constructors[0].split('.')[-1])
+            pattern = r'\(' + pattern + r'\.' + extension + r' \w+\)'
+        if re.fullmatch(pattern, term):
+            return profile, summary
+    return None
+
+
 def certified_profile(binding, declarations, algorithm_sources, legacy_profiles=None):
     """Resolve the result type of a compiled Ops.Algorithm, following a direct model alias."""
     profile, certificate = binding['profile'], binding['algorithm']
@@ -117,10 +169,15 @@ def certified_profile(binding, declarations, algorithm_sources, legacy_profiles=
     if not record:
         return None
     signature = ' '.join(record.get('signature', '').split()).replace('NLAlib.', '')
-    match = re.search(r': Ops\.Algorithm \(([\w.]+)', signature)
+    match = re.search(r': Ops\.Algorithm \(+([\w.]+)', signature)
     if not match or record.get('admission_reported') or record.get('kind') != 'def':
         raise ValueError(f'{certificate} must be a compiled Ops.Algorithm')
     routines = {ref.removeprefix('decl:') for ref in algorithm_sources if ref.startswith('decl:')}
+    fixed = fixed_profile(signature, record, declarations, profile)
+    if fixed:
+        if not algorithm_sources or algorithm_sources[0].removeprefix('decl:') not in record.get('statement_dependencies', []):
+            raise ValueError(f'{certificate} must certify the first cited implementation')
+        return fixed
     if not routines.intersection(record.get('proof_or_value_dependencies', [])):
         raise ValueError(f'{certificate} must use a cited implementation of this result')
     name = 'NLAlib.' + match[1]
@@ -771,13 +828,17 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
     # The selected operation model owns its guarantees even when the program has no result.
     certified = {}
     for key, parts in panels.items():
+        original_note = parts.get('model_note', '')
         if routine := models[key].get('signature_routine'):
             op, access = spectral_oracle_signature(routine, declarations)
             name = 'Dense spectral operations and batched matrix access'
             if op == 'NLAlib.LowRank.Gaussian.Operation':
                 name += ' with a sampling tape'
+            base = declarations[access].get('operation_model_profile')
+            base_url = (f'/explore/operation-models/{base[0]}/' if base
+                        else f'/explore/library/declarations/{access}/')
             parts['model_note'] = (f'<p><a href="/explore/library/declarations/{op}/">{name}</a>'
-                                   f' · <a href="/explore/library/declarations/{access}/">Base access model</a></p>'
+                                   f' · <a href="{html.escape(base_url, quote=True)}">Base access model</a></p>'
                                    '<p>Each batch counts as one pass, even at width zero. Each column counts '
                                    'as one product in its direction. A joint batch fixes both inputs before '
                                    'either answer is available.</p>' + parts.get('model_note', ''))
@@ -795,13 +856,20 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
                         if isinstance(declarations, dict) else None)
             if verified:
                 profile = verified
+                if models[key].get('signature_routine'):
+                    require(implementations[0] == 'decl:' + routine, 'signature and certificate must use the same routine')
+                    parts['model_note'] = original_note
                 certified[key] = binding['algorithm']
                 sources.add(binding['algorithm'])
         if profile and profile[1]:
-            if parts.get('model_note') and parts.get('algorithm'):
-                parts['algorithm'] += parts['model_note']
+            note = parts.get('model_note', '')
+            if note and parts.get('algorithm'):
+                parts['algorithm'] += note
+                note = ''
             parts['model_note'] = ('<p>' + html.escape(profile[1]) + ' <a href="/explore/operation-models/' +
-                                   html.escape(profile[0], quote=True) + '/">Model details</a></p>')
+                                   html.escape(profile[0], quote=True) + '/">Model details</a></p>' + note)
+            if variants[key].get('operation_guarantees'):
+                parts['model_note'] += markdown(variants[key]['operation_guarantees'])
         if key in certified:
             parts['model_note'] += '<p><a href="/explore/library/declarations/' + html.escape(certified[key], quote=True) + '/">Lean algorithm certificate</a></p>'
         if 'model_definition' in variants[key]:
@@ -824,6 +892,8 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
     control = ''
     if variants:
         labels = {key: selector_model_label(models[key], declarations) for key in variants}
+        for key in certified:
+            labels[key] += ' <span class="theorem-model-origin" title="Certified library model">Library</span>'
         model_names = ' / '.join(labels.values())
         if len(variants) > 1:
             choices = ''.join('<li><label><input class="visually-hidden" type="radio" name="model-' + id_ + '" value="' + key + '"' +

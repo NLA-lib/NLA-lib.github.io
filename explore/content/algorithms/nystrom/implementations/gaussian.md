@@ -72,6 +72,9 @@ models:
       model_note: Only batched queries can read $\mathbf{H}$. The routine samples its own start. The execution guarantee
         holds for every tape. Local operations use exact real scalars, zero tests, dense products and thin SVD on stored
         matrices.
+      certified_model:
+        profile: dense-spectral-batched-sampled
+        algorithm: NLAlib.LowRank.Gaussian.Certification.nystromAlgorithm
       operation_guarantees: |-
         For local arithmetic, charge $2xyz$ for an $x\times y$ by $y\times z$ product and $\mathsf{S}(x,y)$ for the supplied cost of a thin SVD. Each scalar multiply or divide costs one. Copies, tests, constants and oracle calls contribute zero to this arithmetic total.
 
@@ -140,6 +143,11 @@ models:
         **Gaussian error bound.** For positive semidefinite $\mathbf{H}$ and $\ell\ge k+2$ the expected nuclear norm error is at most $1+k/(\ell-k-1)$ times the nuclear norm of the rank-$k$ tail.
 
         **Deviation probability.** For a positive semidefinite input the spectral deviation inequality bounds the probability of exceeding a threshold set by the nuclear tail and first omitted singular value.
+      finite_execution:
+        source: decl:NLAlib.LowRank.Gaussian.Certification.nystrom_checked
+        statement: The checked program terminates with the stated output under its model contracts. For a finite backend,
+          size admission, legal initial words, the primitive contracts and sufficient payload and instruction limits
+          give the same guarantee. The program budget includes control and workspace at the supplied prices.
       sources:
       - decl:NLAlib.LowRank.Gaussian.nystromFactors_gaussian
       - decl:NLAlib.LowRank.Gaussian.measureReal_specNorm_sub_nystromFactors_gt_le

@@ -522,6 +522,14 @@ model’s `signature_routine`. The renderer checks the routine type against the
 compiled operations, including the extra sampling primitive for Gaussian
 starts. State the pricing and assumptions in `operation_guarantees`. Reserve
 `custom_model` for a contract that needs additional assumptions or operations.
+In the same record put the routine first in `procedure.algorithm_sources`.
+Set `contract.certified_model` to the catalog profile and the Lean algorithm.
+Set `result.finite_execution` to the matching checked theorem and describe
+its admission and backend conditions. The renderer verifies the model
+constructors in the compiled result type against `certificate_model` in the
+library registry. A sampled profile requires both the tape extension and its
+base family. Older snapshots without the algorithm omit its certificate link.
+
 See the [model audit](../docs/design/routine-operation-model-audit.md).
 
 An analysis that depends on a theorem absent from earlier snapshots can use

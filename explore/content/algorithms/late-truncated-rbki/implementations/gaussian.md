@@ -94,6 +94,9 @@ models:
       model_note: Only batched queries can read $\mathbf{A}$. The routine samples its own start. The execution guarantee
         holds for every tape. Local operations use exact real scalars, zero tests, dense products and thin SVD on stored
         matrices.
+      certified_model:
+        profile: dense-spectral-batched-sampled
+        algorithm: NLAlib.LowRank.Gaussian.Certification.lateRBKIAlgorithm
       operation_guarantees: |-
         For local arithmetic, charge $2xyz$ for an $x\times y$ by $y\times z$ product and $\mathsf{S}(x,y)$ for the supplied cost of a thin SVD. Each scalar multiply or divide costs one. Copies, tests, constants and oracle calls contribute zero to this arithmetic total.
 
@@ -170,6 +173,11 @@ models:
         Write $\mathbf{P}_{\mathbf{D}}$ for the orthogonal projector onto the column space of $\mathbf{D}$. Let $\mathbf{K}_s(\mathbf{M},\mathbf{D})=[\mathbf{D},\mathbf{M}\mathbf{D},\ldots,\mathbf{M}^{s-1}\mathbf{D}]$ with zero columns at $s=0$. Let $\mathbf{B}=\mathbf{P}_{\mathbf{A} \mathbf{K}_q(\mathbf{A}^\top \mathbf{A},\mathbf{X})} \mathbf{A}$. The run returns factors whose product $\mathbf{U}\mathbf{V}^\top$ minimizes $\|\mathbf{B}-\mathbf{D}\|_{\mathsf{F}}$ over $\operatorname{rank}(\mathbf{D})\le k$. At a tie the compressed SVD can select a different minimizer from a full SVD. The cursor advances by $n\ell$ positions. Cells outside the output block are preserved.
 
         **Gaussian error bound.** For $k>0$, $\ell\ge 2k+1$, $0<\varepsilon\le1$ and $q\ge 1+\sqrt{3}\log(24k/\varepsilon)/(2\sqrt{\varepsilon})$, the expected squared Frobenius error is at most $1+\varepsilon$ times the optimal squared rank-$k$ error. At a tie all minimizing cuts have the same Frobenius error against $\mathbf{A}$.
+      finite_execution:
+        source: decl:NLAlib.LowRank.Gaussian.Certification.lateRBKI_checked
+        statement: The checked program terminates with the stated output under its model contracts. For a finite backend,
+          size admission, legal initial words, the primitive contracts and sufficient payload and instruction limits
+          give the same guarantee. The program budget includes control and workspace at the supplied prices.
       sources:
       - decl:NLAlib.LowRank.Gaussian.lateRBKIFactors_gaussian
       - decl:NLAlib.LowRank.Gaussian.integral_frobNorm_sub_lateRBKIFactors_sq_le

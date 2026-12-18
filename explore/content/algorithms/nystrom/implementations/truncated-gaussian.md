@@ -86,6 +86,9 @@ models:
       model_note: Only batched queries can read $\mathbf{H}$. The routine samples its own start. The execution guarantee
         holds for every tape. Local operations use exact real scalars, zero tests, dense products and thin SVD on stored
         matrices.
+      certified_model:
+        profile: dense-spectral-batched-sampled
+        algorithm: NLAlib.LowRank.Gaussian.Certification.lateNystromAlgorithm
       operation_guarantees: |-
         For local arithmetic, charge $2xyz$ for an $x\times y$ by $y\times z$ product and $\mathsf{S}(x,y)$ for the supplied cost of a thin SVD. Each scalar multiply or divide costs one. Copies, tests, constants and oracle calls contribute zero to this arithmetic total.
 
@@ -163,6 +166,11 @@ models:
         **Gaussian error bound.** For positive semidefinite $\mathbf{H}$, $\ell\ge k+2$ and a measurable choice at ties, the expected spectral error is at most $\sigma_{k+1}(\mathbf{H})+\frac{k}{\ell-k-1}\|\mathbf{H}-[\mathbf{H}]_k\|_*$. Singular values here start at index one.
 
         **Necessary width.** Suppose the squared Frobenius error is within a factor $1+\varepsilon$ of optimal with probability at least $1/2$ for every real symmetric input of order $k+3\lfloor k/(8\varepsilon)\rfloor$. For $0<\varepsilon\le\min(1/6500,k/14000)$, the first sketch must have $\ell>k/(12800\varepsilon)$ columns. This hypothesis includes indefinite inputs.
+      finite_execution:
+        source: decl:NLAlib.LowRank.Gaussian.Certification.lateNystrom_checked
+        statement: The checked program terminates with the stated output under its model contracts. For a finite backend,
+          size admission, legal initial words, the primitive contracts and sufficient payload and instruction limits
+          give the same guarantee. The program budget includes control and workspace at the supplied prices.
       sources:
       - decl:NLAlib.LowRank.Gaussian.lateNystromFactors_gaussian
       - decl:NLAlib.LowRank.Gaussian.integral_specNorm_sub_lateNystromFactors_le

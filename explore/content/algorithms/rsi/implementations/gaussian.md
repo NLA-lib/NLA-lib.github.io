@@ -82,6 +82,9 @@ models:
       model_note: Only batched queries can read $\mathbf{A}$. The routine samples its own start. The execution guarantee
         holds for every tape. Local operations use exact real scalars, zero tests, dense products and thin SVD on stored
         matrices.
+      certified_model:
+        profile: dense-spectral-batched-sampled
+        algorithm: NLAlib.LowRank.Gaussian.Certification.rsiAlgorithm
       operation_guarantees: |-
         For local arithmetic, charge $2xyz$ for an $x\times y$ by $y\times z$ product and $\mathsf{S}(x,y)$ for the supplied cost of a thin SVD. Each scalar multiply or divide costs one. Copies, tests, constants and oracle calls contribute zero to this arithmetic total.
 
@@ -148,6 +151,11 @@ models:
         Write $\mathbf{P}_{\mathbf{D}}$ for the orthogonal projector onto the column space of $\mathbf{D}$. The run succeeds and returns $\mathbf{U}\mathbf{V}^\top=\mathbf{P}_{\mathbf{A}(\mathbf{A}^\top \mathbf{A})^q\mathbf{X}} \mathbf{A}$. The cursor advances by $n\ell$ positions. Cells outside the output block are preserved.
 
         **Gaussian error bound.** For $\ell\ge k+2$, the expected squared spectral error obeys a gap-free bound. Its tail term decays exponentially in $q\varepsilon/(2+\varepsilon)$ for $\varepsilon>0$.
+      finite_execution:
+        source: decl:NLAlib.LowRank.Gaussian.Certification.rsi_checked
+        statement: The checked program terminates with the stated output under its model contracts. For a finite backend,
+          size admission, legal initial words, the primitive contracts and sufficient payload and instruction limits
+          give the same guarantee. The program budget includes control and workspace at the supplied prices.
       sources:
       - decl:NLAlib.LowRank.Gaussian.rsiFactors_gaussian
       - decl:NLAlib.LowRank.Gaussian.rsiFactors_writes

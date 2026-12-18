@@ -48,6 +48,7 @@ MODEL_FAMILY_NAMES = {
     'BasicOp': 'Basic arithmetic', 'BinaryOp': 'Binary arithmetic', 'ElementaryOp': 'Elementary functions',
     'ScalarOp': 'Scalar operations', 'Blas1Op': 'Level-one vector operations', 'SampleOp': 'Tape reads',
     'IndexOp': 'Stored indices', 'CmpTst': 'Comparisons', 'IdxTst': 'Index queries', 'MatrixOp': 'Matrix kernels',
+    'BatchedOperatorOp': 'Batched matrix access',
     'OperatorPairOp': 'Forward and adjoint calls', 'OperatorOp': 'Oracle calls', 'StoredOperatorOp': 'Stored matrix operations', 'StarOp': 'Conjugation',
 }
 
@@ -426,6 +427,15 @@ class Explorer:
             self.legacy_profiles = None if 'interfaces' in catalog else set(profiles)
             primary_sources = [profile['sources'][0] for profile in profiles.values()]
             for key, profile in profiles.items():
+                constructors = profile.get('certificate_model', [])
+                if constructors:
+                    if (not isinstance(constructors, list) or len(constructors) not in (1, 2)
+                            or not set(constructors) <= set(profile['sources'])):
+                        raise ValueError(f'invalid model constructors for {key}')
+                    head = self.records['declarations'].get(constructors[0])
+                    if head is not None:
+                        head.setdefault('certificate_profiles', {})[key] = (
+                            profile['summary'], tuple(constructors))
                 for name in profile['sources']:
                     if name in self.records['declarations']:
                         record = self.records['declarations'][name]

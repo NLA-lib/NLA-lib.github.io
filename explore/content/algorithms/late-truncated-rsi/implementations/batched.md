@@ -82,6 +82,9 @@ models:
       model_note: Only batched queries can read $\mathbf{A}$. The caller supplies the starting blocks in column-major
         order, including any random draws. Local operations use exact real scalars, zero tests, dense products and thin
         SVD on stored matrices.
+      certified_model:
+        profile: dense-spectral-batched
+        algorithm: NLAlib.LowRank.Oracle.Certification.lateRSIAlgorithm
       operation_guarantees: For local arithmetic, charge $2xyz$ for an $x\times y$ by $y\times z$ product and $\mathsf{S}(x,y)$
         for the supplied cost of a thin SVD. Each scalar multiply or divide costs one. Copies, tests, constants and oracle
         calls contribute zero to this arithmetic total.
@@ -148,6 +151,11 @@ models:
         whose product $\mathbf{U}\mathbf{V}^\top$ minimizes $\|\mathbf{B}-\mathbf{D}\|_{\mathsf{F}}$ over $\operatorname{rank}(\mathbf{D})\le
         k$. At a tie the compressed SVD can select a different minimizer from a full SVD. The tape position and all cells
         outside the output block are unchanged.
+      finite_execution:
+        source: decl:NLAlib.LowRank.Oracle.Certification.lateRSI_checked
+        statement: The checked program terminates with the stated output under its model contracts. For a finite backend,
+          size admission, legal initial words, the primitive contracts and sufficient payload and instruction limits
+          give the same guarantee. The program budget includes control and workspace at the supplied prices.
       sources:
       - decl:NLAlib.LowRank.Oracle.lateRSIFactors_writes
       - decl:NLAlib.LowRank.Oracle.Factored

@@ -1,6 +1,6 @@
 # Algorithm implementation coverage
 
-Library snapshot `86d94c40a3` contains 20,271 exported declarations. Of 71 Explorer algorithms, 46 have a ready implementation and 25 do not. Of those gaps, 22 have at least one linked result in the export.
+Library snapshot `3c6944bec1` contains 20,517 exported declarations. Of 71 Explorer algorithms, 46 have a ready implementation and 25 do not. Of those gaps, 22 have at least one linked result in the export.
 
 A gap means the catalog has no ready implementation page with its required certificate available. A result can be a bound, an existence theorem or a component. Check its scope before choosing a routine. Counts use distinct result IDs selected or quoted on the algorithm and its own analyses. A blank result count means the catalog supplies no matching result ID.
 

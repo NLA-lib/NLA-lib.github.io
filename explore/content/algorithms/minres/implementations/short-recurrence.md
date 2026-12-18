@@ -56,6 +56,9 @@ models:
   exact:
     contract:
       model_note: Only oracle calls can access the input matrix.
+      certified_model:
+        profile: dense-spectral-batched
+        algorithm: NLAlib.Krylov.OracleSolvers.Certification.minresAlgorithm
       operation_guarantees: Count $2n$ operations per dot product or axpy of length $n$, $n$ for division of a vector
         by a scalar and one per scalar arithmetic operation. Copies, tests and literal loads are free in this arithmetic
         count.
@@ -95,6 +98,11 @@ models:
       assumptions: Start at zero and use exact local operations and a fixed matrix oracle.
       accuracy: The routine returns the unpreconditioned Paige–Saunders iterate at every horizon, including at zero pivots.
         For symmetric invertible $\mathbf{A}$ the result equals the zero-start GMRES iterate.
+      finite_execution:
+        source: decl:NLAlib.Krylov.OracleSolvers.Certification.minres_checked
+        statement: The checked program terminates with the stated output under its model contracts. For a finite backend,
+          size admission, legal initial words, the primitive contracts and sufficient payload and instruction limits
+          give the same guarantee. The program budget includes control and workspace at the supplied prices.
       sources:
       - decl:NLAlib.Krylov.OracleSolvers.minres_meets
       - decl:NLAlib.Krylov.OracleSolvers.minres_gmres_meets

@@ -60,6 +60,9 @@ models:
   exact:
     contract:
       model_note: Only oracle calls can access the input matrix.
+      certified_model:
+        profile: dense-spectral-batched
+        algorithm: NLAlib.Krylov.OracleSolvers.Certification.lsqrAlgorithm
       operation_guarantees: Count $2n$ operations per dot product or axpy of length $n$, $n$ for division of a vector
         by a scalar and one per scalar arithmetic operation. Copies, tests and literal loads are free in this arithmetic
         count.
@@ -101,6 +104,11 @@ models:
         Its normal residual is $\mathbf{A}^\top(\mathbf{b}-\mathbf{A}\mathbf{x}_k)=u_k f_k\mathbf{v}_{k+1}$, where $u_k$
         and $f_k$ are the trailing diagonal and right-hand side. The iterate equals $\mathbf{A}^\dagger\mathbf{b}$ exactly
         when this product vanishes.
+      finite_execution:
+        source: decl:NLAlib.Krylov.OracleSolvers.Certification.lsqr_checked
+        statement: The checked program terminates with the stated output under its model contracts. For a finite backend,
+          size admission, legal initial words, the primitive contracts and sufficient payload and instruction limits
+          give the same guarantee. The program budget includes control and workspace at the supplied prices.
       sources:
       - decl:NLAlib.Krylov.OracleSolvers.lsqr_meets
       - decl:NLAlib.Krylov.OracleSolvers.lsqrSpec
