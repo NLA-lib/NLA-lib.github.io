@@ -121,13 +121,14 @@ space:
   memory_notes: The source, buffer extents and tape position are preserved by the declared output frame; scoped scratch
     is released. A concrete scalar byte width has not been chosen for this abstract certificate. Native integer-pivot
     launch formats and their checked byte budgets are presented separately below.
+evidence:
+  cost_sources:
+  - decl:NLAlib.LU.PartialCertification.eval_countPoly_program
+  - decl:NLAlib.LU.PartialCertification.staticPeak_program_le
 result:
   assumptions: Supply the original input, admissible dimensions, live buffers, blank output capacities and the separation
     required by the declared routine interface. The selected arithmetic model supplies the additional hypotheses below.
     Let $P$ be the permutation obtained by replaying the actual row swap history $H$ in order. Write $\mathbf{B}_{ij}=\mathbf{A}_{P(i),j}$.
-  sources:
-  - decl:NLAlib.LU.PartialCertification.eval_countPoly_program
-  - decl:NLAlib.LU.PartialCertification.staticPeak_program_le
 models:
   exact:
     contract:
@@ -135,17 +136,22 @@ models:
         profile: scalar-index-exact
         algorithm: NLAlib.LU.PartialCertification.algorithm
     result:
-      assumptions: |-
-        Scalar operations satisfy `ExactModel`; comparisons agree with decoded real values. Pivoted routines also require exact stored-index literals, bounded stored-index queries and any index copies used by the selected tree (`IsIndexLit`, `IsToNat`, `IsIndexCopy`). The boxed certificates instantiate the scalar/index profile over real words with exact arithmetic.
-
-        For the finite-execution part of the boxed certificate, also require successful `Inputs.checkSize` admission, legal initial words, the backend's `FinitePrimitives` contracts, and payload/instruction caps covering the published specification. These are admission and primitive hypotheses; a successful run is a conclusion.
-      accuracy: |-
-        For every original real matrix, the actual logs determine $\mathbf{B}$ as above. The returned factors are its canonical lower and upper factors, satisfy $\mathbf{B}=\mathbf{L}\mathbf{U}$, and obey $|\mathbf{L}_{ij}|\le1$. The lower factor is unit triangular. Singular and empty matrices are included; a zero selected pivot has zero active column and skips unsafe division.
-
-        At those admitted finite sizes, `algorithm_checked` also supplies an actual successful bounded execution. Its output obeys the same numerical specification, all reached index/address accesses are safe, and its observed memory and instruction log obey both the specification and the selected machine caps.
+      assumptions: Scalar operations satisfy `ExactModel`; comparisons agree with decoded real values. Pivoted routines
+        also require exact stored-index literals, bounded stored-index queries and any index copies used by the selected
+        tree (`IsIndexLit`, `IsToNat`, `IsIndexCopy`). The boxed certificates instantiate the scalar/index profile over
+        real words with exact arithmetic.
+      accuracy: For every original real matrix, the actual logs determine $\mathbf{B}$ as above. The returned factors
+        are its canonical lower and upper factors, satisfy $\mathbf{B}=\mathbf{L}\mathbf{U}$, and obey $|\mathbf{L}_{ij}|\le1$.
+        The lower factor is unit triangular. Singular and empty matrices are included; a zero selected pivot has zero
+        active column and skips unsafe division.
+      finite_execution:
+        source: decl:NLAlib.LU.PartialCertification.algorithm_checked
+        statement: Suppose `Inputs.checkSize` accepts the dimensions, the initial words are legal, the backend satisfies
+          `FinitePrimitives`, and the payload and instruction limits cover the specification. The bounded execution succeeds
+          with the stated output. Index and address accesses are safe. Memory and instruction usage stay within both
+          the specification and the machine limits.
       sources:
       - decl:NLAlib.LU.factorPartial_meets
-      - decl:NLAlib.LU.PartialCertification.algorithm_checked
       - decl:NLAlib.Ops.Algorithm.finiteOutcome
       - decl:NLAlib.Ops.Specification.FiniteOutcome.machineBounds
   standard:
@@ -236,11 +242,13 @@ space:
     With exactly the displayed caller capacities, $B_0=3N^2s+Nb_w$ bytes. Larger resident buffers are charged at their full declared lengths. Here $S_{\mathrm{bytes}}=\mathtt{out.peak}$ is the observed peak additional payload, including scratch in its resolved formats and declared primitive workspace. The earlier abstract scratch-cell bound is not a proved per-format byte partition for this typed launcher. Payload accounting excludes host object headers and runtime/container overhead. These are declared-format payloads; the generic scalar profile does not supply a concrete scalar encoding.
 
     A raw zero-order factorization can be a no-op, but the typed launcher still validates its layout and finite limits; the raw no-op theorem does not remove those checks.
+evidence:
+  cost_sources:
+  - decl:NLAlib.Ops.IntegerMemory.indexFormat
 result:
   sources:
   - decl:NLAlib.Ops.TypedMemory.checked_of_run
   - decl:NLAlib.Ops.Program.execution_of_execBounded
-  - decl:NLAlib.Ops.IntegerMemory.indexFormat
   - decl:NLAlib.Ops.IntegerMemory.load_store
 models:
   exact:
@@ -263,9 +271,9 @@ models:
         of each successful used scalar opcode with that reference under the scalar decoder, and exact decoded comparisons.
         The source uses no index-to-scalar cast. **No relation between unsigned width and scalar significand is required.**
       accuracy: |-
-        The actual unsigned partners determine the row permutation $P$, and the decoded factors are unit lower and upper triangular with $|\widehat L_{ij}|\le1+u$. Write $B_{ij}=A_{P(i),j}$. If $u<1$,
+        The actual unsigned partners determine the row permutation $P$, and the decoded factors are unit lower and upper triangular with $|\widehat{\mathbf{L}}_{ij}|\le1+u$. Write $\mathbf{B}_{ij}=\mathbf{A}_{P(i),j}$. If $u<1$,
 
-        $$|(B-\widehat L\widehat U)_{ij}|\le\gamma_{N+4}\sum_k|\widehat L_{ik}|\,|\widehat U_{kj}|,\qquad\gamma_{N+4}=(1-u)^{-(N+4)}-1.$$
+        $$|(\mathbf{B}-\widehat{\mathbf{L}}\widehat{\mathbf{U}})_{ij}|\le\gamma_{N+4}\sum_k|\widehat{\mathbf{L}}_{ik}|\,|\widehat{\mathbf{U}}_{kj}|,\qquad\gamma_{N+4}=(1-u)^{-(N+4)}-1.$$
 
         The numerical conclusions concern this accepted run. The theorem assumes its `.ok` result; it is not a no-overflow or total-admission theorem for the concrete scalar backend.
       sources:
@@ -296,14 +304,14 @@ Under exact arithmetic, the concrete boxed `Algorithm` checks its specification,
 ### Exact arithmetic
 
 ::: theorem decl:NLAlib.LU.factorPartial_meets name="Exact factors from actual pivot history"
-For every original real matrix, the actual logs determine $B$ as above. The returned factors are its canonical lower and upper factors, satisfy $B=LU$, and obey $|L_{ij}|\le1$. The lower factor is unit triangular. Singular and empty matrices are included; a zero selected pivot has zero active column and skips unsafe division.
+For every original real matrix, the actual logs determine $B$ as above. The returned factors are its canonical lower and upper factors, satisfy $\mathbf{B}=\mathbf{L}\mathbf{U}$, and obey $|\mathbf{L}_{ij}|\le1$. The lower factor is unit triangular. Singular and empty matrices are included; a zero selected pivot has zero active column and skips unsafe division.
 :::
 
 ### Standard rounding
 
 ::: theorem decl:NLAlib.LU.Rounded.factorPartial_meets name="Rounded stored factors and backward error"
-Every original matrix is admitted, including singular and empty matrices, when $N\le\texttt{literalBound}$ and the stated scalar/index laws hold. The actual logs determine $B$, the permuted original matrix. The actual factors are unit lower and upper triangular, and $|L_{ij}|\le1+u$ for every $u\ge0$. If additionally $u<1$, then
-$$|(B-LU)_{ij}|\le\gamma_{N+4}\sum_k |L_{ik}|\,|U_{kj}|,$$
+Every original matrix is admitted, including singular and empty matrices, when $N\le\texttt{literalBound}$ and the stated scalar/index laws hold. The actual logs determine $B$, the permuted original matrix. The actual factors are unit lower and upper triangular, and $|\mathbf{L}_{ij}|\le1+u$ for every $u\ge0$. If additionally $u<1$, then
+$$|(\mathbf{B}-\mathbf{L}\mathbf{U})_{ij}|\le\gamma_{N+4}\sum_k |\mathbf{L}_{ik}|\,|\mathbf{U}_{kj}|,$$
 where $\gamma_{N+4}=\texttt{Computation.roundingFactor}(N+4,u)=(1-u)^{-(N+4)}-1$.
 No nonsingularity, nonzero computed-pivot, or successful-run premise is assumed.
 :::

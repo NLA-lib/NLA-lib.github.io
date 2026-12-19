@@ -20,11 +20,11 @@ The normal residual factors into a scalar and a direction. Either can vanish at 
 Let $k$ count completed steps from a zero initial guess. All statements below use exact arithmetic.
 
 ::: theorem decl:NLAlib.Krylov.OracleSolvers.mrState_mem name="Krylov membership"
-For any real rectangular $\mathbf A$ and right-hand side $\mathbf b$, the exact iterate $\mathbf x_k$ lies in $\mathcal K_k(\mathbf A^\top\mathbf A,\mathbf A^\top\mathbf b)$.
+For any real rectangular $\mathbf A$ and right-hand side $\mathbf b$, the exact iterate $\mathbf x_k$ lies in $\mathcal K_k(\mathbf A^{\mathsf{T}}\mathbf A,\mathbf A^{\mathsf{T}}\mathbf b)$.
 :::
 
 ::: theorem decl:NLAlib.Krylov.OracleSolvers.mrState_normalResidual name="Normal residual"
-Write $\mathbf a_k$ for the direction defined by mrAxis. The recurrence gives $$\mathbf A^\top(\mathbf b-\mathbf A\mathbf x_k)=f_k\mathbf a_k.$$
+Write $\mathbf a_k$ for the direction defined by mrAxis. The recurrence gives $$\mathbf A^{\mathsf{T}}(\mathbf b-\mathbf A\mathbf x_k)=f_k\mathbf a_k.$$
 :::
 
 ::: theorem decl:NLAlib.Krylov.OracleSolvers.mrState_eq_pinv_iff name="Minimum-norm solution"

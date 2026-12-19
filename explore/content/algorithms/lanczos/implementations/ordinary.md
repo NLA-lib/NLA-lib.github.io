@@ -343,6 +343,10 @@ models:
         count: $\leq W(n)$
       memory_notes: $W(n)$ is the largest workspace charge declared for any primitive used, including matvec. The oracle
         accounts for its backing storage separately.
+    evidence:
+      cost_sources:
+      - decl:NLAlib.Krylov.Lanczos.stmtCost_solve
+      - decl:NLAlib.Krylov.Lanczos.stmtPeak_solve_le
     result:
       assumptions: |
         Let $\mathbf A$ be real symmetric and $0\le\varepsilon<1/100$. Suppose the selected [standard profile](/explore/theory/computational-models/#sequential) admits dimension $n$, the primitives meet its contracts, and decoded comparisons are exact. Let $u$ be the scalar unit roundoff. With error coefficients $e_m$, $d_n$, $e_a$, and $e_{\mathrm{scal}}$ for the oracle, dot products, scaled vector addition, and componentwise division, require
@@ -357,7 +361,7 @@ models:
           $$\begin{aligned}
           \|\mathbf p_j-\mathbf A\mathbf q_j\|_2 &\le \varepsilon\|\mathbf A\|_2\|\mathbf q_j\|_2,\\
           \|\mathbf w_j-\mathbf p_j+\beta_{j-1}\mathbf q_{j-1}\|_2 &\le \varepsilon(\|\mathbf p_j\|_2+|\beta_{j-1}|\|\mathbf q_{j-1}\|_2),\\
-          |\alpha_j-\mathbf q_j^\top\mathbf w_j| &\le \varepsilon\|\mathbf q_j\|_2\|\mathbf w_j\|_2,\\
+          |\alpha_j-\mathbf q_j^{\mathsf{T}}\mathbf w_j| &\le \varepsilon\|\mathbf q_j\|_2\|\mathbf w_j\|_2,\\
           \|\mathbf z_j-\mathbf w_j+\alpha_j\mathbf q_j\|_2 &\le \varepsilon(\|\mathbf w_j\|_2+|\alpha_j|\|\mathbf q_j\|_2),\\
           \|\beta_j\mathbf q_{j+1}-\mathbf z_j\|_2 &\le \varepsilon\|\mathbf z_j\|_2.
           \end{aligned}$$
@@ -371,8 +375,6 @@ models:
               \le\sqrt{1+\varepsilon}\,\beta_q |y_q|+6q\sqrt q\,\varepsilon\|\mathbf A\|_2.$$
       sources:
       - decl:NLAlib.Krylov.Lanczos.Certification.algorithm
-      - decl:NLAlib.Krylov.Lanczos.stmtCost_solve
-      - decl:NLAlib.Krylov.Lanczos.stmtPeak_solve_le
       - if_declaration: NLAlib.Krylov.Lanczos.Rounded.Output.ritzResidual
         present: decl:NLAlib.Krylov.Lanczos.Rounded.Output.ritzResidual
       - decl:NLAlib.Krylov.Lanczos.Certification.ritzAlgorithm
@@ -456,6 +458,9 @@ models:
         count: $\leq S_{\mathrm{seq}}(n,k)$
       memory_notes: $S_{\mathrm{seq}}(n,k)$ bounds the scratch of the sequentially lowered program, including temporary
         allocations and primitive and query workspace. The oracle accounts for its backing storage separately.
+    evidence:
+      cost_sources:
+      - decl:NLAlib.Krylov.Lanczos.seqSolveCount
     result:
       assumptions: |
         Let $\mathbf A$ be real symmetric and $0\le\varepsilon<1/100$. Suppose scalar operations satisfy [standard rounding](/explore/theory/computational-models/#standard) with unit roundoff $u$, and decoded comparisons are exact. For the sequential vector loops, set $d_n=(1+u)^{\max(1,n)}-1$ and $e_a=(1+u)^2-1$. With the oracle's matrix–vector error coefficient $e_m$, require
@@ -470,7 +475,7 @@ models:
           $$\begin{aligned}
           \|\mathbf p_j-\mathbf A\mathbf q_j\|_2 &\le \varepsilon\|\mathbf A\|_2\|\mathbf q_j\|_2,\\
           \|\mathbf w_j-\mathbf p_j+\beta_{j-1}\mathbf q_{j-1}\|_2 &\le \varepsilon(\|\mathbf p_j\|_2+|\beta_{j-1}|\|\mathbf q_{j-1}\|_2),\\
-          |\alpha_j-\mathbf q_j^\top\mathbf w_j| &\le \varepsilon\|\mathbf q_j\|_2\|\mathbf w_j\|_2,\\
+          |\alpha_j-\mathbf q_j^{\mathsf{T}}\mathbf w_j| &\le \varepsilon\|\mathbf q_j\|_2\|\mathbf w_j\|_2,\\
           \|\mathbf z_j-\mathbf w_j+\alpha_j\mathbf q_j\|_2 &\le \varepsilon(\|\mathbf w_j\|_2+|\alpha_j|\|\mathbf q_j\|_2),\\
           \|\beta_j\mathbf q_{j+1}-\mathbf z_j\|_2 &\le \varepsilon\|\mathbf z_j\|_2.
           \end{aligned}$$
@@ -485,7 +490,6 @@ models:
       sources:
       - decl:NLAlib.Krylov.Lanczos.Linked.Certification.specification
       - decl:NLAlib.Krylov.Lanczos.Rounded.runs_solve_seq
-      - decl:NLAlib.Krylov.Lanczos.seqSolveCount
       - if_declaration: NLAlib.Krylov.Lanczos.Rounded.Output.ritzResidual
         present: decl:NLAlib.Krylov.Lanczos.Rounded.Output.ritzResidual
   stored-scalar:
@@ -508,6 +512,8 @@ models:
       - decl:NLAlib.Ops.ContextLinear.table
       - decl:NLAlib.Ops.RoundedScalarBlas.table
     work:
+      cost: The stored matrix product uses a scalar loop over every row. The total instruction bound includes these loops
+        and the recurrence. The arithmetic rows give a breakdown of that same work.
       operations:
       - name: Total instructions
         count: $O(n+1+(n+1)^2k)$
@@ -518,7 +524,7 @@ models:
         count: $O(n+1+(n+1)^2k)$
         unit: scalar operations
         guarantee: |
-          Each stored matrix–vector product accumulates the $n$ products $A_{ij}v_j$ into each row's sum, starting from zero. It executes $n^2$ additions and $n^2$ multiplications and returns $\widehat{\mathbf w}$ with $\|\widehat{\mathbf w}-\mathbf A\mathbf v\|_2\le e_m\|\mathbf A\|_2\|\mathbf v\|_2$, using the $e_m$ in the assumptions.
+          Each stored matrix–vector product accumulates the $n$ products $\mathbf{A}_{ij}v_j$ into each row's sum, starting from zero. It executes $n^2$ additions and $n^2$ multiplications and returns $\widehat{\mathbf w}$ with $\|\widehat{\mathbf w}-\mathbf A\mathbf v\|_2\le e_m\|\mathbf A\|_2\|\mathbf v\|_2$, using the $e_m$ in the assumptions.
         operations:
         - name: Addition
           primitive: addition
@@ -558,6 +564,10 @@ models:
         model and $P_{\mathrm{scalar}}$ is the actual stored scalar program. The initial modeled words comprise $n^2$
         matrix entries, $n$ starting-vector entries, $(k+1)n$ basis entries and $2k+2$ packed coefficient entries. Scratch
         covers live temporary allocations and primitive and query workspace.
+    evidence:
+      cost_sources:
+      - decl:NLAlib.Krylov.Lanczos.Rounded.Stored.Certification.eval_countPoly_scalarProgram
+      - decl:NLAlib.Krylov.Lanczos.Rounded.Stored.Certification.staticBudget
     result:
       assumptions: |
         Let $\mathbf A$ be real symmetric and $0\le\varepsilon<1/100$. Suppose scalar operations satisfy [standard rounding](/explore/theory/computational-models/#standard) with unit roundoff $u$, and decoded comparisons are exact. Set $d_n=(1+u)^{\max(1,n)}-1$ and $e_a=(1+u)^2-1$ for the sequential vector loops, and $e_m=\sqrt n\bigl((1+u)^{2n}-1\bigr)$ for the stored matrix–vector product. Require $g=d_n+u(1+d_n)<1$ and, with $t=(u+g)/(1-g)$,
@@ -574,7 +584,7 @@ models:
           $$\begin{aligned}
           \|\mathbf p_j-\mathbf A\mathbf q_j\|_2 &\le \varepsilon\|\mathbf A\|_2\|\mathbf q_j\|_2,\\
           \|\mathbf w_j-\mathbf p_j+\beta_{j-1}\mathbf q_{j-1}\|_2 &\le \varepsilon(\|\mathbf p_j\|_2+|\beta_{j-1}|\|\mathbf q_{j-1}\|_2),\\
-          |\alpha_j-\mathbf q_j^\top\mathbf w_j| &\le \varepsilon\|\mathbf q_j\|_2\|\mathbf w_j\|_2,\\
+          |\alpha_j-\mathbf q_j^{\mathsf{T}}\mathbf w_j| &\le \varepsilon\|\mathbf q_j\|_2\|\mathbf w_j\|_2,\\
           \|\mathbf z_j-\mathbf w_j+\alpha_j\mathbf q_j\|_2 &\le \varepsilon(\|\mathbf w_j\|_2+|\alpha_j|\|\mathbf q_j\|_2),\\
           \|\beta_j\mathbf q_{j+1}-\mathbf z_j\|_2 &\le \varepsilon\|\mathbf z_j\|_2.
           \end{aligned}$$

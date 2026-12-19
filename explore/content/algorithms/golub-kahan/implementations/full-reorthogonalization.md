@@ -132,6 +132,10 @@ models:
     contract:
       model_note: The products use [exact forward and adjoint access](/explore/operation-models/forward-adjoint-oracle/#exact-adjoint-access).
         Basis extension and tape reads have separate contracts.
+    evidence:
+      cost_sources:
+      - decl:NLAlib.Krylov.GolubKahan.Band.Certification.original_staticBudget
+      - decl:NLAlib.Krylov.GolubKahan.Band.Certification.staticPeak_solveProgram_le_solvePeak
     result:
       assumptions: Assume exact forward and adjoint products, exact basis extension, and the tape-draw contract.
       accuracy: 'The same run consumes exactly $n\ell$ tape words and writes an exact block Golub–Kahan stored history.
@@ -140,13 +144,15 @@ models:
         under their separate distributional hypotheses on the start block.'
       sources:
       - decl:NLAlib.Krylov.GolubKahan.Band.Certification.certifies
-      - decl:NLAlib.Krylov.GolubKahan.Band.Certification.original_staticBudget
-      - decl:NLAlib.Krylov.GolubKahan.Band.Certification.staticPeak_solveProgram_le_solvePeak
       - decl:NLAlib.Krylov.GolubKahan.Band.IsExactStoredRun.mul_conjTranspose_mul_conjTranspose_eq_rbki
   rounded:
     contract:
       model_note: The products use [normwise forward and adjoint access](/explore/operation-models/forward-adjoint-oracle/#normwise-adjoint-access).
         Basis extension has its own error parameters.
+    evidence:
+      cost_sources:
+      - decl:NLAlib.Krylov.GolubKahan.Band.Certification.original_staticBudget
+      - decl:NLAlib.Krylov.GolubKahan.Band.Certification.staticPeak_solveProgram_le_solvePeak
     result:
       assumptions: Assume total rounded extension with parameters $(\eta_0,\mu,\varepsilon)$ at all required dimensions,
         tape draws, and product errors at most $\delta\|\mathbf v\|_2$ and $\delta\prime\|\mathbf v\|_2$. For the numerical
@@ -165,8 +171,6 @@ models:
       sources:
       - decl:NLAlib.Krylov.GolubKahan.Band.Rounded.solveRoutine_meets
       - decl:NLAlib.Krylov.GolubKahan.Band.Rounded.storedBounds_of_storedOut
-      - decl:NLAlib.Krylov.GolubKahan.Band.Certification.original_staticBudget
-      - decl:NLAlib.Krylov.GolubKahan.Band.Certification.staticPeak_solveProgram_le_solvePeak
 ::: end-implementation
 
 ## @procedure
@@ -264,7 +268,7 @@ With the extension count and common workspace hypotheses described above, all re
 {{ statement:block-golub-kahan-forward-error }}
 
 ::: theorem decl:NLAlib.Krylov.GolubKahan.Band.Rounded.storedBounds_of_storedOut name="Accuracy of the actual decoded output words"
-Suppose the execution's output decodes to `IsRoundedStoredRun`, both product allowances satisfy $\delta,\delta'\le\varepsilon_{\mathrm{mv}}\|A\|_2$, the constants $\mu,\varepsilon,\varepsilon_{\mathrm{mv}}$ are nonnegative, and $\sqrt{3(q+1)\ell}\,\mu\le\eta_0$. The decoded U and V satisfy the displayed Frobenius Gram-defect bounds, and their assembled returned factor product satisfies the displayed spectral forward bound. Thus the stored-execution relation feeds a theorem about those same output words. The Frobenius forward bound above is a theorem on the associated mathematical rounded run.
+Suppose the execution's output decodes to `IsRoundedStoredRun`, both product allowances satisfy $\delta,\delta'\le\varepsilon_{\mathrm{mv}}\|\mathbf{A}\|_2$, the constants $\mu,\varepsilon,\varepsilon_{\mathrm{mv}}$ are nonnegative, and $\sqrt{3(q+1)\ell}\,\mu\le\eta_0$. The decoded U and V satisfy the displayed Frobenius Gram-defect bounds, and their assembled returned factor product satisfies the displayed spectral forward bound. Thus the stored-execution relation feeds a theorem about those same output words. The Frobenius forward bound above is a theorem on the associated mathematical rounded run.
 :::
 
 The orthogonality bounds rest on a one-step estimate for the Gram defect under a rounded extension, and the forward bound on a comparison of $\mathbf{Q}\mathbf{Q}^{\mathsf{T}}$ with the range projector of $\mathbf{Q}$; both are listed under Further results.
@@ -279,7 +283,7 @@ The orthogonality bounds rest on a one-step estimate for the Gram defect under a
 
 The [two-pass CGS extension](/explore/algorithms/gram-schmidt/implementations/two-pass-basis-extension/) supplies exact and rounded `Meets` proofs suitable for the generic bridge. This page presents that bridge and its resource hypotheses; it does not select a complete lower access model for a particular CGS2 instantiation, discharge the linked tree's typing condition in that model, and evaluate its full resource manifest into a dedicated concrete certificate. The same distinction applies to the primitive products, whose cost and accuracy contracts are supplied to the driver.
 
-In exact arithmetic the returned product equals $\mathsf{rbki}(A,\Omega,q)$. Gaussian-start bounds on the [randomized block Krylov iteration page](/explore/algorithms/rbki/) therefore apply under their own distributional hypotheses. Tape draws alone do not assert a Gaussian law.
+In exact arithmetic the returned product equals $\mathsf{rbki}(\mathbf{A},\Omega,q)$. Gaussian-start bounds on the [randomized block Krylov iteration page](/explore/algorithms/rbki/) therefore apply under their own distributional hypotheses. Tape draws alone do not assert a Gaussian law.
 
 The rounded forward guarantee compares against projection onto the computed left range. This page does not transfer exact Gaussian approximation guarantees to a rounded Krylov range. The rounded results are routine and counted-run theorems; a packaged rounded `Algorithm` certificate is not presented here. The mathematical exact process permits complex scalars, while the stored driver guarantees and rounded extension analysis shown here are real.
 

@@ -13,7 +13,7 @@ families:
 - residual-minimization-methods
 ---
 
-LSMR targets $\|\mathbf{A}^\top(\mathbf{b}-\mathbf{A}\mathbf{x})\|_2$ using products with $\mathbf{A}$ and $\mathbf{A}^\top$. A second rotation sequence updates the directions without forming $\mathbf{A}^\top\mathbf{A}$.
+LSMR targets $\|\mathbf{A}^{\mathsf{T}}(\mathbf{b}-\mathbf{A}\mathbf{x})\|_2$ using products with $\mathbf{A}$ and $\mathbf{A}^{\mathsf{T}}$. A second rotation sequence updates the directions without forming $\mathbf{A}^{\mathsf{T}}\mathbf{A}$.
 
 The [zero-start routine](/explore/algorithms/lsmr/implementations/batched/) shares its first search direction with [LSQR](/explore/algorithms/lsqr/). The second rotation gives an exact formula for the normal residual and a criterion for reaching the minimum-norm solution, including at breakdown.
 

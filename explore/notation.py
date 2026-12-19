@@ -43,6 +43,8 @@ def math_spans(text):
         index=finish
     return spans,issues
 
+EXPLICIT_FONTS = {r'\mathbf', r'\boldsymbol', r'\text', r'\texttt', r'\mathtt',
+                  r'\operatorname', r'\mathrm', r'\mathsf', r'\mathbb', r'\mathcal'}
 TOKEN = re.compile(r'\\[a-zA-Z]+|[a-zA-Z]|[{}]')
 
 def diagnostics(text, roles=None):
@@ -67,14 +69,14 @@ def diagnostics(text, roles=None):
         for token in tokens:
             value=token[0]
             if value.startswith('\\'):
-                pending=value if value in {r'\mathbf',r'\boldsymbol',r'\text',r'\operatorname',r'\mathrm',r'\mathsf',r'\mathbb',r'\mathcal'} else None
+                pending=value if value in EXPLICIT_FONTS else None
                 continue
             if value=='{':stack.append(pending or (stack[-1] if stack else None));pending=None;continue
             if value=='}':
                 if stack:stack.pop()
                 pending=None;continue
             font=pending or (stack[-1] if stack else None);pending=None
-            if value in symbols and font not in {r'\mathbf',r'\boldsymbol',r'\text',r'\operatorname',r'\mathrm',r'\mathsf',r'\mathbb',r'\mathcal'}:
+            if value in symbols and font not in EXPLICIT_FONTS:
                 issue('symbol-weight',value+' is declared as a vector/matrix; write \\mathbf{'+value+'}.',position=token.start())
     return issues
 
@@ -87,7 +89,7 @@ def normalize(text,roles=None):
         parts=[];cursor=0;tokens=list(TOKEN.finditer(tex));stack=[];pending=None
         for token in tokens:
             parts.append(tex[cursor:token.start()]);value=token[0]
-            if value.startswith('\\'):pending=value if value in {r'\mathbf',r'\boldsymbol',r'\text',r'\operatorname',r'\mathrm',r'\mathsf',r'\mathbb',r'\mathcal'} else None
+            if value.startswith('\\'):pending=value if value in EXPLICIT_FONTS else None
             elif value=='{':stack.append(pending or (stack[-1] if stack else None));pending=None
             elif value=='}':
                 if stack:stack.pop()

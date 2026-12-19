@@ -398,6 +398,11 @@ models:
           count: $\le 102N^2(k+1)+E$ cells
           details: The program scopes its temporary matrices. $E$ bounds private workspace for any supported spectral
             call at its actual dimensions. Only one such call is active.
+    evidence:
+      cost_sources:
+      - decl:NLAlib.ShiftedQR.exactPolynomialWork_eq
+      - if_declaration: NLAlib.ShiftedQR.exactDeflation_scratch_le
+        present: decl:NLAlib.ShiftedQR.exactDeflation_scratch_le
     result:
       assumptions: Assume the [admitted input inequalities](#section-input-assumptions) on conditioning, separation,
         tolerance, shift degree $k=2^m$, loop cap $F$ and grid size $M$. The model provides exact scalar operations,
@@ -412,12 +417,9 @@ models:
           those launch conditions the finite executor returns the same backward and forward guarantees, with the resident
           payload, work and span bounded on that execution.
       sources:
-      - if_declaration: NLAlib.ShiftedQR.exactDeflation_scratch_le
-        present: decl:NLAlib.ShiftedQR.exactDeflation_scratch_le
       - if_declaration: NLAlib.ShiftedQR.exactDeflation_unitInstructionBound
         present: decl:NLAlib.ShiftedQR.exactDeflation_unitInstructionBound
       - decl:NLAlib.ShiftedQR.countedDeflationAlgorithm
-      - decl:NLAlib.ShiftedQR.exactPolynomialWork_eq
       - decl:NLAlib.ShiftedQR.forwardDeflationAlgorithm
 ::: end-implementation
 

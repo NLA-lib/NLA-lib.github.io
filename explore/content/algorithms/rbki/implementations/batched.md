@@ -19,7 +19,7 @@ arithmetic_models:
   analyses: [rbki/bounds]
   signature_routine: NLAlib.LowRank.Oracle.rbkiFactors
   title: Exact real arithmetic with batched matrix access
-  guarantees: A forward batch returns $\mathbf{A}\mathbf{D}$ for the submitted block $\mathbf{D}$. An adjoint batch returns $\mathbf{A}^\top \mathbf{D}$. In a joint batch both inputs are fixed before either answer is available. Dense products and thin singular value decompositions are exact. Division is used only for nonzero singular values.
+  guarantees: A forward batch returns $\mathbf{A}\mathbf{D}$ for the submitted block $\mathbf{D}$. An adjoint batch returns $\mathbf{A}^{\mathsf{T}} \mathbf{D}$. In a joint batch both inputs are fixed before either answer is available. Dense products and thin singular value decompositions are exact. Division is used only for nonzero singular values.
 ---
 
 ::: implementation
@@ -38,21 +38,21 @@ procedure:
   output:
   - name: $\mathbf{U}$
     type: Left factor in $\mathbb{R}^{m\times b}$ at offset zero
-  - name: $\mathbf{V}^\top$
+  - name: $\mathbf{V}^{\mathsf{T}}$
     type: Transposed right factor in $\mathbb{R}^{b\times n}$ at offset $mb$
   algorithm: |-
     Use $a=b=q\ell$.
 
     1. Start with $\mathbf{D}_0=\mathbf{X}$.
-    2. For $j=0,\ldots,q-1$, query $\mathbf{Y}_j=\mathbf{A}\mathbf{D}_j$, then $\mathbf{D}_{j+1}=\mathbf{A}^\top \mathbf{Y}_j$.
+    2. For $j=0,\ldots,q-1$, query $\mathbf{Y}_j=\mathbf{A}\mathbf{D}_j$, then $\mathbf{D}_{j+1}=\mathbf{A}^{\mathsf{T}} \mathbf{Y}_j$.
     3. Concatenate $\mathbf{Y}=[\mathbf{Y}_0,\ldots,\mathbf{Y}_{q-1}]$ and $\mathbf{Z}=[\mathbf{D}_1,\ldots,\mathbf{D}_q]$. Set $\mathbf{P}=\mathbf{Y}$.
 
-    The adjoint answers already supply $\mathbf{A}^\top \mathbf{Y}$. This is the two-space routine with the second start empty and all $q$ levels assigned to $\mathbf{X}$. At $q=0$ both sketches have zero columns.
+    The adjoint answers already supply $\mathbf{A}^{\mathsf{T}} \mathbf{Y}$. This is the two-space routine with the second start empty and all $q$ levels assigned to $\mathbf{X}$. At $q=0$ both sketches have zero columns.
 
-    **Form the factors.** Compute $\mathbf{G}=\mathbf{P}^\top \mathbf{Y}$ and use its thin SVD to invert only nonzero singular values. Set
+    **Form the factors.** Compute $\mathbf{G}=\mathbf{P}^{\mathsf{T}} \mathbf{Y}$ and use its thin SVD to invert only nonzero singular values. Set
     $$
-    \mathbf{L}=\mathbf{Y}\mathbf{G}^\dagger,\qquad \mathbf{R}=\mathbf{Z}^\top.
-    $$ Return $\mathbf{U}=\mathbf{L}$ and $\mathbf{V}^\top=\mathbf{R}$ in consecutive column-major blocks.
+    \mathbf{L}=\mathbf{Y}\mathbf{G}^\dagger,\qquad \mathbf{R}=\mathbf{Z}^{\mathsf{T}}.
+    $$ Return $\mathbf{U}=\mathbf{L}$ and $\mathbf{V}^{\mathsf{T}}=\mathbf{R}$ in consecutive column-major blocks.
   algorithm_sources:
   - decl:NLAlib.LowRank.Oracle.rbkiFactors
   - decl:NLAlib.LowRank.Oracle.rbkiSumFactors
@@ -88,7 +88,7 @@ models:
         guarantee: One product per column submitted to $\mathbf{A}$.
       - name: Adjoint products
         count: $q\ell$
-        guarantee: One product per column submitted to $\mathbf{A}^\top$.
+        guarantee: One product per column submitted to $\mathbf{A}^{\mathsf{T}}$.
       - name: Local arithmetic
         count: $\mathsf{F}$
         guarantee: Upper bound under the stated kernel prices.
@@ -122,8 +122,9 @@ models:
         be rank deficient.
       accuracy: Write $\mathbf{P}_{\mathbf{D}}$ for the orthogonal projector onto the column space of $\mathbf{D}$. Let
         $\mathbf{K}_s(\mathbf{M},\mathbf{D})=[\mathbf{D},\mathbf{M}\mathbf{D},\ldots,\mathbf{M}^{s-1}\mathbf{D}]$ with
-        zero columns at $s=0$. The run succeeds and returns $\mathbf{U}\mathbf{V}^\top=\mathbf{P}_{\mathbf{A} \mathbf{K}_q(\mathbf{A}^\top
-        \mathbf{A},\mathbf{X})} \mathbf{A}$. The tape position and all cells outside the output block are unchanged.
+        zero columns at $s=0$. The run succeeds and returns $\mathbf{U}\mathbf{V}^{\mathsf{T}}=\mathbf{P}_{\mathbf{A}
+        \mathbf{K}_q(\mathbf{A}^{\mathsf{T}} \mathbf{A},\mathbf{X})} \mathbf{A}$. The tape position and all cells outside
+        the output block are unchanged.
       finite_execution:
         source: decl:NLAlib.LowRank.Oracle.Certification.rbki_checked
         statement: The checked program terminates with the stated output under its model contracts. For a finite backend,

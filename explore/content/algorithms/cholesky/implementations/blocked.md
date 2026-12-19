@@ -116,12 +116,13 @@ space:
   memory_notes: The source, buffer extents and tape position are preserved by the declared output frame; scoped scratch
     is released. A concrete scalar byte width has not been chosen for this abstract certificate. Numerical word formats
     and finite launch admission are separate from this abstract cell bound.
+evidence:
+  cost_sources:
+  - decl:NLAlib.Cholesky.BlockedCertification.eval_countPoly_program
+  - decl:NLAlib.Cholesky.BlockedCertification.staticPeak_program_le
 result:
   assumptions: Supply the original input, admissible dimensions, live buffers, blank output capacities and the separation
     required by the declared routine interface. The selected arithmetic model supplies the additional hypotheses below.
-  sources:
-  - decl:NLAlib.Cholesky.BlockedCertification.eval_countPoly_program
-  - decl:NLAlib.Cholesky.BlockedCertification.staticPeak_program_le
 models:
   exact:
     contract:
@@ -129,16 +130,21 @@ models:
         profile: scalar-index-exact
         algorithm: NLAlib.Cholesky.BlockedCertification.algorithm
     result:
-      assumptions: |-
-        The scalar interpreter satisfies `IsScalar` and `IsCmp`; its machine satisfies `ExactModel`. The original input is positive definite. That condition supplies all nonzero Gaussian pivots and all positive roots needed by the adapter.
-
-        For the finite-execution part of the boxed certificate, also require successful `Inputs.checkSize` admission, legal initial words, the backend's `FinitePrimitives` contracts, and payload/instruction caps covering the published specification. These are admission and primitive hypotheses; a successful run is a conclusion.
-      accuracy: |-
-        For every original real SPD input and valid block controls, the actual program succeeds and returns the canonical `choleskyLower` factor. The factor has positive diagonal and satisfies $\mathbf A=\mathbf L\mathbf L^{\mathsf T}$; its stored upper words are literal zeros. The declared interface preserves the source and every buffer extent, releases scratch and restores the tape position. This includes clipped final panels and empty matrices, without a supplied successful run.
-
-        At those admitted finite sizes, `algorithm_checked` also supplies an actual successful bounded execution. Its output obeys the same numerical specification, all reached index/address accesses are safe, and its observed memory and instruction log obey both the specification and the selected machine caps.
+      assumptions: The scalar interpreter satisfies `IsScalar` and `IsCmp`; its machine satisfies `ExactModel`. The original
+        input is positive definite. That condition supplies all nonzero Gaussian pivots and all positive roots needed
+        by the adapter.
+      accuracy: For every original real SPD input and valid block controls, the actual program succeeds and returns the
+        canonical `choleskyLower` factor. The factor has positive diagonal and satisfies $\mathbf A=\mathbf L\mathbf
+        L^{\mathsf T}$; its stored upper words are literal zeros. The declared interface preserves the source and every
+        buffer extent, releases scratch and restores the tape position. This includes clipped final panels and empty
+        matrices, without a supplied successful run.
+      finite_execution:
+        source: decl:NLAlib.Cholesky.BlockedCertification.algorithm_checked
+        statement: Suppose `Inputs.checkSize` accepts the dimensions, the initial words are legal, the backend satisfies
+          `FinitePrimitives`, and the payload and instruction limits cover the specification. The bounded execution succeeds
+          with the stated output. Index and address accesses are safe. Memory and instruction usage stay within both
+          the specification and the machine limits.
       sources:
-      - decl:NLAlib.Cholesky.BlockedCertification.algorithm_checked
       - decl:NLAlib.Ops.Algorithm.finiteOutcome
       - decl:NLAlib.Ops.Specification.FiniteOutcome.machineBounds
 ::: end-implementation

@@ -110,12 +110,13 @@ space:
   memory_notes: The source, buffer extents and tape position are preserved by the declared output frame; scoped scratch
     is released. A concrete scalar byte width has not been chosen for this abstract certificate. Numerical word formats
     and finite launch admission are separate from this abstract cell bound.
+evidence:
+  cost_sources:
+  - decl:NLAlib.Cholesky.Certification.eval_countPoly_program
+  - decl:NLAlib.Cholesky.Certification.staticPeak_program_le
 result:
   assumptions: Supply the original input, admissible dimensions, live buffers, blank output capacities and the separation
     required by the declared routine interface. The selected arithmetic model supplies the additional hypotheses below.
-  sources:
-  - decl:NLAlib.Cholesky.Certification.eval_countPoly_program
-  - decl:NLAlib.Cholesky.Certification.staticPeak_program_le
 models:
   exact:
     contract:
@@ -123,16 +124,21 @@ models:
         profile: scalar-index-exact
         algorithm: NLAlib.Cholesky.Certification.algorithm
     result:
-      assumptions: |-
-        The scalar interpreter satisfies `IsScalar` and its machine satisfies `ExactModel`: decoded literals, roots, division, multiplication and addition are exact. The input domain is $\mathbf A\succ0$, including the empty matrix.
-
-        For the finite-execution part of the boxed certificate, also require successful `Inputs.checkSize` admission, legal initial words, the backend's `FinitePrimitives` contracts, and payload/instruction caps covering the published specification. These are admission and primitive hypotheses; a successful run is a conclusion.
-      accuracy: |-
-        Every admitted positive-definite real input is factored successfully under the local exact arithmetic contracts. The actual output equals the canonical `choleskyLower` factor, is lower triangular with positive diagonal, and satisfies $\mathbf A=\mathbf L\mathbf L^{\mathsf T}$. Stored upper words are literal zeros. The source, all buffer extents and the tape position are retained; scratch is released. No successful-run or computed-pivot assumption is supplied.
-
-        At those admitted finite sizes, `algorithm_checked` also supplies an actual successful bounded execution. Its output obeys the same numerical specification, all reached index/address accesses are safe, and its observed memory and instruction log obey both the specification and the selected machine caps.
+      assumptions: 'The scalar interpreter satisfies `IsScalar` and its machine satisfies `ExactModel`: decoded literals,
+        roots, division, multiplication and addition are exact. The input domain is $\mathbf A\succ0$, including the
+        empty matrix.'
+      accuracy: Every admitted positive-definite real input is factored successfully under the local exact arithmetic
+        contracts. The actual output equals the canonical `choleskyLower` factor, is lower triangular with positive diagonal,
+        and satisfies $\mathbf A=\mathbf L\mathbf L^{\mathsf T}$. Stored upper words are literal zeros. The source, all
+        buffer extents and the tape position are retained; scratch is released. No successful-run or computed-pivot assumption
+        is supplied.
+      finite_execution:
+        source: decl:NLAlib.Cholesky.Certification.algorithm_checked
+        statement: Suppose `Inputs.checkSize` accepts the dimensions, the initial words are legal, the backend satisfies
+          `FinitePrimitives`, and the payload and instruction limits cover the specification. The bounded execution succeeds
+          with the stated output. Index and address accesses are safe. Memory and instruction usage stay within both
+          the specification and the machine limits.
       sources:
-      - decl:NLAlib.Cholesky.Certification.algorithm_checked
       - decl:NLAlib.Ops.Algorithm.finiteOutcome
       - decl:NLAlib.Ops.Specification.FiniteOutcome.machineBounds
   standard:

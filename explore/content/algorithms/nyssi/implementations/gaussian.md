@@ -24,7 +24,7 @@ arithmetic_models:
   analyses: [nyssi/bounds]
   signature_routine: NLAlib.LowRank.Gaussian.nystromSIFactors
   title: Exact real arithmetic with Gaussian tape and batched access
-  guarantees: Draw independent standard normal words from the Gaussian stream. A forward batch returns $\mathbf{H}\mathbf{D}$ for the submitted block $\mathbf{D}$. For symmetric inputs this also equals $\mathbf{H}^\top \mathbf{D}$. Dense products and thin singular value decompositions are exact. Division is used only for nonzero singular values.
+  guarantees: Draw independent standard normal words from the Gaussian stream. A forward batch returns $\mathbf{H}\mathbf{D}$ for the submitted block $\mathbf{D}$. For symmetric inputs this also equals $\mathbf{H}^{\mathsf{T}} \mathbf{D}$. Dense products and thin singular value decompositions are exact. Division is used only for nonzero singular values.
 ---
 
 ::: implementation
@@ -45,7 +45,7 @@ procedure:
   output:
   - name: $\mathbf{U}$
     type: Left factor in $\mathbb{R}^{m\times b}$ at offset zero
-  - name: $\mathbf{V}^\top$
+  - name: $\mathbf{V}^{\mathsf{T}}$
     type: Transposed right factor in $\mathbb{R}^{b\times n}$ at offset $mb$
   algorithm: |-
     **Sample the start.** Fill $\mathbf{X}\in\mathbb{R}^{n\times\ell}$ column by column with the next $n\ell$ Gaussian draws.
@@ -57,10 +57,10 @@ procedure:
 
     The final query supplies $\mathbf{H}^{q+1}\mathbf{X}$. Only the last two powers enter the cross product. At $q=0$ the only query is $\mathbf{H}\mathbf{X}$.
 
-    **Form the factors.** Compute $\mathbf{G}=\mathbf{P}^\top \mathbf{Y}$ and use its thin SVD to invert only nonzero singular values. Set
+    **Form the factors.** Compute $\mathbf{G}=\mathbf{P}^{\mathsf{T}} \mathbf{Y}$ and use its thin SVD to invert only nonzero singular values. Set
     $$
-    \mathbf{L}=\mathbf{Y}\mathbf{G}^\dagger,\qquad \mathbf{R}=\mathbf{Z}^\top.
-    $$ Return $\mathbf{U}=\mathbf{L}$ and $\mathbf{V}^\top=\mathbf{R}$ in consecutive column-major blocks.
+    \mathbf{L}=\mathbf{Y}\mathbf{G}^\dagger,\qquad \mathbf{R}=\mathbf{Z}^{\mathsf{T}}.
+    $$ Return $\mathbf{U}=\mathbf{L}$ and $\mathbf{V}^{\mathsf{T}}=\mathbf{R}$ in consecutive column-major blocks.
   algorithm_sources:
   - decl:NLAlib.LowRank.Gaussian.nystromSIFactors
   - decl:NLAlib.LowRank.Gaussian.one
@@ -145,7 +145,7 @@ models:
         memory and cursor independently of the draws. The distributional statement assumes independent standard normal
         entries on the Gaussian stream.
       accuracy: |-
-        Take $\mathbf{D}=\mathbf{H}^q\mathbf{X}$. The run succeeds and returns $\mathbf{U}\mathbf{V}^\top=\mathbf{H}\mathbf{D}(\mathbf{D}^\top \mathbf{H}\mathbf{D})^\dagger \mathbf{D}^\top \mathbf{H}$. The cursor advances by $n\ell$ positions. Cells outside the output block are preserved.
+        Take $\mathbf{D}=\mathbf{H}^q\mathbf{X}$. The run succeeds and returns $\mathbf{U}\mathbf{V}^{\mathsf{T}}=\mathbf{H}\mathbf{D}(\mathbf{D}^{\mathsf{T}} \mathbf{H}\mathbf{D})^\dagger \mathbf{D}^{\mathsf{T}} \mathbf{H}$. The cursor advances by $n\ell$ positions. Cells outside the output block are preserved.
 
         **Gaussian error bound.** For positive semidefinite $\mathbf{H}$, $\ell\ge k+2$, $\eta>0$, write $E=(1+\eta)^2\sigma_{k+1}(\mathbf{H})+c\frac{k}{\ell-k-1}\|\mathbf{H}-[\mathbf{H}]_k\|_*$ with $c=\exp(-8q\eta/(2+\eta))$. The expected spectral error is at most $E$. Singular values here start at index one.
       finite_execution:

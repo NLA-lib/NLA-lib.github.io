@@ -25,7 +25,7 @@ The columns of $\mathbf X_k$ lie in $\mathcal K_k(\mathbf A,\mathbf B)$ and thos
 :::
 
 ::: theorem decl:NLAlib.Krylov.OracleSolvers.blockState_orthogonal name="One-step orthogonality"
-If $\mathbf A$ is positive definite, $\mathbf P_k^\top\mathbf R_{k+1}=\mathbf 0$ even for dependent search columns.
+If $\mathbf A$ is positive definite, $\mathbf P_k^{\mathsf{T}}\mathbf R_{k+1}=\mathbf 0$ even for dependent search columns.
 :::
 
 ::: theorem decl:NLAlib.Krylov.OracleSolvers.blockState_correction name="Galerkin correction"

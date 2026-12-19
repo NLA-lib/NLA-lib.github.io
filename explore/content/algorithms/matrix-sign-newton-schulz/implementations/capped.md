@@ -85,11 +85,13 @@ space:
     count: $4n^2+2$ supplied
     details: Two $n\times n$ complex temporaries and five scalars occupy $4n^2+5$ scoped words. Certified peak includes
       primitive workspace.
+evidence:
+  cost_sources:
+  - decl:NLAlib.Sign.initialBytes_problem
 result:
   sources:
   - decl:NLAlib.Sign.signRoutine_meets
   - decl:NLAlib.Sign.certifies_signProgram
-  - decl:NLAlib.Sign.initialBytes_problem
 models:
   word:
     contract:
@@ -125,9 +127,9 @@ models:
 
 ## @procedure
 
-The routine reads a complex $n\times n$ matrix $A$ and two scalar words, tolerance $\varepsilon$ followed by scale $b$, and writes an $n\times n$ matrix $X$. Complex entries use interleaved real and imaginary words in column-major order; entry $(i,j)$ begins at offset $2(jn+i)$. The output block is disjoint from both inputs; the input views may overlap each other. The cap is a natural size argument, fixed independently of the stored values.
+The routine reads a complex $n\times n$ matrix $\mathbf{A}$ and two scalar words, tolerance $\varepsilon$ followed by scale $b$, and writes an $n\times n$ matrix $\mathbf{X}$. Complex entries use interleaved real and imaginary words in column-major order; entry $(i,j)$ begins at offset $2(jn+i)$. The output block is disjoint from both inputs; the input views may overlap each other. The cap is a natural size argument, fixed independently of the stored values.
 
-Every displayed scalar arithmetic operation is evaluated by the machine. `HermitianShift` subtracts its scalar from diagonal real parts, writes the literal-zero word to diagonal imaginary parts, and completes the lower triangle from the upper. `HermitianScale` divides the upper triangle by its scalar and completes it. `HermitianAverage(Y,d)` forms the upper triangle of $(Y+Y^{\mathsf H})/d$ and completes it. These transformations expand into scalar instructions; **matrix multiplication remains a supplied primitive**.
+Every displayed scalar arithmetic operation is evaluated by the machine. `HermitianShift` subtracts its scalar from diagonal real parts, writes the literal-zero word to diagonal imaginary parts, and completes the lower triangle from the upper. `HermitianScale` divides the upper triangle by its scalar and completes it. `HermitianAverage(Y,d)` forms the upper triangle of $(\mathbf{Y}+\mathbf{Y}^{\mathsf{H}})/d$ and completes it. These transformations expand into scalar instructions; **matrix multiplication remains a supplied primitive**.
 
 The test scans every real and imaginary word, rather than computing a spectral norm. The square computed by a test is cached for the next step. The program performs the initial test even at cap zero, and refreshes the test after each executed step. Exhausting the cap returns the current iterate, whether or not it passed.
 
@@ -177,15 +179,15 @@ Write $N(s,e)=\mathsf{newtonSchulzSteps}(s,e)$ for the source's explicit real-va
 :::
 
 ::: theorem decl:NLAlib.Sign.accepts_signProgram_of_isArithAccurate name="Accuracy of the actual counted output"
-Let all numerical quantities denote decoded values. Suppose $A$ is Hermitian, every eigenvalue satisfies $|\lambda|\ge a>0$, $\|A\|_2\le b$, and $0<\varepsilon\le1/2$. Put
+Let all numerical quantities denote decoded values. Suppose $\mathbf{A}$ is Hermitian, every eigenvalue satisfies $|\lambda|\ge a>0$, $\|\mathbf{A}\|_2\le b$, and $0<\varepsilon\le1/2$. Put
 $$N_0=N\left(\frac{a}{2b},\frac{\varepsilon}{16n}\right).$$
 In addition to the functional execution contracts and accurate-arithmetic laws, assume
 $$u\ge0,\quad \mu(n)\ge0,\quad \mathrm{floor}\ge0,\quad
 2n\,\mathrm{floor}\le1,\quad 9(n+1)\le\Omega,$$
 $$640n\sqrt n\,(8+\mu(n))(N_0+1)u\le \frac{a}{b}\varepsilon,
 \qquad N_0\le\mathrm{cap}.$$
-Then the actual stored output $\widehat X$ satisfies
-$$\|\operatorname{sign}(A)-\widehat X\|_2\le\varepsilon.$$
+Then the actual stored output $\widehat{\mathbf{X}}$ satisfies
+$$\|\operatorname{sign}(\mathbf{A})-\widehat{\mathbf{X}}\|_2\le\varepsilon.$$
 The same accepted execution carries the resource guarantees of `wordSpecification`; this is a theorem about the program's stored output, rather than only an abstract iterate. The source formula and total arithmetic conventions also cover zero dimension.
 :::
 ::: end-model

@@ -23,7 +23,7 @@ arithmetic_models:
   analyses: [rbki-sum/bounds]
   signature_routine: NLAlib.LowRank.Gaussian.rbkiSumFactors
   title: Exact real arithmetic with Gaussian tape and batched access
-  guarantees: Draw independent standard normal words from the Gaussian stream. A forward batch returns $\mathbf{A}\mathbf{D}$ for the submitted block $\mathbf{D}$. An adjoint batch returns $\mathbf{A}^\top \mathbf{D}$. In a joint batch both inputs are fixed before either answer is available. Dense products and thin singular value decompositions are exact. Division is used only for nonzero singular values.
+  guarantees: Draw independent standard normal words from the Gaussian stream. A forward batch returns $\mathbf{A}\mathbf{D}$ for the submitted block $\mathbf{D}$. An adjoint batch returns $\mathbf{A}^{\mathsf{T}} \mathbf{D}$. In a joint batch both inputs are fixed before either answer is available. Dense products and thin singular value decompositions are exact. Division is used only for nonzero singular values.
 ---
 
 ::: implementation
@@ -46,7 +46,7 @@ procedure:
   output:
   - name: $\mathbf{U}$
     type: Left factor in $\mathbb{R}^{m\times b}$ at offset zero
-  - name: $\mathbf{V}^\top$
+  - name: $\mathbf{V}^{\mathsf{T}}$
     type: Transposed right factor in $\mathbb{R}^{b\times n}$ at offset $mb$
   algorithm: |-
     **Sample the start.** Fill $\mathbf{X}\in\mathbb{R}^{n\times\ell}$ column by column with the next $n\ell$ Gaussian draws. Use the next $np$ positions for $\mathbf{S}\in\mathbb{R}^{n\times p}$. Disjoint windows give independent sketches under the tape law.
@@ -54,16 +54,16 @@ procedure:
     Use $a=b=r(p+\ell)+d\ell$.
 
     1. Pack $\mathbf{D}=[\mathbf{S},\mathbf{X}]$. Start empty column lists $\mathbf{Y}$ and $\mathbf{Z}$.
-    2. For $r$ levels, query $\mathbf{F}=\mathbf{A}\mathbf{D}$, then $\mathbf{T}=\mathbf{A}^\top \mathbf{F}$. Append $\mathbf{F}$ to $\mathbf{Y}$ and $\mathbf{T}$ to $\mathbf{Z}$. Replace $\mathbf{D}$ by $\mathbf{T}$.
+    2. For $r$ levels, query $\mathbf{F}=\mathbf{A}\mathbf{D}$, then $\mathbf{T}=\mathbf{A}^{\mathsf{T}} \mathbf{F}$. Append $\mathbf{F}$ to $\mathbf{Y}$ and $\mathbf{T}$ to $\mathbf{Z}$. Replace $\mathbf{D}$ by $\mathbf{T}$.
     3. Keep only the last $\ell$ columns of $\mathbf{D}$. Repeat step 2 for $d$ more levels on this narrower block.
-    4. Set $\mathbf{P}=\mathbf{Y}$. The columns of $\mathbf{Z}=\mathbf{A}^\top \mathbf{Y}$ follow the same order as those of $\mathbf{Y}$.
+    4. Set $\mathbf{P}=\mathbf{Y}$. The columns of $\mathbf{Z}=\mathbf{A}^{\mathsf{T}} \mathbf{Y}$ follow the same order as those of $\mathbf{Y}$.
 
     The two runs contribute $rp$ and $(r+d)\ell$ columns. When $r=0$, the $\mathbf{X}$ run starts directly at $\mathbf{X}$.
 
-    **Form the factors.** Compute $\mathbf{G}=\mathbf{P}^\top \mathbf{Y}$ and use its thin SVD to invert only nonzero singular values. Set
+    **Form the factors.** Compute $\mathbf{G}=\mathbf{P}^{\mathsf{T}} \mathbf{Y}$ and use its thin SVD to invert only nonzero singular values. Set
     $$
-    \mathbf{L}=\mathbf{Y}\mathbf{G}^\dagger,\qquad \mathbf{R}=\mathbf{Z}^\top.
-    $$ Return $\mathbf{U}=\mathbf{L}$ and $\mathbf{V}^\top=\mathbf{R}$ in consecutive column-major blocks.
+    \mathbf{L}=\mathbf{Y}\mathbf{G}^\dagger,\qquad \mathbf{R}=\mathbf{Z}^{\mathsf{T}}.
+    $$ Return $\mathbf{U}=\mathbf{L}$ and $\mathbf{V}^{\mathsf{T}}=\mathbf{R}$ in consecutive column-major blocks.
   algorithm_sources:
   - decl:NLAlib.LowRank.Gaussian.rbkiSumFactors
   - decl:NLAlib.LowRank.Gaussian.two
@@ -105,7 +105,7 @@ models:
         guarantee: One product per column submitted to $\mathbf{A}$.
       - name: Adjoint products
         count: $rp+(r+d)\ell$
-        guarantee: One product per column submitted to $\mathbf{A}^\top$.
+        guarantee: One product per column submitted to $\mathbf{A}^{\mathsf{T}}$.
       - name: Gaussian draws
         count: $n\ell+np$
         guarantee: The sampling charge is $w(n\ell+np)$. No matrix pass is needed.
@@ -148,7 +148,7 @@ models:
         memory and cursor independently of the draws. The distributional statement assumes independent standard normal
         entries on the Gaussian stream.
       accuracy: |-
-        Write $\mathbf{P}_{\mathbf{D}}$ for the orthogonal projector onto the column space of $\mathbf{D}$. Let $\mathbf{K}_s(\mathbf{M},\mathbf{D})=[\mathbf{D},\mathbf{M}\mathbf{D},\ldots,\mathbf{M}^{s-1}\mathbf{D}]$ with zero columns at $s=0$. The run succeeds and returns $\mathbf{U}\mathbf{V}^\top=\mathbf{P}_{\mathbf{A}[\mathbf{K}_{r+d}(\mathbf{A}^\top \mathbf{A},\mathbf{X}),\,\mathbf{K}_r(\mathbf{A}^\top \mathbf{A},\mathbf{S})]} \mathbf{A}$. The cursor advances by $n\ell+np$ positions. Cells outside the output block are preserved.
+        Write $\mathbf{P}_{\mathbf{D}}$ for the orthogonal projector onto the column space of $\mathbf{D}$. Let $\mathbf{K}_s(\mathbf{M},\mathbf{D})=[\mathbf{D},\mathbf{M}\mathbf{D},\ldots,\mathbf{M}^{s-1}\mathbf{D}]$ with zero columns at $s=0$. The run succeeds and returns $\mathbf{U}\mathbf{V}^{\mathsf{T}}=\mathbf{P}_{\mathbf{A}[\mathbf{K}_{r+d}(\mathbf{A}^{\mathsf{T}} \mathbf{A},\mathbf{X}),\,\mathbf{K}_r(\mathbf{A}^{\mathsf{T}} \mathbf{A},\mathbf{S})]} \mathbf{A}$. The cursor advances by $n\ell+np$ positions. Cells outside the output block are preserved.
 
         **Gaussian error bound.** For $r\ge1$, $\ell\ge k+2$, $p\ge k+j+2$ and $0<\gamma\le1$, the expected squared Frobenius error is at most the optimal squared rank-$k$ error times $1+\frac{2k\gamma}{j+1}+\frac{4k\exp(-2\sqrt{2}(r+d-1)\sqrt{\gamma})}{\ell-k-1}+\frac{4(k+j)\exp(-3(r-1))}{p-k-j-1}$.
       finite_execution:

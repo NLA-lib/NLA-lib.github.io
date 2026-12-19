@@ -369,6 +369,14 @@ models:
           count: $\le 182N^2(n_q+1)(k+1)^2(F+1)(T+1)$ cells
           details: With the prescribed schedule, the word lists have bounded length, $k+1=O(L(1+\log_2 L))$, $F+1=O(L)$
             and $T+1=O(L^2(1+\log_2 L))$.
+    evidence:
+      cost_sources:
+      - decl:NLAlib.Schur.denseEig_work_le_polylog
+      - decl:NLAlib.Schur.denseSchurAt_caps_le
+      - decl:NLAlib.Schur.denseEigWork
+      - decl:NLAlib.Schur.eigSolverInputWords
+      - if_declaration: NLAlib.Schur.denseEig_scratch_le
+        present: decl:NLAlib.Schur.denseEig_scratch_le
     result:
       assumptions: Use the admitted size and parameter schedule, standard rounding with exact bounded indices and comparisons,
         and $u\le u_E$ as defined by the solver. The measurable operations read only their assigned tape windows, with
@@ -385,15 +393,9 @@ models:
           With probability at least $1-\varphi$ the bounded execution meets its resource and write limits and returns
           eigenvectors and eigenvalues satisfying these residual, conditioning and separation bounds. [Randomized claim](/explore/library/declarations/NLAlib.Schur.denseEigClaim/)
       sources:
-      - decl:NLAlib.Schur.denseEig_work_le_polylog
-      - decl:NLAlib.Schur.denseSchurAt_caps_le
-      - if_declaration: NLAlib.Schur.denseEig_scratch_le
-        present: decl:NLAlib.Schur.denseEig_scratch_le
       - decl:NLAlib.Schur.denseEigAlgorithm
       - decl:NLAlib.Schur.denseEigClaim
       - decl:NLAlib.Schur.denseEig_algorithm_measureReal_not_accepts_le
-      - decl:NLAlib.Schur.denseEigWork
-      - decl:NLAlib.Schur.eigSolverInputWords
 ::: end-implementation
 
 ## @analysis Related statements

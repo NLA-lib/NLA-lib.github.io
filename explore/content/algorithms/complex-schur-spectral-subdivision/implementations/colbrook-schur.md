@@ -323,6 +323,8 @@ models:
       - if_declaration: NLAlib.SpectralSubdivision.schurProgram_memory
         present: decl:NLAlib.SpectralSubdivision.schurProgram_memory
       - result:spectral-subdivision-cubic-work
+      - if_declaration: NLAlib.SpectralSubdivision.schurProgram_work_le_of_schedule
+        present: result:spectral-subdivision-scheduled-work
     result:
       assumptions:
         if_declaration: NLAlib.SpectralSubdivision.conservativeSchur_success

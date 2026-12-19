@@ -339,6 +339,26 @@ def certified_bounds(algorithm, declarations):
     return bounds
 
 
+def model_evidence(data, model, declarations, legacy_profiles=None):
+    """Describe only the evidence attached to this model in the primary record."""
+    variant = data.get('models', {}).get(model['id'], {})
+    effective = data | variant
+    binding = effective.get('certified_model')
+    notes = []
+    if binding and certified_profile(binding, declarations, effective.get('algorithm_sources', []),
+                                     legacy_profiles):
+        notes.append(binding['profile'])
+        if certified_bounds(binding['algorithm'], declarations):
+            notes.append('additive bound')
+    elif model.get('custom_model'):
+        notes.append('custom contract')
+    elif model.get('library_model'):
+        notes.append('library primitives')
+    if any(list(finite_entries(part, declarations)) for part in (data, variant)):
+        notes.append('finite execution')
+    return ' · '.join(notes)
+
+
 def source_refs(text, declarations=(), models=(), legacy_profiles=None):
     """Formal sources visible in viewer evidence, including scoped model variants."""
     unavailable = {model['id'] for model in models if not model_available(model, declarations)}

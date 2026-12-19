@@ -40,7 +40,7 @@ procedure:
   algorithm: |-
     Store $\mathbf{V}_{k+1}$ and the images $\mathbf{Y}=\mathbf{A}\mathbf{V}_k$ during modified Gram–Schmidt Arnoldi. Zero columns after breakdown keep the prescribed dimensions.
 
-    Form $\mathbf{G}=\mathbf{V}_k^\top\mathbf{Y}$ and $\mathbf{d}=\mathbf{V}_k^\top\mathbf{b}$. Compute $\mathbf{x}_k=\mathbf{V}_k\mathbf{G}^\dagger\mathbf{d}$. The pseudoinverse selects a minimum-norm least-squares solution if the projected system is singular.
+    Form $\mathbf{G}=\mathbf{V}_k^{\mathsf{T}}\mathbf{Y}$ and $\mathbf{d}=\mathbf{V}_k^{\mathsf{T}}\mathbf{b}$. Compute $\mathbf{x}_k=\mathbf{V}_k\mathbf{G}^\dagger\mathbf{d}$. The pseudoinverse selects a minimum-norm least-squares solution if the projected system is singular.
   algorithm_sources:
   - decl:NLAlib.Krylov.OracleSolvers.fom
   - decl:NLAlib.Krylov.Arnoldi.basis

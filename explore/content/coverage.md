@@ -10,6 +10,12 @@ status: ready
 Use the [Explorer map](/explore/map/) to browse by task or arithmetic model. This review groups methods by where their results appear. A method can have both mathematical and program guarantees. Check the chosen implementation for the assumptions that apply to a particular run.
 
 
+## Reference implementations
+
+- [Ordinary CG](/explore/algorithms/conjugate-gradient/implementations/ordinary/) shows how a change of arithmetic model affects inputs, costs and the link to exact or perturbed theory.
+- Late-truncated generalized Nyström pairs [supplied sketches](/explore/algorithms/late-truncated-generalized-nystrom/implementations/batched/) with [Gaussian tape draws](/explore/algorithms/late-truncated-generalized-nystrom/implementations/gaussian/). Compare the identical matrix requests and the additional sampling and scratch costs.
+- [Shah’s EIGH](/explore/algorithms/hermitian-spectral-bisection/implementations/shah-eigh/) shows how a shared accuracy analysis applies under supplied kernel contracts and a linked scalar implementation.
+
 ## Dedicated mathematical analyses
 
 - [Conjugate gradient (CG)](/explore/algorithms/conjugate-gradient/) — Exact optimality, the CG–Lanczos correspondence and perturbed recurrences.
@@ -41,6 +47,7 @@ Use the [Explorer map](/explore/map/) to browse by task or arithmetic model. Thi
 - [Preconditioned CG (PCG)](/explore/algorithms/preconditioned-conjugate-gradient/) — Orthogonality, optimality, termination and convergence bounds.
 - [Preconditioned MINRES](/explore/algorithms/preconditioned-minres/) — Preconditioned Lanczos relation, optimality and convergence bounds.
 - [Iterative refinement](/explore/algorithms/iterative-refinement/) — Propagation of forward error across correction steps.
+- [Stein doubling](/explore/algorithms/stein-doubling/) — Residual and error after doubling the number of terms in the solution series.
 - [Landweber iteration](/explore/algorithms/landweber-iteration/) — Spectral filter of the iterate.
 - [Richardson iteration](/explore/algorithms/richardson-iteration/) — Convergence from the spectrum of the preconditioned operator.
 - [Randomized Kaczmarz](/explore/algorithms/randomized-kaczmarz/) — Convergence for consistent, inconsistent and rank-deficient systems.

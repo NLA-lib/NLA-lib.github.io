@@ -21,7 +21,7 @@ arithmetic_models:
   analyses: [nystrom/bounds]
   signature_routine: NLAlib.LowRank.Oracle.lateNystromFactors
   title: Exact real arithmetic with batched matrix access
-  guarantees: A forward batch returns $\mathbf{H}\mathbf{D}$ for the submitted block $\mathbf{D}$. For symmetric inputs this also equals $\mathbf{H}^\top \mathbf{D}$. Dense products and thin singular value decompositions are exact. Division is used only for nonzero singular values.
+  guarantees: A forward batch returns $\mathbf{H}\mathbf{D}$ for the submitted block $\mathbf{D}$. For symmetric inputs this also equals $\mathbf{H}^{\mathsf{T}} \mathbf{D}$. Dense products and thin singular value decompositions are exact. Division is used only for nonzero singular values.
 ---
 
 ::: implementation
@@ -40,21 +40,21 @@ procedure:
   output:
   - name: $\mathbf{U}$
     type: Left factor in $\mathbb{R}^{m\times h}$ at offset zero
-  - name: $\mathbf{V}^\top$
+  - name: $\mathbf{V}^{\mathsf{T}}$
     type: Transposed right factor in $\mathbb{R}^{h\times n}$ at offset $mh$
   algorithm: |-
     Set $m=n$. Use $a=b=\ell$.
 
-    Submit $\mathbf{X}$ once to obtain $\mathbf{Y}=\mathbf{H}\mathbf{X}$. Set $\mathbf{P}=\mathbf{X}$ and $\mathbf{Z}=\mathbf{Y}$. Symmetry gives $\mathbf{H}^\top \mathbf{X}=\mathbf{Y}$, so the same buffer supplies both outer factors in $\mathbf{Y}(\mathbf{X}^\top \mathbf{Y})^\dagger \mathbf{Y}^\top$.
+    Submit $\mathbf{X}$ once to obtain $\mathbf{Y}=\mathbf{H}\mathbf{X}$. Set $\mathbf{P}=\mathbf{X}$ and $\mathbf{Z}=\mathbf{Y}$. Symmetry gives $\mathbf{H}^{\mathsf{T}} \mathbf{X}=\mathbf{Y}$, so the same buffer supplies both outer factors in $\mathbf{Y}(\mathbf{X}^{\mathsf{T}} \mathbf{Y})^\dagger \mathbf{Y}^{\mathsf{T}}$.
 
-    **Form the factors.** Compute $\mathbf{G}=\mathbf{P}^\top \mathbf{Y}$ and use its thin SVD to invert only nonzero singular values. Set
+    **Form the factors.** Compute $\mathbf{G}=\mathbf{P}^{\mathsf{T}} \mathbf{Y}$ and use its thin SVD to invert only nonzero singular values. Set
     $$
-    \mathbf{L}=\mathbf{Y}\mathbf{G}^\dagger,\qquad \mathbf{R}=\mathbf{Z}^\top.
+    \mathbf{L}=\mathbf{Y}\mathbf{G}^\dagger,\qquad \mathbf{R}=\mathbf{Z}^{\mathsf{T}}.
     $$
 
-    **Compress the factors.** Let $u=\min(m,b)$, $v=\min(u,n)$ and $h=\min(k,v)$. Take the thin left singular frame $\mathbf{Q}$ of $\mathbf{L}$ and form $\mathbf{C}=(\mathbf{Q}^\top \mathbf{L})\mathbf{R}$. From the thin SVD of $\mathbf{C}$, take the first $h$ right singular vectors $\mathbf{W}_h$. Return
+    **Compress the factors.** Let $u=\min(m,b)$, $v=\min(u,n)$ and $h=\min(k,v)$. Take the thin left singular frame $\mathbf{Q}$ of $\mathbf{L}$ and form $\mathbf{C}=(\mathbf{Q}^{\mathsf{T}} \mathbf{L})\mathbf{R}$. From the thin SVD of $\mathbf{C}$, take the first $h$ right singular vectors $\mathbf{W}_h$. Return
     $$
-    \mathbf{U}=\mathbf{Q}(\mathbf{C}\mathbf{W}_h),\qquad \mathbf{V}^\top=\mathbf{W}_h^\top.
+    \mathbf{U}=\mathbf{Q}(\mathbf{C}\mathbf{W}_h),\qquad \mathbf{V}^{\mathsf{T}}=\mathbf{W}_h^{\mathsf{T}}.
     $$
     The second SVD acts on a $u\times n$ matrix. Neither stage multiplies the two full factors together.
   algorithm_sources:
@@ -136,8 +136,8 @@ models:
       assumptions: Assume exact local kernels and exact batch responses for the same hidden matrix. Supply the stated
         inputs in live buffers and a separate output buffer of at least $(m+n)h$ real entries. The starting blocks may
         be rank deficient.
-      accuracy: Let $\mathbf{B}=\mathbf{H}\mathbf{X}(\mathbf{X}^\top \mathbf{H}\mathbf{X})^\dagger \mathbf{X}^\top \mathbf{H}$.
-        The run returns factors whose product $\mathbf{U}\mathbf{V}^\top$ minimizes $\|\mathbf{B}-\mathbf{D}\|_{\mathsf{F}}$
+      accuracy: Let $\mathbf{B}=\mathbf{H}\mathbf{X}(\mathbf{X}^{\mathsf{T}} \mathbf{H}\mathbf{X})^\dagger \mathbf{X}^{\mathsf{T}}
+        \mathbf{H}$. The run returns factors whose product $\mathbf{U}\mathbf{V}^{\mathsf{T}}$ minimizes $\|\mathbf{B}-\mathbf{D}\|_{\mathsf{F}}$
         over $\operatorname{rank}(\mathbf{D})\le k$. At a tie the compressed SVD can select a different minimizer from
         a full SVD. The tape position and all cells outside the output block are unchanged.
       finite_execution:

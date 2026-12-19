@@ -84,6 +84,17 @@ class ExtendedImplementationTests(unittest.TestCase):
                    extension: {'certificate_profiles': {'sampled': ('Sampling', (extension, core))}}}
         sources = ['decl:' + sampled, 'decl:' + supplied]
         self.assertEqual(certified_profile(binding, records, sources), ('sampled', 'Sampling'))
+        from theorem_viewer import model_evidence
+        data = {'models': {'tape': {'certified_model': binding, 'algorithm_sources': sources,
+                                    'finite_execution': {'source': 'decl:Run', 'statement': 'Terminates.'}}}}
+        record['statement_callers'] = ['Price']
+        records['Price'] = {'kind': 'theorem', 'statement_dependencies': [
+            binding['algorithm'], 'NLAlib.Ops.Algorithm.BoundedBy']}
+        self.assertEqual(model_evidence(data, {'id': 'tape'}, records), 'sampled · additive bound')
+        records['Run'] = {'kind': 'theorem'}
+        self.assertEqual(model_evidence(data, {'id': 'tape'}, records),
+                         'sampled · additive bound · finite execution')
+        self.assertEqual(model_evidence(data, {'id': 'other'}, records), '')
         with self.assertRaises(ValueError):
             certified_profile(binding, records, sources[::-1])
         with self.assertRaises(ValueError):
@@ -627,7 +638,7 @@ class ExtendedImplementationTests(unittest.TestCase):
                 data = theorem_data(BLOCK.search(page.body)['body'])
                 model = data['models']['exact']
                 self.assertEqual([field['name'] for field in data['output']],
-                                 [r'$\mathbf{U}$', r'$\mathbf{V}^\top$'])
+                                 [r'$\mathbf{U}$', r'$\mathbf{V}^{\mathsf{T}}$'])
                 self.assertIn('decl:' + routine + '_writes', model['sources'])
                 for suffix in ('_oracleCost', '_resources'):
                     self.assertIn('decl:' + core + suffix, model['cost_sources'])
@@ -742,6 +753,11 @@ class ExtendedImplementationTests(unittest.TestCase):
                             effective = viewer | variant
                             field = 'sources' if 'label' in viewer or 'accuracy' in effective else 'algorithm_sources'
                             self.assertTrue(effective.get(field))
+                            for required in ('input', 'output', 'algorithm', 'algorithm_sources',
+                                             'cost', 'operations', 'storage', 'cost_sources'):
+                                self.assertTrue(effective.get(required), (viewer['id'], required))
+                            if binding := effective.get('certified_model'):
+                                self.assertTrue(effective.get('finite_execution'), binding['algorithm'])
 
 
 @unittest.skipUnless(os.environ.get('NLA_DENSE_DATA') and os.environ.get('NLA_DENSE_SOURCE'),
@@ -757,6 +773,27 @@ class ExtendedPublishedEvidenceTests(unittest.TestCase):
         whole_definitions(cls.data['decls'], source)
         cls.declarations = {d['name']: d for d in cls.data['decls']}
         cls.pages = load_pages(CONTENT)
+
+    def test_batched_bounds_follow_each_selected_certificate(self):
+        if 'NLAlib.HutchPlusPlus.Oracle.Certification.arithmetic' not in self.declarations:
+            self.skipTest('Snapshot predates the two-pass estimator arithmetic theorem')
+        bounds = set()
+        for record in self.declarations.values():
+            deps = record.get('typeDeps', [])
+            if record['kind'] == 'theorem' and 'NLAlib.Ops.Algorithm.BoundedBy' in deps:
+                bounds.update(deps)
+        for page in self.pages.values():
+            if page.kind != 'implementation' or page.meta.get('status') != 'ready':
+                continue
+            data = theorem_data(BLOCK.search(page.body)['body'], self.declarations)
+            for variant in data.get('models', {}).values() or [{}]:
+                effective = data | variant
+                binding = effective.get('certified_model', {})
+                if 'batched' in binding.get('profile', ''):
+                    with self.subTest(page=page.key):
+                        self.assertIn(binding['algorithm'], bounds)
+                        finite = effective['finite_execution']['source'].removeprefix('decl:')
+                        self.assertIn(binding['algorithm'], self.declarations[finite]['typeDeps'])
 
     def test_spectral_implementation_resources_are_visible_in_each_model(self):
         families = {'hermitian-spectral-bisection', 'complex-schur-spectral-subdivision', 'qr-iteration'}

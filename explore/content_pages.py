@@ -1202,8 +1202,13 @@ class Explorer:
         def implementation(p):
             models = [m for m in p.meta.get('arithmetic_models', [])
                       if theorem_viewer.model_available(m, self.records['declarations'])]
-            children = ''.join(row(f'<a href="{p.url}?model={m["id"]}">{html.escape(m["title"])}</a>')
-                               for m in models)
+            block = theorem_viewer.BLOCK.search(p.body)
+            declarations = self.records['declarations']
+            data = theorem_viewer.theorem_data(block['body'], declarations) if block else {}
+            children = ''.join(
+                row(f'<a href="{p.url}?model={m["id"]}">{html.escape(m["title"])}</a>',
+                    note=theorem_viewer.model_evidence(data, m, declarations, self.legacy_profiles))
+                for m in models)
             note = 'Planned' if self.status(p) == 'placeholder' else count(len(models), 'model') if models else ''
             return row(self.link(p), children, note)
 

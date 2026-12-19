@@ -108,12 +108,13 @@ space:
   memory_notes: The source, buffer extents and tape position are preserved by the declared output frame; scoped scratch
     is released. A concrete scalar byte width has not been chosen for this abstract certificate. Numerical word formats
     and finite launch admission are separate from this abstract cell bound.
+evidence:
+  cost_sources:
+  - decl:NLAlib.LDL.Certification.eval_countPoly_program
+  - decl:NLAlib.LDL.Certification.staticPeak_program_le
 result:
   assumptions: Supply the original input, admissible dimensions, live buffers, blank output capacities and the separation
     required by the declared routine interface. The selected arithmetic model supplies the additional hypotheses below.
-  sources:
-  - decl:NLAlib.LDL.Certification.eval_countPoly_program
-  - decl:NLAlib.LDL.Certification.staticPeak_program_le
 models:
   exact:
     contract:
@@ -125,16 +126,17 @@ models:
         The interpreter satisfies exact scalar and comparison contracts (`IsScalar`, `IsCmp`); its machine satisfies `ExactModel`. The source must be symmetric and all **original canonical Gaussian pivots** must be nonzero:
         $$\mathbf{G}_0=\mathbf A,\qquad \mathbf{G}_{k+1}=\mathsf{eliminationStep}(\mathbf{G}_k,k),\qquad (\mathbf{G}_k)_{kk}\ne0\quad(0\le k<N).$$
         This is an input-only mathematical condition, not a premise about a computed execution. Indefinite matrices satisfying it are included. For $N=0$ the pivot condition is vacuous. A nonempty zero matrix is outside this program's certified domain.
-
-        For the finite-execution part of the boxed certificate, also require successful `Inputs.checkSize` admission, legal initial words, the backend's `FinitePrimitives` contracts, and payload/instruction caps covering the published specification. These are admission and primitive hypotheses; a successful run is a conclusion.
       accuracy: |-
         Every admitted real symmetric input is factored successfully. The actual lower output is canonical `luLower`, and $d_i=(\mathbf{G}_i)_{ii}$ is the original Gaussian pivot. The decoded outputs satisfy
         $$\mathbf A=\mathbf L\operatorname{diag}(\mathbf d)\mathbf L^{\mathsf T},$$
         with $\mathbf L$ unit lower triangular and every $d_i\ne0$. Only the two declared outputs change. The source and all extents are preserved, scoped scratch is released and the tape position is restored. The certificate assumes neither an execution trace nor computed-factor correctness.
-
-        At those admitted finite sizes, `algorithm_checked` also supplies an actual successful bounded execution. Its output obeys the same numerical specification, all reached index/address accesses are safe, and its observed memory and instruction log obey both the specification and the selected machine caps.
+      finite_execution:
+        source: decl:NLAlib.LDL.Certification.algorithm_checked
+        statement: Suppose `Inputs.checkSize` accepts the dimensions, the initial words are legal, the backend satisfies
+          `FinitePrimitives`, and the payload and instruction limits cover the specification. The bounded execution succeeds
+          with the stated output. Index and address accesses are safe. Memory and instruction usage stay within both
+          the specification and the machine limits.
       sources:
-      - decl:NLAlib.LDL.Certification.algorithm_checked
       - decl:NLAlib.Ops.Algorithm.finiteOutcome
       - decl:NLAlib.Ops.Specification.FiniteOutcome.machineBounds
 ::: end-implementation

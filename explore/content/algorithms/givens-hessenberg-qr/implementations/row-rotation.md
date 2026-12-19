@@ -56,7 +56,8 @@ models:
       model_note: The row-update theorem specializes to [exact real scalar arithmetic](/explore/operation-models/real-scalar/#exact-real).
         The caller supplies the rotation coefficients.
     work:
-      cost: One pass across the columns; the source certifies the stored result and write footprint.
+      cost: The loop visits each column once. The update count and scratch size follow from the loop and its allocation.
+        The write theorem describes which buffers can change.
       operations:
       - name: Adjacent pair update
         count: $n$
@@ -68,6 +69,10 @@ models:
         count: $10$ scratch
         details: A single ten-word temporary is reused. The matrix occupies $2n^2$ words and each coefficient view spans
           two.
+    evidence:
+      cost_sources:
+      - decl:NLAlib.rotateRowsWithScratch
+      - decl:NLAlib.rotateRows_writes
     result:
       assumptions: Supply valid matrix and coefficient views on an exact real scalar machine. The matrix is disjoint
         from each coefficient view; the two views may overlap.
@@ -84,7 +89,7 @@ models:
 
 ## @procedure
 
-This is a **component kernel**. The caller provides a square complex $n\times n$ matrix, adjacent row index $k$ with $k+1<n$, and two already-stored complex coefficients $c,s$. It does not choose coefficients, loop over QR columns, or return factors $Q,R$.
+This is a **component kernel**. The caller provides a square complex $n\times n$ matrix, adjacent row index $k$ with $k+1<n$, and two already-stored complex coefficients $c,s$. It does not choose coefficients, loop over QR columns, or return factors $\mathbf{Q},\mathbf{R}$.
 
 Complex entries use two real words, in column-major order: the pair at matrix entry $(i,j)$ begins at offset $2(jn+i)$. The matrix must be spatially disjoint from each two-word coefficient view; the coefficient views may overlap each other. The routine overwrites only the matrix, allocating and releasing one ten-word scratch block.
 
@@ -105,7 +110,7 @@ The listing performs $n$ pair-rotation calls, reusing ten scoped scratch words f
 ## @results
 
 ::: theorem decl:NLAlib.rotateRows_writes name="Exact stored left rotation"
-Under exact scalar arithmetic, valid stored matrix and coefficient views, $k+1<n$, and the stated separation, the terminating scoped program stores $G(c,s)A$. It preserves the tape position and confines its writes to the matrix. This algebraic equality holds for arbitrary coefficients; the rotation is unitary only when the coefficients satisfy the corresponding normalization condition.
+Under exact scalar arithmetic, valid stored matrix and coefficient views, $k+1<n$, and the stated separation, the terminating scoped program stores $\mathbf{G}(c,s)\mathbf{A}$. It preserves the tape position and confines its writes to the matrix. This algebraic equality holds for arbitrary coefficients; the rotation is unitary only when the coefficients satisfy the corresponding normalization condition.
 :::
 
 ::: theorem decl:NLAlib.rotateRowsRoutine_meets name="Routine specification on any scalar machine"

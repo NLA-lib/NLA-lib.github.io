@@ -66,6 +66,9 @@ models:
       - name: Real words
         count: $4N^2$ supplied
         details: The scoped log adds $N(1+5(N-1))$ words plus nested reduction and replay scratch.
+    evidence:
+      cost_sources:
+      - decl:NLAlib.Schur.size_stmtCost_hessenbergReduceQ_le
     result:
       assumptions: Use standard rounding, exact comparisons and index conversion, bounded literals and valid separated
         blocks. Let $N\le n_{\max}$ with $200n_{\max}^2u\le1$.
@@ -74,7 +77,6 @@ models:
         Termination holds on every tape.
       sources:
       - decl:NLAlib.hessenbergReduceQ_hessenbergReducerContract
-      - decl:NLAlib.Schur.size_stmtCost_hessenbergReduceQ_le
 ::: end-implementation
 
 ## @background
@@ -102,12 +104,12 @@ The caller supplies two $2N^2$-word matrix blocks. The wrapper allocates $N(1+5(
 ## @results
 
 ::: theorem decl:NLAlib.hessenbergReduceQ_hessenbergReducerContract name="Stored Hessenberg reducer with tracked accumulator"
-Under the model, size, capacity and separation hypotheses above, the tree satisfies the dense Schur pipeline's `HessenbergReducerContract`. It terminates on every tape and stores an upper Hessenberg matrix $\widehat H$ and accumulator $\widehat U$. There is an exact unitary $V$ and a perturbation $E$ such that
-$$\widehat H=V^{\mathsf H}(A+E)V,\qquad
-\|E\|_2\le50n_{\max}^2u\|A\|_2,$$
+Under the model, size, capacity and separation hypotheses above, the tree satisfies the dense Schur pipeline's `HessenbergReducerContract`. It terminates on every tape and stores an upper Hessenberg matrix $\widehat{\mathbf{H}}$ and accumulator $\widehat{\mathbf{U}}$. There is an exact unitary $\mathbf{V}$ and a perturbation $\mathbf{E}$ such that
+$$\widehat{\mathbf{H}}=\mathbf{V}^{\mathsf{H}}(\mathbf{A}+\mathbf{E})\mathbf{V},\qquad
+\|\mathbf{E}\|_2\le50n_{\max}^2u\|\mathbf{A}\|_2,$$
 and
-$$\|\widehat U-UV\|_2\le27n_{\max}^2u\|U\|_2.$$
-The guarantee holds for the supplied initial accumulator $U$; it does not assume $U=I$ or assert that $\widehat U$ is exactly unitary.
+$$\|\widehat{\mathbf{U}}-\mathbf{U}\mathbf{V}\|_2\le27n_{\max}^2u\|\mathbf{U}\|_2.$$
+The guarantee holds for the supplied initial accumulator $\mathbf{U}$; it does not assume $\mathbf{U}=\mathbf{I}$ or assert that $\widehat{\mathbf{U}}$ is exactly unitary.
 :::
 
 ## @coverage

@@ -98,7 +98,7 @@ models:
       accuracy: |-
         The result is
         $$
-        s_N=s_0+\sum_{i=1}^N\mathbf{g}_i^\top\mathbf{A}\mathbf{g}_i.
+        s_N=s_0+\sum_{i=1}^N\mathbf{g}_i^{\mathsf{T}}\mathbf{A}\mathbf{g}_i.
         $$
         For the usual estimate start at zero and divide by $N>0$ after the routine returns.
       finite_execution:

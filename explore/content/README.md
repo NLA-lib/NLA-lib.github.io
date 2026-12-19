@@ -106,8 +106,7 @@ Review each page's headline guarantees separately:
 6. Record incomplete model presentations explicitly. A placeholder does not imply missing
    mathematics; a ready page is not a claim that every proved model has been curated.
 
-The [presentation review](../docs/design/implementation-presentation-audit.md) records known
-gaps. Keep it separate from the [coverage report](../docs/design/mathematical-coverage-audit.md).
+The [reference pages and review procedure](../docs/design/implementation-presentation-audit.md) cover model choices, sampled algorithms and shared numerical analyses. Keep it separate from the [coverage report](../docs/design/mathematical-coverage-audit.md).
 The library-side [contributor guide](https://github.com/NLA-lib/NLAlib/blob/main/docs/contributing/explorer.md)
 describes source metadata, theorem scope and the publication handoff.
 

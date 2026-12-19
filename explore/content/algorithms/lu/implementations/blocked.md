@@ -114,12 +114,13 @@ space:
   memory_notes: The source, buffer extents and tape position are preserved by the declared output frame; scoped scratch
     is released. A concrete scalar byte width has not been chosen for this abstract certificate. Numerical word formats
     and finite launch admission are separate from this abstract cell bound.
+evidence:
+  cost_sources:
+  - decl:NLAlib.LU.BlockedCertification.eval_countPoly_program
+  - decl:NLAlib.LU.BlockedCertification.staticPeak_program_le
 result:
   assumptions: Supply the original input, admissible dimensions, live buffers, blank output capacities and the separation
     required by the declared routine interface. The selected arithmetic model supplies the additional hypotheses below.
-  sources:
-  - decl:NLAlib.LU.BlockedCertification.eval_countPoly_program
-  - decl:NLAlib.LU.BlockedCertification.staticPeak_program_le
 models:
   exact:
     contract:
@@ -127,21 +128,22 @@ models:
         profile: scalar-index-exact
         algorithm: NLAlib.LU.BlockedCertification.algorithm
     result:
-      assumptions: |-
-        Scalar operations satisfy `ExactModel`; comparisons agree with decoded real values. Pivoted routines also require exact stored-index literals and bounded stored-index queries (`IsIndexLit`, `IsToNat`). The boxed certificates instantiate the scalar/index profile over real words with exact arithmetic.
-
-        For the finite-execution part of the boxed certificate, also require successful `Inputs.checkSize` admission, legal initial words, the backend's `FinitePrimitives` contracts, and payload/instruction caps covering the published specification. These are admission and primitive hypotheses; a successful run is a conclusion.
+      assumptions: Scalar operations satisfy `ExactModel`; comparisons agree with decoded real values. The scalar/index
+        model supplies exact index literals and bounded index queries.
       accuracy: |-
         Assume $B>0$, $Q=(N+B-1)/B$, and $\texttt{gaussState}(\mathbf{A},k)_{kk}\ne0$ for every $k<N$. The actual outputs are the canonical lower and upper factors of the original input, are unit lower and upper triangular, and satisfy $\mathbf{A}=\mathbf{L}\mathbf{U}$. No execution premise or previously supplied factorization is assumed.
         The original Gaussian-pivot condition is the same as for unpivoted scalar LU; positive-order singular inputs are outside this domain. For $N=0$ it is vacuous and the valid block count is $Q=0$.
 
         At order zero the actual guard returns the original memory without reading operands or entering a frame, independently of block dimensions, handles, aliases, and arithmetic. The factorization certificate additionally retains its declared positive-block and exact-count domain.
-
-        At those admitted finite sizes, `algorithm_checked` also supplies an actual successful bounded execution. Its output obeys the same numerical specification, all reached index/address accesses are safe, and its observed memory and instruction log obey both the specification and the selected machine caps.
+      finite_execution:
+        source: decl:NLAlib.LU.BlockedCertification.algorithm_checked
+        statement: Suppose `Inputs.checkSize` accepts the dimensions, the initial words are legal, the backend satisfies
+          `FinitePrimitives`, and the payload and instruction limits cover the specification. The bounded execution succeeds
+          with the stated output. Index and address accesses are safe. Memory and instruction usage stay within both
+          the specification and the machine limits.
       sources:
       - decl:NLAlib.LU.factorBlocked_meets
       - decl:NLAlib.LU.eval_factorBlocked_zero
-      - decl:NLAlib.LU.BlockedCertification.algorithm_checked
       - decl:NLAlib.Ops.Algorithm.finiteOutcome
       - decl:NLAlib.Ops.Specification.FiniteOutcome.machineBounds
 ::: end-implementation
@@ -175,7 +177,7 @@ For positive $B$, exact ceiling count $Q$, and original nonzero Gaussian pivots,
 ## @results
 
 ::: theorem decl:NLAlib.LU.factorBlocked_meets name="Canonical factors on the original Gaussian domain"
-Assume $B>0$, $Q=(N+B-1)/B$, and $\texttt{gaussState}(A,k)_{kk}\ne0$ for every $k<N$. The actual outputs are the canonical lower and upper factors of the original input, are unit lower and upper triangular, and satisfy $A=LU$. No execution premise or previously supplied factorization is assumed.
+Assume $B>0$, $Q=(N+B-1)/B$, and $\texttt{gaussState}(\mathbf{A},k)_{kk}\ne0$ for every $k<N$. The actual outputs are the canonical lower and upper factors of the original input, are unit lower and upper triangular, and satisfy $\mathbf{A}=\mathbf{L}\mathbf{U}$. No execution premise or previously supplied factorization is assumed.
 :::
 
 The original Gaussian-pivot condition is the same as for unpivoted scalar LU; positive-order singular inputs are outside this domain. For $N=0$ it is vacuous and the valid block count is $Q=0$.

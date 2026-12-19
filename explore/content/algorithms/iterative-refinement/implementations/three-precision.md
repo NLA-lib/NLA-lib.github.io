@@ -79,6 +79,10 @@ space:
       count: '`staticPeak resources program d`'
       details: Captures the temporary buffers simultaneously live in the scalar program. All three precisions use the
         same cell charge.
+evidence:
+  cost_sources:
+  - decl:NLAlib.LinearSystems.Refinement.Rounded.Certification.eval_countPoly_program
+  - decl:NLAlib.LinearSystems.Refinement.Rounded.Certification.operationCount
 result:
   assumptions: |
     Scalar operations at the factorization, working and residual precisions satisfy the standard relative-error model with unit roundoffs $u_f,u,u_r$. Widening from factorization to working and from working to residual precision is exact. Narrowing in the reverse directions has relative error at most the destination roundoff. These are assumptions on the machines for all operands.

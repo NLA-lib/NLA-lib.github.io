@@ -21,7 +21,7 @@ For a real sketch $\mathbf Y$, multiplying by its leading $s$ right singular vec
 :::
 
 ::: theorem decl:NLAlib.LowRank.Oracle.best_lift name="Best approximation in the selected range"
-Write the projected matrix as $\mathbf U\mathbf R$. With $\mathbf Q$ the left singular factor of $\mathbf U$ used by the library, $\mathbf Q[\mathbf Q^\top\mathbf U\mathbf R]_k$ is a best rank-$k$ approximation to $\mathbf U\mathbf R$.
+Write the projected matrix as $\mathbf U\mathbf R$. With $\mathbf Q$ the left singular factor of $\mathbf U$ used by the library, $\mathbf Q[\mathbf Q^{\mathsf{T}}\mathbf U\mathbf R]_k$ is a best rank-$k$ approximation to $\mathbf U\mathbf R$.
 :::
 
 A bound relative to the original matrix also requires control of the first projection.

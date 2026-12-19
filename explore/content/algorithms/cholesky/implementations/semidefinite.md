@@ -104,12 +104,13 @@ space:
   memory_notes: The source, buffer extents and tape position are preserved by the declared output frame; scoped scratch
     is released. A concrete scalar byte width has not been chosen for this abstract certificate. Numerical word formats
     and finite launch admission are separate from this abstract cell bound.
+evidence:
+  cost_sources:
+  - decl:NLAlib.Cholesky.SemidefiniteCertification.eval_countPoly_program
+  - decl:NLAlib.Cholesky.SemidefiniteCertification.staticPeak_program_le
 result:
   assumptions: Supply the original input, admissible dimensions, live buffers, blank output capacities and the separation
     required by the declared routine interface. The selected arithmetic model supplies the additional hypotheses below.
-  sources:
-  - decl:NLAlib.Cholesky.SemidefiniteCertification.eval_countPoly_program
-  - decl:NLAlib.Cholesky.SemidefiniteCertification.staticPeak_program_le
 models:
   exact:
     contract:
@@ -117,16 +118,21 @@ models:
         profile: scalar-index-exact
         algorithm: NLAlib.Cholesky.SemidefiniteCertification.algorithm
     result:
-      assumptions: |-
-        The scalar machine satisfies `ExactModel`, the interpreter satisfies `IsScalar`, and its zero comparison satisfies `IsCmp`. The input condition is $\mathbf A\succeq0$; no invertibility or nonzero-pivot hypothesis is required. The zero matrix, singular matrices and order zero are included.
-
-        For the finite-execution part of the boxed certificate, also require successful `Inputs.checkSize` admission, legal initial words, the backend's `FinitePrimitives` contracts, and payload/instruction caps covering the published specification. These are admission and primitive hypotheses; a successful run is a conclusion.
-      accuracy: |-
-        Every real PSD input is factored successfully. The actual output equals `choleskyLower` of the original input, is lower triangular with **nonnegative** diagonal, and satisfies $\mathbf A=\mathbf L\mathbf L^{\mathsf T}$. Stored upper words are literal zeros. Only the output changes; source and buffer extents are retained, scratch is released, and the tape position is restored. Success follows from the original PSD condition and local arithmetic contracts.
-
-        At those admitted finite sizes, `algorithm_checked` also supplies an actual successful bounded execution. Its output obeys the same numerical specification, all reached index/address accesses are safe, and its observed memory and instruction log obey both the specification and the selected machine caps.
+      assumptions: The scalar machine satisfies `ExactModel`, the interpreter satisfies `IsScalar`, and its zero comparison
+        satisfies `IsCmp`. The input condition is $\mathbf A\succeq0$; no invertibility or nonzero-pivot hypothesis is
+        required. The zero matrix, singular matrices and order zero are included.
+      accuracy: Every real PSD input is factored successfully. The actual output equals `choleskyLower` of the original
+        input, is lower triangular with **nonnegative** diagonal, and satisfies $\mathbf A=\mathbf L\mathbf L^{\mathsf
+        T}$. Stored upper words are literal zeros. Only the output changes; source and buffer extents are retained, scratch
+        is released, and the tape position is restored. Success follows from the original PSD condition and local arithmetic
+        contracts.
+      finite_execution:
+        source: decl:NLAlib.Cholesky.SemidefiniteCertification.algorithm_checked
+        statement: Suppose `Inputs.checkSize` accepts the dimensions, the initial words are legal, the backend satisfies
+          `FinitePrimitives`, and the payload and instruction limits cover the specification. The bounded execution succeeds
+          with the stated output. Index and address accesses are safe. Memory and instruction usage stay within both
+          the specification and the machine limits.
       sources:
-      - decl:NLAlib.Cholesky.SemidefiniteCertification.algorithm_checked
       - decl:NLAlib.Ops.Algorithm.finiteOutcome
       - decl:NLAlib.Ops.Specification.FiniteOutcome.machineBounds
 ::: end-implementation

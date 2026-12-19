@@ -20,11 +20,11 @@ The next right bidiagonalization vector and two scalars determine whether the it
 Let $k$ count completed steps from a zero initial guess. All statements below use exact arithmetic.
 
 ::: theorem decl:NLAlib.Krylov.OracleSolvers.qrState_mem name="Krylov membership"
-For any real rectangular $\mathbf A$ and right-hand side $\mathbf b$, the exact iterate $\mathbf x_k$ lies in $\mathcal K_k(\mathbf A^\top\mathbf A,\mathbf A^\top\mathbf b)$.
+For any real rectangular $\mathbf A$ and right-hand side $\mathbf b$, the exact iterate $\mathbf x_k$ lies in $\mathcal K_k(\mathbf A^{\mathsf{T}}\mathbf A,\mathbf A^{\mathsf{T}}\mathbf b)$.
 :::
 
 ::: theorem decl:NLAlib.Krylov.OracleSolvers.qrState_normalResidual name="Normal residual"
-Write $\mathbf v_{k+1}$ for the next right Golub–Kahan vector. The recurrence gives $$\mathbf A^\top(\mathbf b-\mathbf A\mathbf x_k)=u_k f_k\mathbf v_{k+1}.$$
+Write $\mathbf v_{k+1}$ for the next right Golub–Kahan vector. The recurrence gives $$\mathbf A^{\mathsf{T}}(\mathbf b-\mathbf A\mathbf x_k)=u_k f_k\mathbf v_{k+1}.$$
 :::
 
 ::: theorem decl:NLAlib.Krylov.OracleSolvers.qrState_eq_pinv_iff name="Minimum-norm solution"

@@ -20,7 +20,7 @@ Arnoldi reduces the problem to a small projected system. The pseudoinverse speci
 Let $k$ count completed steps from a zero initial guess. All statements below use exact arithmetic.
 
 ::: theorem decl:NLAlib.Krylov.OracleSolvers.fom_eq name="Projected solution"
-For real square $\mathbf A$, let $\mathbf V$ be the $k$-column modified Gram–Schmidt Arnoldi matrix from $\mathbf b$. The library’s zero-start Galerkin iterate satisfies $$\mathbf x_k=\mathbf V(\mathbf V^\top\mathbf A\mathbf V)^\dagger\mathbf V^\top\mathbf b.$$
+For real square $\mathbf A$, let $\mathbf V$ be the $k$-column modified Gram–Schmidt Arnoldi matrix from $\mathbf b$. The library’s zero-start Galerkin iterate satisfies $$\mathbf x_k=\mathbf V(\mathbf V^{\mathsf{T}}\mathbf A\mathbf V)^\dagger\mathbf V^{\mathsf{T}}\mathbf b.$$
 :::
 
 The [zero-start implementation](/explore/algorithms/fom/implementations/basis/) returns the Galerkin iterate for positive definite $\mathbf{A}$, so it agrees with CG. After Arnoldi breakdown, zero columns pad the basis to the requested size.

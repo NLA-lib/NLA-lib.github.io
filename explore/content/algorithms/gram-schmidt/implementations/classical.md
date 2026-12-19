@@ -89,6 +89,10 @@ models:
         count: $n+1$ plus primitive workspace
         details: One work vector and one scalar are scoped. The caller supplies the input, basis and triangular-coefficient
           buffers.
+    evidence:
+      cost_sources:
+      - decl:NLAlib.Ops.Examples.staticCost_cgs
+      - decl:NLAlib.Ops.Examples.staticPeak_cgs_le
     result:
       assumptions: Assume relative scalar and level-one contracts at the admitted lengths, valid separated buffers and
         nonnegative update and scaling error coefficients. For the error bound require $\widehat r_{jj}\ne0$.
@@ -97,8 +101,6 @@ models:
       sources:
       - decl:NLAlib.Ops.Examples.runs_cgs_rounded
       - decl:NLAlib.Ops.Examples.CgsOut.backward
-      - decl:NLAlib.Ops.Examples.staticCost_cgs
-      - decl:NLAlib.Ops.Examples.staticPeak_cgs_le
   standard:
     contract:
       model_note: The linked reductions execute in [adversarial relative real scalar arithmetic](/explore/operation-models/real-scalar/#rounded-real).
@@ -112,6 +114,11 @@ models:
         count: $n+1$ real cells
         details: Add the scratch of the selected scalar kernel implementation. The linked tree and sequential kernels
           have distinct reduction workspaces.
+    evidence:
+      cost_sources:
+      - decl:NLAlib.Ops.Examples.runs_cgs_link_seq
+      - decl:NLAlib.Ops.Examples.runs_cgs_link_pairwise
+      - decl:NLAlib.Ops.Examples.cgsPeak
     result:
       assumptions: Use the sequentially linked scalar implementation or the pairwise reduction under its reduction-depth
         hypothesis. Impose the scalar profile and live separated capacities; the column bound requires a nonzero decoded
@@ -119,8 +126,6 @@ models:
       accuracy: The componentwise multiplier on $|a_{\ell j}|+\sum_{i<j}|\widehat r_{ij}\widehat q_{\ell i}|$ is $(1+u)^{2j+1}-1$.
         This is a backward bound relative to the input and computed products.
       sources:
-      - decl:NLAlib.Ops.Examples.runs_cgs_link_seq
-      - decl:NLAlib.Ops.Examples.runs_cgs_link_pairwise
       - decl:NLAlib.Ops.Examples.CgsOut.backward_std
 ::: end-implementation
 
@@ -130,7 +135,7 @@ models:
 
 ## @procedure
 
-The input is a real $n\times p$ matrix $A$ stored by columns. The caller supplies separate buffers for $A$, the $np$-cell output $Q$, and the $p^2$-cell updated block $R$, with sufficient live capacity. Only the upper triangle of $R$ is written; its lower triangle retains its incoming values. Interpret that upper triangle as the triangular factor, or initialize the lower triangle to zero before using the entire stored block as a matrix.
+The input is a real $n\times p$ matrix $\mathbf{A}$ stored by columns. The caller supplies separate buffers for $\mathbf{A}$, the $np$-cell output $\mathbf{Q}$, and the $p^2$-cell updated block $\mathbf{R}$, with sufficient live capacity. Only the upper triangle of $\mathbf{R}$ is written; its lower triangle retains its incoming values. Interpret that upper triangle as the triangular factor, or initialize the lower triangle to zero before using the entire stored block as a matrix.
 
 Every coefficient uses the original input column before any subtraction. This is the classical order. The source's `scal` primitive divides by its scalar operand. There is no zero-residual guard; the execution contract permits the machine's total arithmetic at zero, while the backward-error conclusion below requires a nonzero decoded diagonal for the column in question.
 
@@ -198,4 +203,4 @@ for every row $\ell<n$. All entries are decoded real values. The bound is relati
 
 ## @coverage
 
-The cited source does not establish a bound on $|\widehat Q||\widehat R|$ solely in terms of $A$, or a condition-number-dependent loss-of-orthogonality theorem for this CGS run. The basis-only MGS endpoint and the guarded two-pass extension have different outputs and handling of dependent columns.
+The cited source does not establish a bound on $|\widehat{\mathbf{Q}}||\widehat{\mathbf{R}}|$ solely in terms of $\mathbf{A}$, or a condition-number-dependent loss-of-orthogonality theorem for this CGS run. The basis-only MGS endpoint and the guarded two-pass extension have different outputs and handling of dependent columns.

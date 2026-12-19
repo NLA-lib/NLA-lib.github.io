@@ -128,13 +128,14 @@ space:
   memory_notes: The source, buffer extents and tape position are preserved by the declared output frame; scoped scratch
     is released. A concrete scalar byte width has not been chosen for this abstract certificate. Native integer-pivot
     launch formats and their checked byte budgets are presented separately below.
+evidence:
+  cost_sources:
+  - decl:NLAlib.LU.ScaledCertification.eval_countPoly_program
+  - decl:NLAlib.LU.ScaledCertification.staticPeak_program_le
 result:
   assumptions: Supply the original input, admissible dimensions, live buffers, blank output capacities and the separation
     required by the declared routine interface. The selected arithmetic model supplies the additional hypotheses below.
     Let $P$ be the permutation obtained by replaying the actual row swap history $H$ in order. Write $\mathbf{B}_{ij}=\mathbf{A}_{P(i),j}$.
-  sources:
-  - decl:NLAlib.LU.ScaledCertification.eval_countPoly_program
-  - decl:NLAlib.LU.ScaledCertification.staticPeak_program_le
 models:
   exact:
     contract:
@@ -142,20 +143,23 @@ models:
         profile: scalar-index-exact
         algorithm: NLAlib.LU.ScaledCertification.algorithm
     result:
-      assumptions: |-
-        Scalar operations satisfy `ExactModel`; comparisons agree with decoded real values. Pivoted routines also require exact stored-index literals, bounded stored-index queries and any index copies used by the selected tree (`IsIndexLit`, `IsToNat`, `IsIndexCopy`). The boxed certificates instantiate the scalar/index profile over real words with exact arithmetic.
-
-        For the finite-execution part of the boxed certificate, also require successful `Inputs.checkSize` admission, legal initial words, the backend's `FinitePrimitives` contracts, and payload/instruction caps covering the published specification. These are admission and primitive hypotheses; a successful run is a conclusion.
+      assumptions: Scalar operations satisfy `ExactModel`; comparisons agree with decoded real values. Pivoted routines
+        also require exact stored-index literals, bounded stored-index queries and any index copies used by the selected
+        tree (`IsIndexLit`, `IsToNat`, `IsIndexCopy`). The boxed certificates instantiate the scalar/index profile over
+        real words with exact arithmetic.
       accuracy: |-
         For every original matrix, including singular matrices, zero rows, and order zero, the actual row history gives $\mathbf{B}$ and the returned factors equal $\texttt{luLower}(\mathbf{B})$ and $\texttt{luUpper}(\mathbf{B})$, with $\mathbf{B}=\mathbf{L}\mathbf{U}$. The output also satisfies `HasScaledPivotPrefix B N`, recording the completed weighted pivot property relative to original row norms. No nonzero original-pivot or successful-run assumption is required.
         The output includes the actual active-index log, canonical factors of the corresponding original row permutation, reconstruction, and the weighted pivot property. It does **not** assert a uniform unweighted bound $|\mathbf{L}_{ij}|\le1$: fixed-scale pivoting can produce larger multipliers.
         At $N=0$ the outer guard skips every call and allocation; all factors and the log are empty. A zero pivot writes zero lower-tail literals and skips unsafe reciprocal/division.
-
-        At those admitted finite sizes, `algorithm_checked` also supplies an actual successful bounded execution. Its output obeys the same numerical specification, all reached index/address accesses are safe, and its observed memory and instruction log obey both the specification and the selected machine caps.
+      finite_execution:
+        source: decl:NLAlib.LU.ScaledCertification.algorithm_checked
+        statement: Suppose `Inputs.checkSize` accepts the dimensions, the initial words are legal, the backend satisfies
+          `FinitePrimitives`, and the payload and instruction limits cover the specification. The bounded execution succeeds
+          with the stated output. Index and address accesses are safe. Memory and instruction usage stay within both
+          the specification and the machine limits.
       sources:
       - decl:NLAlib.LU.factorScaled_meets
       - decl:NLAlib.LU.factorScaledSpec
-      - decl:NLAlib.LU.ScaledCertification.algorithm_checked
       - decl:NLAlib.Ops.Algorithm.finiteOutcome
       - decl:NLAlib.Ops.Specification.FiniteOutcome.machineBounds
 ::: end-implementation
@@ -229,11 +233,13 @@ space:
     With exactly the displayed caller capacities, $B_0=3N^2s+Nb_w$ bytes. Larger resident buffers are charged at their full declared lengths. Here $S_{\mathrm{bytes}}=\mathtt{out.peak}$ is the observed peak additional payload, including scratch in its resolved formats and declared primitive workspace. The earlier abstract scratch-cell bound is not a proved per-format byte partition for this typed launcher. Payload accounting excludes host object headers and runtime/container overhead. These are declared-format payloads; the generic scalar profile does not supply a concrete scalar encoding.
 
     A raw zero-order factorization can be a no-op, but the typed launcher still validates its layout and finite limits; the raw no-op theorem does not remove those checks.
+evidence:
+  cost_sources:
+  - decl:NLAlib.Ops.IntegerMemory.indexFormat
 result:
   sources:
   - decl:NLAlib.Ops.TypedMemory.checked_of_run
   - decl:NLAlib.Ops.Program.execution_of_execBounded
-  - decl:NLAlib.Ops.IntegerMemory.indexFormat
   - decl:NLAlib.Ops.IntegerMemory.load_store
 models:
   exact:
@@ -271,11 +277,11 @@ Under exact arithmetic, the concrete boxed `Algorithm` checks its specification,
 ## @results
 
 ::: theorem decl:NLAlib.LU.factorScaled_meets name="Exact fixed-scale factorization"
-For every original matrix, including singular matrices, zero rows, and order zero, the actual row history gives $B$ and the returned factors equal $\texttt{luLower}(B)$ and $\texttt{luUpper}(B)$, with $B=LU$. The output also satisfies `HasScaledPivotPrefix B N`, recording the completed weighted pivot property relative to original row norms. No nonzero original-pivot or successful-run assumption is required.
+For every original matrix, including singular matrices, zero rows, and order zero, the actual row history gives $B$ and the returned factors equal $\texttt{luLower}(B)$ and $\texttt{luUpper}(B)$, with $\mathbf{B}=\mathbf{L}\mathbf{U}$. The output also satisfies `HasScaledPivotPrefix B N`, recording the completed weighted pivot property relative to original row norms. No nonzero original-pivot or successful-run assumption is required.
 :::
 
 ::: definition decl:NLAlib.LU.factorScaledSpec name="Weighted output contract"
-The output includes the actual active-index log, canonical factors of the corresponding original row permutation, reconstruction, and the weighted pivot property. It does **not** assert a uniform unweighted bound $|L_{ij}|\le1$: fixed-scale pivoting can produce larger multipliers.
+The output includes the actual active-index log, canonical factors of the corresponding original row permutation, reconstruction, and the weighted pivot property. It does **not** assert a uniform unweighted bound $|\mathbf{L}_{ij}|\le1$: fixed-scale pivoting can produce larger multipliers.
 :::
 
 At $N=0$ the outer guard skips every call and allocation; all factors and the log are empty. A zero pivot writes zero lower-tail literals and skips unsafe reciprocal/division.

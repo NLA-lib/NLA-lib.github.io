@@ -82,6 +82,10 @@ models:
         count: $4N^2+n_p$ real words
         details: Two complex matrices and a parameter buffer of length $n_p$. Total resident memory adds the static scratch
           bound.
+    evidence:
+      cost_sources:
+      - decl:NLAlib.SmallEig.smallEigWork
+      - decl:NLAlib.SmallEig.smallEigProblem_initialBytes
     result:
       assumptions: Use standard rounding, exact bounded literals, measurable tape-local primitives, independent uniform
         and Gaussian streams, $\|\mathbf{M}\|_2\le\Sigma$, $0<\delta\le\Sigma$, $0<\varphi\le1$ and the specified roundoff
@@ -98,10 +102,8 @@ models:
           the spectrum of a matrix within $\delta$ of $\mathbf{M}$. [Randomized claim](/explore/library/declarations/NLAlib.SmallEig.smallEigGinibreClaim/)
       sources:
       - decl:NLAlib.SmallEig.smallEigAlgorithm
-      - decl:NLAlib.SmallEig.smallEigWork
       - result:small-eig-certificate-accuracy
       - decl:NLAlib.SmallEig.smallEigProg_pwrites_schur
-      - decl:NLAlib.SmallEig.smallEigProblem_initialBytes
 ::: end-implementation
 
 ## @procedure

@@ -1,5 +1,70 @@
 # Implementation presentation review
 
+## Reference pages
+
+Use these examples to decide where a claim belongs. Start from the actual
+routine and its theorem statements. Match the relevant fields, including
+the evidence for each selected model.
+
+| Question | Reference | Check |
+| --- | --- | --- |
+| What changes when we switch arithmetic or storage? | [Ordinary CG](../../content/algorithms/conjugate-gradient/implementations/ordinary.md) | The initial guess, matrix access, arithmetic assumptions and conclusion match each other. The exact iterate and perturbed recurrence have separate analyses. A dense array appears only in the stored variant. |
+| What changes when randomness is part of the program? | Late-truncated generalized Nyström with [supplied sketches](../../content/algorithms/late-truncated-generalized-nystrom/implementations/batched.md) and [tape draws](../../content/algorithms/late-truncated-generalized-nystrom/implementations/gaussian.md) | Both return the same factor shapes and make the same requests. Charge draws and temporary sketch buffers only in the tape variant. State the law separately from pointwise execution. Dense materialization is optional. |
+| How does shared numerical theory apply to a particular implementation? | [Shah’s EIGH](../../content/algorithms/hermitian-spectral-bisection/implementations/shah-eigh.md) | Keep the accuracy argument in the [analysis](../../content/algorithms/hermitian-spectral-bisection/analyses/shah-eigh.md). Put kernel hypotheses, precision, workspace, failure probability and the resulting guarantee on the implementation. |
+
+### Review a new or changed routine
+
+1. Read the Lean program, the initial buffers, the models, the output predicate
+   and the theorem hypotheses. Describe the method once on its overview.
+   Give each materially different program its own implementation. Put shared
+   mathematical arguments on an analysis page and reusable results in Theory.
+2. Rebuild the record from the [schema](../../content/README.md#structured-implementations-and-results).
+   Share a field only if it holds for every variant. Use the registered model
+   when a certificate connects it to the program. A supplied kernel contract,
+   a primitive compatibility check and a full algorithm certificate carry
+   different guarantees.
+3. Check the input, output, initialization, pseudocode and stopping rule.
+   Put the actual routine first in `algorithm_sources`. Keep matrices and
+   vectors bold in formulas. Declare unambiguous symbol roles in `notation.json`.
+4. State the work unit and the cost convention for each primitive. Distinguish
+   instructions, local arithmetic, passes, product columns and tape draws.
+   Separate resident inputs and outputs from peak scratch. Identify excluded
+   primitive workspace. Cite count and storage proofs under `cost_sources`.
+   For quantities read directly from a loop, state that basis explicitly.
+5. Put the returned-value theorem under `sources`. Give finite execution
+   its own conditions and source. Verify which program and parameters satisfy
+   any shared theory. Do not transfer a guarantee between model choices by
+   matching names or formulas.
+6. Run `python3 refresh_implementation.py FILE`, the Explorer tests and
+   `node tests/check_notation.cjs`. Build against the intended extraction.
+   Run `python3 audit_organization.py --site SITE` and `audit_math.py` as
+   described in the [authoring guide](../../content/README.md). Check the model picker, generated map,
+   cost evidence and analysis links in the built site. Recheck conditional
+   fields with an older snapshot when adding a declaration.
+
+## Reviewed snapshot
+
+At NLAlib `20aee2c111` there are 91 ready implementation pages, seven retired
+routes with successors and one planned variant, selective Lanczos
+reorthogonalization. The 98 implementation records cover 114 primary model
+choices plus nine choices for secondary results. The 65 primary choices
+bound to registered algorithm certificates all cite finite execution.
+Three other choices check library primitives, 20 use custom contracts and
+26 present routine-level assumptions or specializations. These categories
+describe the evidence attached to the page. See the [model inventory](organization-audit.md)
+and [operation-model review](routine-operation-model-audit.md).
+
+The tests check field placement and availability. The published-evidence
+test checks that each batched certificate occurs in both an additive-bound
+statement and its own finite theorem. Natural-language equivalence to the
+Lean statements still needs mathematical review. A linked budget can be
+looser than the arithmetic formula on a page.
+
+## Prior reviews
+
+The dated observations below describe earlier snapshots. Use the inventory
+above for current coverage.
+
 Reviewed against published core `f329b7ffe514ce49cea33c00eb9f265a76447497`.
 
 This is a presentation review, separate from the mathematical coverage audit. Coverage means
@@ -7,7 +72,7 @@ that an actual statement is rendered somewhere in the explorer. It does not esta
 important guarantees have readable summaries on the relevant implementation page, or that
 all existing execution models have been connected to the arithmetic selector.
 
-## Confirmed gaps
+### Confirmed gaps
 
 - Spectral bisection: `spectral-bisection-diagonalization-simple` was rendered on the canonical
   method page, but the Shah implementation showed only execution correspondence and a
@@ -31,7 +96,7 @@ all existing execution models have been connected to the arithmetic selector.
   canonical Gram–Schmidt page. It needs a distinct two-pass presentation; it must not be
   advertised as a guarantee of the exact modified Gram–Schmidt implementation.
 
-### Changes against library `5f2caad95458ad99d8b0e1f377bdce6feeb63eca`
+#### Changes against library `5f2caad95458ad99d8b0e1f377bdce6feeb63eca`
 
 These three points were checked against that snapshot only; the rest of this review still
 refers to the core named at the top.
@@ -48,7 +113,7 @@ refers to the core named at the top.
   the theory page `finite-precision-krylov` and on no implementation page. Stating one on an
   implementation needs its bridge from that program's execution to the run model.
 
-### Changes against library `cleanup/smalleig` at `2abd9136`
+#### Changes against library `cleanup/smalleig` at `2abd9136`
 
 These points were checked against that snapshot only (the SMALLEIG stage, not yet on main).
 
@@ -61,7 +126,7 @@ These points were checked against that snapshot only (the SMALLEIG stage, not ye
 - Theory: `pseudospectral-shattering` (new) and Ostrowski–Elsner on `perturbation-theory`. The
   shattering ingredients carry no `Result:` ids in the library, so they are placed by declaration.
 
-### Changes against library `main` at `0c19b744`
+#### Changes against library `main` at `0c19b744`
 
 - BGS II has one program under two models: any small-block Schur solver
   (`shifted-qr-rounded-schur-any-leaf`) and the BGS III program (`shifted-qr-rounded-schur`, the
@@ -85,7 +150,7 @@ or all execution-model combinations have been exhaustively reviewed.
   least 14 times the range width. The page now leads with that theorem and distinguishes
   the hard-instance lower bound, using the same GN and rank-truncation notation throughout.
 
-## Review criteria
+### Review criteria
 
 For each implementation, review its actual source guarantees and ask whether the page explains:
 
@@ -97,7 +162,7 @@ For each implementation, review its actual source guarantees and ask whether the
 
 A generic result listing establishes discoverability, not completion of this checklist.
 
-## Dense factorization presentation against `e207eefa`
+### Dense factorization presentation against `e207eefa`
 
 Reviewed the dense implementation pages against published library snapshot
 `e207eefa3d0c91354b42affc0bfcd982a3b05807` (2026-11-26).
@@ -140,7 +205,7 @@ method, and 607 legacy inline-signature checks incompatible with the current
 separate statement pages. This update adds no findings and changes no audit rules.
 Browser QA was unavailable because the environment lacks Chromium system libraries.
 
-## QR presentation against `e207eefa` (2026-12-01)
+### QR presentation against `e207eefa` (2026-12-01)
 
 The QR overview and matrix-factorization task now distinguish classical and
 modified Gram–Schmidt, two-pass basis extension, full mathematical Householder
@@ -168,7 +233,7 @@ No Lean proof, extraction snapshot, audit baseline or check policy changed.
 The [remaining-family inventory](qr-and-family-coverage.md) separates further
 presentation work from substantial missing driver projects.
 
-## Combined implementation coverage (2026-12-01)
+### Combined implementation coverage (2026-12-01)
 
 The same branch now extends the QR pass with five reviewed presentations:
 bottom-up Hessenberg reduction, its stored-accumulator wrapper, the existing

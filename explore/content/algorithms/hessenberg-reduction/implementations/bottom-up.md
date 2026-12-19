@@ -75,6 +75,9 @@ models:
         count: Matrix, log and scoped temporaries
         details: The matrix uses $2N^2$ words and each log slot uses $1+5w$ words at width $w$. The tree scopes eight
           words outside its nested kernels.
+    evidence:
+      cost_sources:
+      - decl:NLAlib.length_hessenbergReduceLastSlots
     result:
       assumptions: Use the scalar, comparison, index and bounded-literal contracts with the initial log invariant. For
         stability take $N>0$, standard rounding with exact zero and $100N^2u\le1$.
@@ -84,7 +87,6 @@ models:
       sources:
       - decl:NLAlib.hessenbergReduceLast_writes_word
       - decl:NLAlib.hessenbergReduceLast_isPerturbedUnitarySimilarBy
-      - decl:NLAlib.length_hessenbergReduceLastSlots
 ::: end-implementation
 
 ## @background
@@ -126,10 +128,10 @@ Under the execution, literal, capacity and separation hypotheses above, the actu
 :::
 
 ::: theorem decl:NLAlib.hessenbergReduceLast_isPerturbedUnitarySimilarBy name="Backward stability with the recorded unitary"
-Let $N=n+1>0$. Under the standard model, exact literal zero and $100N^2u\le1$, the stored matrix $\widehat H$ is exactly upper Hessenberg. The **exact unitary** $V$ obtained from the recorded coefficient-input pairs fixes the last coordinate and satisfies
-$$\widehat H=V^{\mathsf H}(A+E)V,\qquad
-\|E\|_2\le50N^2u\|A\|_2.$$
-This $V$ is the mathematical unitary represented by the log, not a stored matrix whose entries are asserted to be exactly unitary.
+Let $N=n+1>0$. Under the standard model, exact literal zero and $100N^2u\le1$, the stored matrix $\widehat{\mathbf{H}}$ is exactly upper Hessenberg. The **exact unitary** $\mathbf{V}$ obtained from the recorded coefficient-input pairs fixes the last coordinate and satisfies
+$$\widehat{\mathbf{H}}=\mathbf{V}^{\mathsf{H}}(\mathbf{A}+\mathbf{E})\mathbf{V},\qquad
+\|\mathbf{E}\|_2\le50N^2u\|\mathbf{A}\|_2.$$
+This $\mathbf{V}$ is the mathematical unitary represented by the log, not a stored matrix whose entries are asserted to be exactly unitary.
 :::
 
 ::: theorem decl:NLAlib.hessenbergReduceLast_terminates name="Termination on every tape"

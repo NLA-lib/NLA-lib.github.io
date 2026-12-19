@@ -2,7 +2,7 @@
 
 Scope: every authored page in this checkout; source selectors checked against the selected library snapshot.
 
-This is an organization and evidence-placement review, not a new proof or a line-by-line mathematical equivalence review.
+The checks cover organization, evidence placement and local section links. Natural-language formulas still require mathematical review.
 
 ## Decisions
 
@@ -12,17 +12,17 @@ This is an organization and evidence-placement review, not a new proof or a line
 - Composed methods link to shared components. QR factorization and QR eigenvalue iteration have distinct identities.
 - Theory hubs navigate to subtopics. Leaf selections avoid collecting all algorithm programs from broad source directories.
 - Method result selections exclude relatives and arithmetic-specific implementation results where identified.
-- Empty generated sections are omitted. New eigenvalue pages are outlines and do not invent checked implementations.
+- Empty generated sections are omitted.
 
 ## Existing proof coverage
 
-638 of 649 extracted result groups are connected to curated method or theory pages. All remain available in Library.
+649 of 649 extracted result groups are connected to curated method or theory pages. All remain available in Library.
 
 422 authored theorem blocks present readable statements with extracted Lean evidence; generated CG arithmetic statements are additional. Linked result groups are not counted as newly authored statements.
 
 ## Inventory
 
-71 algorithm pages, 78 analysis pages, 8 family pages, 1 home pages, 92 implementation pages, 10 index pages, 10 task pages, 36 theory pages.
+72 algorithm pages, 79 analysis pages, 8 family pages, 1 home pages, 92 implementation pages, 10 index pages, 10 task pages, 36 theory pages.
 
 ### Arnoldi process (algorithm)
 
@@ -432,6 +432,12 @@ One canonical method; placements: linear-systems/random-projections. Implementat
 
 One canonical method; placements: least-squares/sketched. Implementations: none curated. Curated status: outline.
 
+### Stein doubling (algorithm)
+
+[algorithms/stein-doubling/index.md](../../content/algorithms/stein-doubling/index.md) · `/explore/algorithms/stein-doubling/`
+
+One canonical method; placements: linear-systems/matrix-equations. Implementations: none curated. Curated status: ready.
+
 ### Stochastic Lanczos quadrature (algorithm)
 
 [algorithms/stochastic-lanczos-quadrature/index.md](../../content/algorithms/stochastic-lanczos-quadrature/index.md) · `/explore/algorithms/stochastic-lanczos-quadrature/`
@@ -527,6 +533,12 @@ Mathematical analysis of early-truncated-generalized-nystrom with model-specific
 [algorithms/early-truncated-rsvd/analyses/bounds.md](../../content/algorithms/early-truncated-rsvd/analyses/bounds.md) · `/explore/algorithms/early-truncated-rsvd/analyses/bounds/`
 
 Mathematical analysis of early-truncated-rsvd with model-specific application links. Curated status: ready. 4 selected result groups.
+
+### Error from the Stein residual (analysis)
+
+[algorithms/stein-doubling/analyses/bounds.md](../../content/algorithms/stein-doubling/analyses/bounds.md) · `/explore/algorithms/stein-doubling/analyses/bounds/`
+
+Mathematical analysis of stein-doubling with model-specific application links. Curated status: ready. 1 selected result groups.
 
 ### Error propagation under iterative sketching (analysis)
 
@@ -976,229 +988,229 @@ Entry point or reference navigation. Curated status: ready.
 
 [algorithms/arnoldi/implementations/ordinary.md](../../content/algorithms/arnoldi/implementations/ordinary.md) · `/explore/algorithms/arnoldi/implementations/ordinary/`
 
-Execution page under arnoldi; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under arnoldi; preserves its parent method and arithmetic-specific scope. Primary models `exact` (blas-batched · additive bound · finite execution). Curated status: ready.
 
 ### BGS + Dense Schur (end-to-end) (implementation)
 
 [algorithms/qr-iteration/implementations/dense-schur.md](../../content/algorithms/qr-iteration/implementations/dense-schur.md) · `/explore/algorithms/qr-iteration/implementations/dense-schur/`
 
-Execution page under qr-iteration; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under qr-iteration; preserves its parent method and arithmetic-specific scope. Primary models `bgs-iii-program` (custom contract · finite execution), `any-small-block` (custom contract). Curated status: ready.
 
 ### Block Golub–Kahan with a matrix oracle (implementation)
 
 [algorithms/golub-kahan/implementations/batched.md](../../content/algorithms/golub-kahan/implementations/batched.md) · `/explore/algorithms/golub-kahan/implementations/batched/`
 
-Execution page under golub-kahan; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under golub-kahan; preserves its parent method and arithmetic-specific scope. Primary models `exact` (blas-batched-sampled · additive bound · finite execution). Curated status: ready.
 
 ### Block Golub–Kahan with full reorthogonalization (implementation)
 
 [algorithms/golub-kahan/implementations/full-reorthogonalization.md](../../content/algorithms/golub-kahan/implementations/full-reorthogonalization.md) · `/explore/algorithms/golub-kahan/implementations/full-reorthogonalization/`
 
-Execution page under golub-kahan; preserves its parent method and arithmetic-specific scope. Curated status: ready. 5 selected result groups.
+Execution page under golub-kahan; preserves its parent method and arithmetic-specific scope. Primary models `exact` (custom contract), `rounded` (custom contract). Curated status: ready. 5 selected result groups.
 
 ### Block Krylov Nyström in low-rank factors (implementation)
 
 [algorithms/nystrom-bki/implementations/batched.md](../../content/algorithms/nystrom-bki/implementations/batched.md) · `/explore/algorithms/nystrom-bki/implementations/batched/`
 
-Execution page under nystrom-bki; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under nystrom-bki; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched · additive bound · finite execution). Curated status: ready.
 
 ### Block Krylov Nyström with late truncation (implementation)
 
 [algorithms/late-truncated-nystrom-bki/implementations/batched.md](../../content/algorithms/late-truncated-nystrom-bki/implementations/batched.md) · `/explore/algorithms/late-truncated-nystrom-bki/implementations/batched/`
 
-Execution page under late-truncated-nystrom-bki; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under late-truncated-nystrom-bki; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched · additive bound · finite execution). Curated status: ready.
 
 ### Block Krylov Nyström with late truncation · Gaussian tape (implementation)
 
 [algorithms/late-truncated-nystrom-bki/implementations/gaussian.md](../../content/algorithms/late-truncated-nystrom-bki/implementations/gaussian.md) · `/explore/algorithms/late-truncated-nystrom-bki/implementations/gaussian/`
 
-Execution page under late-truncated-nystrom-bki; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under late-truncated-nystrom-bki; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched-sampled · additive bound · finite execution). Curated status: ready.
 
 ### Block Krylov Nyström · Gaussian tape (implementation)
 
 [algorithms/nystrom-bki/implementations/gaussian.md](../../content/algorithms/nystrom-bki/implementations/gaussian.md) · `/explore/algorithms/nystrom-bki/implementations/gaussian/`
 
-Execution page under nystrom-bki; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under nystrom-bki; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched-sampled · additive bound · finite execution). Curated status: ready.
 
 ### Block conjugate gradient (implementation)
 
 [algorithms/block-conjugate-gradient/implementations/batched.md](../../content/algorithms/block-conjugate-gradient/implementations/batched.md) · `/explore/algorithms/block-conjugate-gradient/implementations/batched/`
 
-Execution page under block-conjugate-gradient; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under block-conjugate-gradient; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched · additive bound · finite execution). Curated status: ready.
 
 ### Blocked LU followed by square-root scaling (implementation)
 
 [algorithms/cholesky/implementations/blocked.md](../../content/algorithms/cholesky/implementations/blocked.md) · `/explore/algorithms/cholesky/implementations/blocked/`
 
-Execution page under cholesky; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under cholesky; preserves its parent method and arithmetic-specific scope. Primary models `exact` (scalar-index-exact · finite execution). Curated status: ready.
 
 ### Blocked scalar elimination (implementation)
 
 [algorithms/lu/implementations/blocked.md](../../content/algorithms/lu/implementations/blocked.md) · `/explore/algorithms/lu/implementations/blocked/`
 
-Execution page under lu; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under lu; preserves its parent method and arithmetic-specific scope. Primary models `exact` (scalar-index-exact · finite execution). Curated status: ready.
 
 ### Bottom-up reduction with stored accumulator (implementation)
 
 [algorithms/hessenberg-reduction/implementations/with-accumulator.md](../../content/algorithms/hessenberg-reduction/implementations/with-accumulator.md) · `/explore/algorithms/hessenberg-reduction/implementations/with-accumulator/`
 
-Execution page under hessenberg-reduction; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under hessenberg-reduction; preserves its parent method and arithmetic-specific scope. Primary models `standard` (routine contract). Curated status: ready.
 
 ### Bottom-up scalar reduction with rotation log (implementation)
 
 [algorithms/hessenberg-reduction/implementations/bottom-up.md](../../content/algorithms/hessenberg-reduction/implementations/bottom-up.md) · `/explore/algorithms/hessenberg-reduction/implementations/bottom-up/`
 
-Execution page under hessenberg-reduction; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under hessenberg-reduction; preserves its parent method and arithmetic-specific scope. Primary models `standard` (routine contract). Curated status: ready.
 
 ### CG with full reorthogonalization (implementation)
 
 [algorithms/conjugate-gradient/implementations/full-reorthogonalization.md](../../content/algorithms/conjugate-gradient/implementations/full-reorthogonalization.md) · `/explore/algorithms/conjugate-gradient/implementations/full-reorthogonalization/`
 
-Execution page under conjugate-gradient; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under conjugate-gradient; preserves its parent method and arithmetic-specific scope. Primary models `exact` (routine contract). Curated status: ready.
 
 ### Capped Hermitian Newton–Schulz iteration (implementation)
 
 [algorithms/matrix-sign-newton-schulz/implementations/capped.md](../../content/algorithms/matrix-sign-newton-schulz/implementations/capped.md) · `/explore/algorithms/matrix-sign-newton-schulz/implementations/capped/`
 
-Execution page under matrix-sign-newton-schulz; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under matrix-sign-newton-schulz; preserves its parent method and arithmetic-specific scope. Primary models `word` (custom contract), `guarded` (custom contract · finite execution). Curated status: ready.
 
 ### Cholesky refinement in three precisions (implementation)
 
 [algorithms/iterative-refinement/implementations/three-precision.md](../../content/algorithms/iterative-refinement/implementations/three-precision.md) · `/explore/algorithms/iterative-refinement/implementations/three-precision/`
 
-Execution page under iterative-refinement; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under iterative-refinement; preserves its parent method and arithmetic-specific scope. Primary models `three-precisions` (custom contract). Curated status: ready.
 
 ### Classical Gram–Schmidt (CGS) (implementation)
 
 [algorithms/gram-schmidt/implementations/classical.md](../../content/algorithms/gram-schmidt/implementations/classical.md) · `/explore/algorithms/gram-schmidt/implementations/classical/`
 
-Execution page under gram-schmidt; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under gram-schmidt; preserves its parent method and arithmetic-specific scope. Primary models `relative` (routine contract), `standard` (routine contract). Curated status: ready.
 
 ### Colbrook’s randomized complex Schur solver (implementation)
 
 [algorithms/complex-schur-spectral-subdivision/implementations/colbrook-schur.md](../../content/algorithms/complex-schur-spectral-subdivision/implementations/colbrook-schur.md) · `/explore/algorithms/complex-schur-spectral-subdivision/implementations/colbrook-schur/`
 
-Execution page under complex-schur-spectral-subdivision; preserves its parent method and arithmetic-specific scope. Curated status: ready. 3 selected result groups.
+Execution page under complex-schur-spectral-subdivision; preserves its parent method and arithmetic-specific scope. Primary models `dense-ops` (custom contract · finite execution), `scalar-linked` (library primitives · finite execution). Curated status: ready. 3 selected result groups.
 
 ### Complete pivoting (implementation)
 
 [algorithms/pluq/implementations/complete-pivoting.md](../../content/algorithms/pluq/implementations/complete-pivoting.md) · `/explore/algorithms/pluq/implementations/complete-pivoting/`
 
-Execution page under pluq; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under pluq; preserves its parent method and arithmetic-specific scope. Primary models `exact` (scalar-index-exact · finite execution), `standard` (routine contract). Curated status: ready.
 
 ### Dense Schur with elementary disk sampling (implementation)
 
 [algorithms/qr-iteration/implementations/dense-schur-elementary.md](../../content/algorithms/qr-iteration/implementations/dense-schur-elementary.md) · `/explore/algorithms/qr-iteration/implementations/dense-schur-elementary/`
 
-Execution page under qr-iteration; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under qr-iteration; preserves its parent method and arithmetic-specific scope. Primary models `elementary` (routine contract). Curated status: ready.
 
 ### Dense eigendecomposition with Schur vectors (implementation)
 
 [algorithms/qr-iteration/implementations/dense-eigendecomposition.md](../../content/algorithms/qr-iteration/implementations/dense-eigendecomposition.md) · `/explore/algorithms/qr-iteration/implementations/dense-eigendecomposition/`
 
-Execution page under qr-iteration; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under qr-iteration; preserves its parent method and arithmetic-specific scope. Primary models `bgs-iii-program` (custom contract · finite execution). Curated status: ready.
 
 ### Dense eigendecomposition with elementary disk sampling (implementation)
 
 [algorithms/qr-iteration/implementations/dense-eigendecomposition-elementary.md](../../content/algorithms/qr-iteration/implementations/dense-eigendecomposition-elementary.md) · `/explore/algorithms/qr-iteration/implementations/dense-eigendecomposition-elementary/`
 
-Execution page under qr-iteration; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under qr-iteration; preserves its parent method and arithmetic-specific scope. Primary models `elementary` (routine contract). Curated status: ready.
 
 ### Exact Hessenberg shifted QR (BGS I) (implementation)
 
 [algorithms/qr-iteration/implementations/shifted-qr.md](../../content/algorithms/qr-iteration/implementations/shifted-qr.md) · `/explore/algorithms/qr-iteration/implementations/shifted-qr/`
 
-Execution page under qr-iteration; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under qr-iteration; preserves its parent method and arithmetic-specific scope. Primary models `exact` (custom contract · finite execution). Curated status: ready.
 
 ### FOM with an Arnoldi basis (implementation)
 
 [algorithms/fom/implementations/basis.md](../../content/algorithms/fom/implementations/basis.md) · `/explore/algorithms/fom/implementations/basis/`
 
-Execution page under fom; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under fom; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched · additive bound · finite execution). Curated status: ready.
 
 ### Finite-precision Hessenberg shifted QR (BGS II) (implementation)
 
 [algorithms/qr-iteration/implementations/rounded-shifted-qr.md](../../content/algorithms/qr-iteration/implementations/rounded-shifted-qr.md) · `/explore/algorithms/qr-iteration/implementations/rounded-shifted-qr/`
 
-Execution page under qr-iteration; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under qr-iteration; preserves its parent method and arithmetic-specific scope. Primary models `any-small-block` (custom contract), `bgs-iii-program` (custom contract · finite execution). Curated status: ready.
 
 ### First-maximum diagonal pivoting (implementation)
 
 [algorithms/pivoted-cholesky/implementations/diagonal-pivoting.md](../../content/algorithms/pivoted-cholesky/implementations/diagonal-pivoting.md) · `/explore/algorithms/pivoted-cholesky/implementations/diagonal-pivoting/`
 
-Execution page under pivoted-cholesky; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under pivoted-cholesky; preserves its parent method and arithmetic-specific scope. Primary models `exact` (scalar-index-exact · finite execution). Curated status: ready.
 
 ### Generalized Nyström in low-rank factors (implementation)
 
 [algorithms/generalized-nystrom/implementations/batched.md](../../content/algorithms/generalized-nystrom/implementations/batched.md) · `/explore/algorithms/generalized-nystrom/implementations/batched/`
 
-Execution page under generalized-nystrom; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under generalized-nystrom; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched · additive bound · finite execution). Curated status: ready.
 
 ### Generalized Nyström with early truncation (implementation)
 
 [algorithms/early-truncated-generalized-nystrom/implementations/batched.md](../../content/algorithms/early-truncated-generalized-nystrom/implementations/batched.md) · `/explore/algorithms/early-truncated-generalized-nystrom/implementations/batched/`
 
-Execution page under early-truncated-generalized-nystrom; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under early-truncated-generalized-nystrom; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched · additive bound · finite execution). Curated status: ready.
 
 ### Generalized Nyström with early truncation · Gaussian tape (implementation)
 
 [algorithms/early-truncated-generalized-nystrom/implementations/gaussian.md](../../content/algorithms/early-truncated-generalized-nystrom/implementations/gaussian.md) · `/explore/algorithms/early-truncated-generalized-nystrom/implementations/gaussian/`
 
-Execution page under early-truncated-generalized-nystrom; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under early-truncated-generalized-nystrom; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched-sampled · additive bound · finite execution). Curated status: ready.
 
 ### Generalized Nyström with late truncation (implementation)
 
 [algorithms/late-truncated-generalized-nystrom/implementations/batched.md](../../content/algorithms/late-truncated-generalized-nystrom/implementations/batched.md) · `/explore/algorithms/late-truncated-generalized-nystrom/implementations/batched/`
 
-Execution page under late-truncated-generalized-nystrom; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under late-truncated-generalized-nystrom; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched · additive bound · finite execution). Curated status: ready.
 
 ### Generalized Nyström with late truncation · Gaussian tape (implementation)
 
 [algorithms/late-truncated-generalized-nystrom/implementations/gaussian.md](../../content/algorithms/late-truncated-generalized-nystrom/implementations/gaussian.md) · `/explore/algorithms/late-truncated-generalized-nystrom/implementations/gaussian/`
 
-Execution page under late-truncated-generalized-nystrom; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under late-truncated-generalized-nystrom; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched-sampled · additive bound · finite execution). Curated status: ready.
 
 ### Generalized Nyström · Gaussian tape (implementation)
 
 [algorithms/generalized-nystrom/implementations/gaussian.md](../../content/algorithms/generalized-nystrom/implementations/gaussian.md) · `/explore/algorithms/generalized-nystrom/implementations/gaussian/`
 
-Execution page under generalized-nystrom; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under generalized-nystrom; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched-sampled · additive bound · finite execution). Curated status: ready.
 
 ### Hessenberg shifted QR with elementary disk sampling (implementation)
 
 [algorithms/qr-iteration/implementations/rounded-shifted-qr-elementary.md](../../content/algorithms/qr-iteration/implementations/rounded-shifted-qr-elementary.md) · `/explore/algorithms/qr-iteration/implementations/rounded-shifted-qr-elementary/`
 
-Execution page under qr-iteration; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under qr-iteration; preserves its parent method and arithmetic-specific scope. Primary models `elementary` (routine contract). Curated status: ready.
 
 ### Hutch++ in two forward passes (implementation)
 
 [algorithms/hutchpp/implementations/batched.md](../../content/algorithms/hutchpp/implementations/batched.md) · `/explore/algorithms/hutchpp/implementations/batched/`
 
-Execution page under hutchpp; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under hutchpp; preserves its parent method and arithmetic-specific scope. Primary models `exact` (blas-batched-indexed · additive bound · finite execution). Curated status: ready.
 
 ### Hutch++ with exact operator products (implementation)
 
 [algorithms/hutchpp/implementations/exact-linear.md](../../content/algorithms/hutchpp/implementations/exact-linear.md) · `/explore/algorithms/hutchpp/implementations/exact-linear/`
 
-Execution page under hutchpp; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under hutchpp; preserves its parent method and arithmetic-specific scope. Primary models `exact-linear` (routine contract). Curated status: ready.
 
 ### LSMR with Golub–Kahan bidiagonalization (implementation)
 
 [algorithms/lsmr/implementations/batched.md](../../content/algorithms/lsmr/implementations/batched.md) · `/explore/algorithms/lsmr/implementations/batched/`
 
-Execution page under lsmr; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under lsmr; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched · additive bound · finite execution). Curated status: ready.
 
 ### LSQR with Golub–Kahan bidiagonalization (implementation)
 
 [algorithms/lsqr/implementations/batched.md](../../content/algorithms/lsqr/implementations/batched.md) · `/explore/algorithms/lsqr/implementations/batched/`
 
-Execution page under lsqr; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under lsqr; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched · additive bound · finite execution). Curated status: ready.
 
 ### Lanczos with full reorthogonalization (implementation)
 
 [algorithms/lanczos/implementations/full-reorthogonalization.md](../../content/algorithms/lanczos/implementations/full-reorthogonalization.md) · `/explore/algorithms/lanczos/implementations/full-reorthogonalization/`
 
-Execution page under lanczos; preserves its parent method and arithmetic-specific scope. Curated status: ready. 9 selected result groups.
+Execution page under lanczos; preserves its parent method and arithmetic-specific scope. Primary models `exact` (routine contract), `standard` (routine contract), `stored-scalar` (rounded-real · finite execution). Curated status: ready. 9 selected result groups.
 
 ### Lanczos with selective reorthogonalization (implementation)
 
@@ -1210,319 +1222,319 @@ Execution page under lanczos; preserves its parent method and arithmetic-specifi
 
 [algorithms/minres/implementations/full-orthogonalization.md](../../content/algorithms/minres/implementations/full-orthogonalization.md) · `/explore/algorithms/minres/implementations/full-orthogonalization/`
 
-Execution page under minres; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under minres; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched · additive bound · finite execution). Curated status: ready.
 
 ### MINRES with a short recurrence (implementation)
 
 [algorithms/minres/implementations/short-recurrence.md](../../content/algorithms/minres/implementations/short-recurrence.md) · `/explore/algorithms/minres/implementations/short-recurrence/`
 
-Execution page under minres; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under minres; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched · additive bound · finite execution). Curated status: ready.
 
 ### Modified Gram–Schmidt (MGS) (implementation)
 
 [algorithms/gram-schmidt/implementations/modified.md](../../content/algorithms/gram-schmidt/implementations/modified.md) · `/explore/algorithms/gram-schmidt/implementations/modified/`
 
-Execution page under gram-schmidt; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under gram-schmidt; preserves its parent method and arithmetic-specific scope. Primary models `exact` (routine contract), `scalar` (custom contract). Curated status: ready.
 
 ### Nyström in low-rank factors (implementation)
 
 [algorithms/nystrom/implementations/batched.md](../../content/algorithms/nystrom/implementations/batched.md) · `/explore/algorithms/nystrom/implementations/batched/`
 
-Execution page under nystrom; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under nystrom; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched · additive bound · finite execution). Curated status: ready.
 
 ### Nyström subspace iteration in low-rank factors (implementation)
 
 [algorithms/nyssi/implementations/batched.md](../../content/algorithms/nyssi/implementations/batched.md) · `/explore/algorithms/nyssi/implementations/batched/`
 
-Execution page under nyssi; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under nyssi; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched · additive bound · finite execution). Curated status: ready.
 
 ### Nyström subspace iteration with late truncation (implementation)
 
 [algorithms/late-truncated-nyssi/implementations/batched.md](../../content/algorithms/late-truncated-nyssi/implementations/batched.md) · `/explore/algorithms/late-truncated-nyssi/implementations/batched/`
 
-Execution page under late-truncated-nyssi; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under late-truncated-nyssi; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched · additive bound · finite execution). Curated status: ready.
 
 ### Nyström subspace iteration with late truncation · Gaussian tape (implementation)
 
 [algorithms/late-truncated-nyssi/implementations/gaussian.md](../../content/algorithms/late-truncated-nyssi/implementations/gaussian.md) · `/explore/algorithms/late-truncated-nyssi/implementations/gaussian/`
 
-Execution page under late-truncated-nyssi; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under late-truncated-nyssi; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched-sampled · additive bound · finite execution). Curated status: ready.
 
 ### Nyström subspace iteration · Gaussian tape (implementation)
 
 [algorithms/nyssi/implementations/gaussian.md](../../content/algorithms/nyssi/implementations/gaussian.md) · `/explore/algorithms/nyssi/implementations/gaussian/`
 
-Execution page under nyssi; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under nyssi; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched-sampled · additive bound · finite execution). Curated status: ready.
 
 ### Nyström with late truncation (implementation)
 
 [algorithms/nystrom/implementations/truncated-batched.md](../../content/algorithms/nystrom/implementations/truncated-batched.md) · `/explore/algorithms/nystrom/implementations/truncated-batched/`
 
-Execution page under nystrom; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under nystrom; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched · additive bound · finite execution). Curated status: ready.
 
 ### Nyström with late truncation · Gaussian tape (implementation)
 
 [algorithms/nystrom/implementations/truncated-gaussian.md](../../content/algorithms/nystrom/implementations/truncated-gaussian.md) · `/explore/algorithms/nystrom/implementations/truncated-gaussian/`
 
-Execution page under nystrom; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under nystrom; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched-sampled · additive bound · finite execution). Curated status: ready.
 
 ### Nyström · Gaussian tape (implementation)
 
 [algorithms/nystrom/implementations/gaussian.md](../../content/algorithms/nystrom/implementations/gaussian.md) · `/explore/algorithms/nystrom/implementations/gaussian/`
 
-Execution page under nystrom; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under nystrom; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched-sampled · additive bound · finite execution). Curated status: ready.
 
 ### Ordinary CG (implementation)
 
 [algorithms/conjugate-gradient/implementations/ordinary.md](../../content/algorithms/conjugate-gradient/implementations/ordinary.md) · `/explore/algorithms/conjugate-gradient/implementations/ordinary/`
 
-Execution page under conjugate-gradient; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under conjugate-gradient; preserves its parent method and arithmetic-specific scope. Primary models `exact` (routine contract), `relative` (routine contract), `stored-scalar` (rounded-real · finite execution). Curated status: ready.
 
 ### Ordinary Lanczos (implementation)
 
 [algorithms/lanczos/implementations/ordinary.md](../../content/algorithms/lanczos/implementations/ordinary.md) · `/explore/algorithms/lanczos/implementations/ordinary/`
 
-Execution page under lanczos; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under lanczos; preserves its parent method and arithmetic-specific scope. Primary models `exact` (routine contract), `oracle-blas` (routine contract), `oracle-arithmetic` (routine contract), `stored-scalar` (rounded-real · finite execution). Curated status: ready.
 
 ### Partial pivoting (implementation)
 
 [algorithms/plu/implementations/standard.md](../../content/algorithms/plu/implementations/standard.md) · `/explore/algorithms/plu/implementations/standard/`
 
-Execution page under plu; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under plu; preserves its parent method and arithmetic-specific scope. Primary models `exact` (scalar-index-exact · finite execution), `standard` (routine contract). Curated status: ready.
 
 ### Randomized SVD in low-rank factors (implementation)
 
 [algorithms/randomized-svd/implementations/ordinary.md](../../content/algorithms/randomized-svd/implementations/ordinary.md) · `/explore/algorithms/randomized-svd/implementations/ordinary/`
 
-Execution page under randomized-svd; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under randomized-svd; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched · additive bound · finite execution). Curated status: ready.
 
 ### Randomized SVD with early truncation (implementation)
 
 [algorithms/early-truncated-rsvd/implementations/standard.md](../../content/algorithms/early-truncated-rsvd/implementations/standard.md) · `/explore/algorithms/early-truncated-rsvd/implementations/standard/`
 
-Execution page under early-truncated-rsvd; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under early-truncated-rsvd; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched · additive bound · finite execution). Curated status: ready.
 
 ### Randomized SVD with early truncation · Gaussian tape (implementation)
 
 [algorithms/early-truncated-rsvd/implementations/gaussian.md](../../content/algorithms/early-truncated-rsvd/implementations/gaussian.md) · `/explore/algorithms/early-truncated-rsvd/implementations/gaussian/`
 
-Execution page under early-truncated-rsvd; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under early-truncated-rsvd; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched-sampled · additive bound · finite execution). Curated status: ready.
 
 ### Randomized SVD with late truncation (implementation)
 
 [algorithms/late-truncated-rsvd/implementations/standard.md](../../content/algorithms/late-truncated-rsvd/implementations/standard.md) · `/explore/algorithms/late-truncated-rsvd/implementations/standard/`
 
-Execution page under late-truncated-rsvd; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under late-truncated-rsvd; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched · additive bound · finite execution). Curated status: ready.
 
 ### Randomized SVD with late truncation · Gaussian tape (implementation)
 
 [algorithms/late-truncated-rsvd/implementations/gaussian.md](../../content/algorithms/late-truncated-rsvd/implementations/gaussian.md) · `/explore/algorithms/late-truncated-rsvd/implementations/gaussian/`
 
-Execution page under late-truncated-rsvd; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under late-truncated-rsvd; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched-sampled · additive bound · finite execution). Curated status: ready.
 
 ### Randomized SVD with two rank caps (implementation)
 
 [algorithms/early-and-late-truncated-rsvd/implementations/standard.md](../../content/algorithms/early-and-late-truncated-rsvd/implementations/standard.md) · `/explore/algorithms/early-and-late-truncated-rsvd/implementations/standard/`
 
-Execution page under early-and-late-truncated-rsvd; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under early-and-late-truncated-rsvd; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched · additive bound · finite execution). Curated status: ready.
 
 ### Randomized SVD with two rank caps · Gaussian tape (implementation)
 
 [algorithms/early-and-late-truncated-rsvd/implementations/gaussian.md](../../content/algorithms/early-and-late-truncated-rsvd/implementations/gaussian.md) · `/explore/algorithms/early-and-late-truncated-rsvd/implementations/gaussian/`
 
-Execution page under early-and-late-truncated-rsvd; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under early-and-late-truncated-rsvd; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched-sampled · additive bound · finite execution). Curated status: ready.
 
 ### Randomized SVD · Gaussian tape (implementation)
 
 [algorithms/randomized-svd/implementations/gaussian.md](../../content/algorithms/randomized-svd/implementations/gaussian.md) · `/explore/algorithms/randomized-svd/implementations/gaussian/`
 
-Execution page under randomized-svd; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under randomized-svd; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched-sampled · additive bound · finite execution). Curated status: ready.
 
 ### Randomized block Krylov in low-rank factors (implementation)
 
 [algorithms/rbki/implementations/batched.md](../../content/algorithms/rbki/implementations/batched.md) · `/explore/algorithms/rbki/implementations/batched/`
 
-Execution page under rbki; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under rbki; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched · additive bound · finite execution). Curated status: ready.
 
 ### Randomized block Krylov with late truncation (implementation)
 
 [algorithms/late-truncated-rbki/implementations/batched.md](../../content/algorithms/late-truncated-rbki/implementations/batched.md) · `/explore/algorithms/late-truncated-rbki/implementations/batched/`
 
-Execution page under late-truncated-rbki; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under late-truncated-rbki; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched · additive bound · finite execution). Curated status: ready.
 
 ### Randomized block Krylov with late truncation · Gaussian tape (implementation)
 
 [algorithms/late-truncated-rbki/implementations/gaussian.md](../../content/algorithms/late-truncated-rbki/implementations/gaussian.md) · `/explore/algorithms/late-truncated-rbki/implementations/gaussian/`
 
-Execution page under late-truncated-rbki; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under late-truncated-rbki; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched-sampled · additive bound · finite execution). Curated status: ready.
 
 ### Randomized block Krylov · Gaussian tape (implementation)
 
 [algorithms/rbki/implementations/gaussian.md](../../content/algorithms/rbki/implementations/gaussian.md) · `/explore/algorithms/rbki/implementations/gaussian/`
 
-Execution page under rbki; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under rbki; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched-sampled · additive bound · finite execution). Curated status: ready.
 
 ### Randomized shifted inverse iteration (BGS III) (implementation)
 
 [algorithms/inverse-iteration/implementations/small-eig.md](../../content/algorithms/inverse-iteration/implementations/small-eig.md) · `/explore/algorithms/inverse-iteration/implementations/small-eig/`
 
-Execution page under inverse-iteration; preserves its parent method and arithmetic-specific scope. Curated status: ready. 3 selected result groups.
+Execution page under inverse-iteration; preserves its parent method and arithmetic-specific scope. Primary models `standard` (custom contract · finite execution). Curated status: ready. 3 selected result groups.
 
 ### Residual, solve and update as operations (implementation)
 
 [algorithms/iterative-refinement/implementations/three-operations.md](../../content/algorithms/iterative-refinement/implementations/three-operations.md) · `/explore/algorithms/iterative-refinement/implementations/three-operations/`
 
-Execution page under iterative-refinement; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under iterative-refinement; preserves its parent method and arithmetic-specific scope. Primary models `operation-accuracies` (custom contract). Curated status: ready.
 
 ### Right-looking scalar factorization (implementation)
 
 [algorithms/cholesky/implementations/right-looking.md](../../content/algorithms/cholesky/implementations/right-looking.md) · `/explore/algorithms/cholesky/implementations/right-looking/`
 
-Execution page under cholesky; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under cholesky; preserves its parent method and arithmetic-specific scope. Primary models `exact` (scalar-index-exact · finite execution), `standard` (routine contract), `finite-range` (custom contract). Curated status: ready.
 
 ### Rook pivoting (implementation)
 
 [algorithms/pluq/implementations/rook-pivoting.md](../../content/algorithms/pluq/implementations/rook-pivoting.md) · `/explore/algorithms/pluq/implementations/rook-pivoting/`
 
-Execution page under pluq; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under pluq; preserves its parent method and arithmetic-specific scope. Primary models `exact` (scalar-index-exact · finite execution), `standard` (routine contract). Curated status: ready.
 
 ### Sampled QR subspace extraction (implementation)
 
 [algorithms/deflation/implementations/sampled-qr.md](../../content/algorithms/deflation/implementations/sampled-qr.md) · `/explore/algorithms/deflation/implementations/sampled-qr/`
 
-Execution page under deflation; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under deflation; preserves its parent method and arithmetic-specific scope. Primary models `word` (custom contract), `gaussian` (custom contract · finite execution). Curated status: ready.
 
 ### Scalar LU followed by diagonal extraction (implementation)
 
 [algorithms/ldl/implementations/standard.md](../../content/algorithms/ldl/implementations/standard.md) · `/explore/algorithms/ldl/implementations/standard/`
 
-Execution page under ldl; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under ldl; preserves its parent method and arithmetic-specific scope. Primary models `exact` (scalar-index-exact · finite execution). Curated status: ready.
 
 ### Scaled partial pivoting (implementation)
 
 [algorithms/plu/implementations/scaled.md](../../content/algorithms/plu/implementations/scaled.md) · `/explore/algorithms/plu/implementations/scaled/`
 
-Execution page under plu; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under plu; preserves its parent method and arithmetic-specific scope. Primary models `exact` (scalar-index-exact · finite execution). Curated status: ready.
 
 ### Shah’s EIGH with a supplied radius (implementation)
 
 [algorithms/hermitian-spectral-bisection/implementations/shah-eigh.md](../../content/algorithms/hermitian-spectral-bisection/implementations/shah-eigh.md) · `/explore/algorithms/hermitian-spectral-bisection/implementations/shah-eigh/`
 
-Execution page under hermitian-spectral-bisection; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under hermitian-spectral-bisection; preserves its parent method and arithmetic-specific scope. Primary models `float-machine` (custom contract · finite execution), `classical-dense` (library primitives · finite execution). Curated status: ready.
 
 ### Shah’s EIGH with automatic scaling (implementation)
 
 [algorithms/hermitian-spectral-bisection/implementations/shah-eigh-automatic-scaling.md](../../content/algorithms/hermitian-spectral-bisection/implementations/shah-eigh-automatic-scaling.md) · `/explore/algorithms/hermitian-spectral-bisection/implementations/shah-eigh-automatic-scaling/`
 
-Execution page under hermitian-spectral-bisection; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under hermitian-spectral-bisection; preserves its parent method and arithmetic-specific scope. Primary models `classical-dense` (library primitives), `supplied-kernels` (custom contract). Curated status: ready.
 
 ### SmallEig with elementary disk sampling (implementation)
 
 [algorithms/inverse-iteration/implementations/small-eig-elementary.md](../../content/algorithms/inverse-iteration/implementations/small-eig-elementary.md) · `/explore/algorithms/inverse-iteration/implementations/small-eig-elementary/`
 
-Execution page under inverse-iteration; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under inverse-iteration; preserves its parent method and arithmetic-specific scope. Primary models `elementary` (routine contract). Curated status: ready.
 
 ### Standard PCG recurrence (implementation)
 
 [algorithms/preconditioned-conjugate-gradient/implementations/standard.md](../../content/algorithms/preconditioned-conjugate-gradient/implementations/standard.md) · `/explore/algorithms/preconditioned-conjugate-gradient/implementations/standard/`
 
-Execution page under preconditioned-conjugate-gradient; preserves its parent method and arithmetic-specific scope. Curated status: ready. 9 selected result groups.
+Execution page under preconditioned-conjugate-gradient; preserves its parent method and arithmetic-specific scope. Primary models `exact` (routine contract). Curated status: ready. 9 selected result groups.
 
 ### Stored adjacent-row rotation kernel (implementation)
 
 [algorithms/givens-hessenberg-qr/implementations/row-rotation.md](../../content/algorithms/givens-hessenberg-qr/implementations/row-rotation.md) · `/explore/algorithms/givens-hessenberg-qr/implementations/row-rotation/`
 
-Execution page under givens-hessenberg-qr; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under givens-hessenberg-qr; preserves its parent method and arithmetic-specific scope. Primary models `exact` (routine contract). Curated status: ready.
 
 ### Stored scalar PCG from zero (implementation)
 
 [algorithms/preconditioned-conjugate-gradient/implementations/stored-rounded-zero-start.md](../../content/algorithms/preconditioned-conjugate-gradient/implementations/stored-rounded-zero-start.md) · `/explore/algorithms/preconditioned-conjugate-gradient/implementations/stored-rounded-zero-start/`
 
-Execution page under preconditioned-conjugate-gradient; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under preconditioned-conjugate-gradient; preserves its parent method and arithmetic-specific scope. Primary models `standard` (rounded-real · finite execution). Curated status: ready.
 
 ### Streaming Girard–Hutchinson with a matrix oracle (implementation)
 
 [algorithms/girard-hutchinson/implementations/batched.md](../../content/algorithms/girard-hutchinson/implementations/batched.md) · `/explore/algorithms/girard-hutchinson/implementations/batched/`
 
-Execution page under girard-hutchinson; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under girard-hutchinson; preserves its parent method and arithmetic-specific scope. Primary models `exact` (blas-batched-sampled · additive bound · finite execution). Curated status: ready.
 
 ### Subspace iteration in low-rank factors (implementation)
 
 [algorithms/rsi/implementations/batched.md](../../content/algorithms/rsi/implementations/batched.md) · `/explore/algorithms/rsi/implementations/batched/`
 
-Execution page under rsi; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under rsi; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched · additive bound · finite execution). Curated status: ready.
 
 ### Subspace iteration with late truncation (implementation)
 
 [algorithms/late-truncated-rsi/implementations/batched.md](../../content/algorithms/late-truncated-rsi/implementations/batched.md) · `/explore/algorithms/late-truncated-rsi/implementations/batched/`
 
-Execution page under late-truncated-rsi; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under late-truncated-rsi; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched · additive bound · finite execution). Curated status: ready.
 
 ### Subspace iteration with late truncation · Gaussian tape (implementation)
 
 [algorithms/late-truncated-rsi/implementations/gaussian.md](../../content/algorithms/late-truncated-rsi/implementations/gaussian.md) · `/explore/algorithms/late-truncated-rsi/implementations/gaussian/`
 
-Execution page under late-truncated-rsi; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under late-truncated-rsi; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched-sampled · additive bound · finite execution). Curated status: ready.
 
 ### Subspace iteration · Gaussian tape (implementation)
 
 [algorithms/rsi/implementations/gaussian.md](../../content/algorithms/rsi/implementations/gaussian.md) · `/explore/algorithms/rsi/implementations/gaussian/`
 
-Execution page under rsi; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under rsi; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched-sampled · additive bound · finite execution). Curated status: ready.
 
 ### Threshold pivoting (implementation)
 
 [algorithms/plu/implementations/threshold.md](../../content/algorithms/plu/implementations/threshold.md) · `/explore/algorithms/plu/implementations/threshold/`
 
-Execution page under plu; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under plu; preserves its parent method and arithmetic-specific scope. Primary models `exact` (scalar-index-exact · finite execution). Curated status: ready.
 
 ### Two-pass classical Gram–Schmidt basis extension (implementation)
 
 [algorithms/gram-schmidt/implementations/two-pass-basis-extension.md](../../content/algorithms/gram-schmidt/implementations/two-pass-basis-extension.md) · `/explore/algorithms/gram-schmidt/implementations/two-pass-basis-extension/`
 
-Execution page under gram-schmidt; preserves its parent method and arithmetic-specific scope. Curated status: ready. 4 selected result groups.
+Execution page under gram-schmidt; preserves its parent method and arithmetic-specific scope. Primary models `exact` (routine contract), `standard` (routine contract). Curated status: ready. 4 selected result groups.
 
 ### Two-space block Krylov in low-rank factors (implementation)
 
 [algorithms/rbki-sum/implementations/batched.md](../../content/algorithms/rbki-sum/implementations/batched.md) · `/explore/algorithms/rbki-sum/implementations/batched/`
 
-Execution page under rbki-sum; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under rbki-sum; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched · additive bound · finite execution). Curated status: ready.
 
 ### Two-space block Krylov with late truncation (implementation)
 
 [algorithms/rbki-sum/implementations/truncated-batched.md](../../content/algorithms/rbki-sum/implementations/truncated-batched.md) · `/explore/algorithms/rbki-sum/implementations/truncated-batched/`
 
-Execution page under rbki-sum; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under rbki-sum; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched · additive bound · finite execution). Curated status: ready.
 
 ### Two-space block Krylov with late truncation · Gaussian tape (implementation)
 
 [algorithms/rbki-sum/implementations/truncated-gaussian.md](../../content/algorithms/rbki-sum/implementations/truncated-gaussian.md) · `/explore/algorithms/rbki-sum/implementations/truncated-gaussian/`
 
-Execution page under rbki-sum; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under rbki-sum; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched-sampled · additive bound · finite execution). Curated status: ready.
 
 ### Two-space block Krylov · Gaussian tape (implementation)
 
 [algorithms/rbki-sum/implementations/gaussian.md](../../content/algorithms/rbki-sum/implementations/gaussian.md) · `/explore/algorithms/rbki-sum/implementations/gaussian/`
 
-Execution page under rbki-sum; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under rbki-sum; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched-sampled · additive bound · finite execution). Curated status: ready.
 
 ### Unpivoted elimination (implementation)
 
 [algorithms/lu/implementations/standard.md](../../content/algorithms/lu/implementations/standard.md) · `/explore/algorithms/lu/implementations/standard/`
 
-Execution page under lu; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under lu; preserves its parent method and arithmetic-specific scope. Primary models `exact` (scalar-index-exact · finite execution). Curated status: ready.
 
 ### Zero-guarded semidefinite factorization (implementation)
 
 [algorithms/cholesky/implementations/semidefinite.md](../../content/algorithms/cholesky/implementations/semidefinite.md) · `/explore/algorithms/cholesky/implementations/semidefinite/`
 
-Execution page under cholesky; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under cholesky; preserves its parent method and arithmetic-specific scope. Primary models `exact` (scalar-index-exact · finite execution). Curated status: ready.
 
 ### Zero-start GMRES with retained images (implementation)
 
 [algorithms/gmres/implementations/batched.md](../../content/algorithms/gmres/implementations/batched.md) · `/explore/algorithms/gmres/implementations/batched/`
 
-Execution page under gmres; preserves its parent method and arithmetic-specific scope. Curated status: ready.
+Execution page under gmres; preserves its parent method and arithmetic-specific scope. Primary models `exact` (dense-spectral-batched · additive bound · finite execution). Curated status: ready.
 
 ### API reference (index)
 
@@ -1606,7 +1618,7 @@ Task-specific groups: Krylov least-squares methods; Sketch-based solvers; Factor
 
 [tasks/linear-systems.md](../../content/tasks/linear-systems.md) · `/explore/tasks/linear-systems/`
 
-Task-specific groups: Galerkin methods; Residual minimization; Direct factorization methods; Iterative refinement; Stationary iterations; Randomized projection methods. Curated status: ready.
+Task-specific groups: Galerkin methods; Residual minimization; Direct factorization methods; Iterative refinement; Matrix equations; Stationary iterations; Randomized projection methods. Curated status: ready.
 
 ### Low-rank approximation (task)
 
@@ -1708,7 +1720,7 @@ Reusable theory; subject hub. Navigation or authored exposition; no directory-wi
 
 [theory/matrix-equations.md](../../content/theory/matrix-equations.md) · `/explore/theory/matrix-equations/`
 
-Reusable theory; parents: spectral-theory. Scoped source selectors checked against this extraction. Curated status: outline. 9 selected result groups.
+Reusable theory; parents: spectral-theory. Scoped source selectors checked against this extraction. Curated status: outline. 15 selected result groups.
 
 ### Matrix functions and operator inequalities (theory)
 
@@ -1816,7 +1828,7 @@ Reusable theory; parents: matrix-analysis. Scoped source selectors checked again
 
 [theory/finite-precision.md](../../content/theory/finite-precision.md) · `/explore/theory/finite-precision/`
 
-Reusable theory; parents: computational-models, matrix-analysis. Scoped source selectors checked against this extraction. Curated status: outline. 3 selected result groups.
+Reusable theory; parents: computational-models, matrix-analysis. Scoped source selectors checked against this extraction. Curated status: outline. 8 selected result groups.
 
 ### Sampling maps and ideal-tape couplings (theory)
 
@@ -1862,16 +1874,12 @@ Reusable theory; parents: matrix-analysis. Scoped source selectors checked again
 
 ## Remaining content work
 
-The generic missing-definition text has been replaced on 27 mathematical method pages. Fifteen theory topics now introduce their central objects with definitions and context; further results expand in place with documented statements and Lean evidence. Block CG still needs a precise choice of recurrence and rank-loss convention. Remaining exposition work includes worked examples and explanations connecting related results.
-
-1 implementation pages remain outlines or placeholders. This is a presentation gap where matching code and proofs exist; elsewhere it is a genuine formalization gap. Status alone does not establish whether Lean code exists.
+Implementation outlines or placeholders remaining in this snapshot — 1.
 
 - lanczos/selective-reorthogonalization
 
 Implementation headlines describe the program, model, resource evidence and numerical hypotheses for each offered variant.
 
-No user decision is needed to continue presenting existing proofs. A new concrete backend, a numerical contract not yet proved, or a new convergence theorem requires implementation/proof work; it should be identified explicitly rather than treated as a website placeholder.
-
 ### Results still reached only through Library
 
-`dense-schur-original-input`, `hurwitz-exponential-decay`, `lyapunov-bound`, `lyapunov-integral`, `lyapunov-residual`, `nrm2-decoded-error`, `nrm2-routine-error`, `spectral-subdivision-scheduled-work`, `stein-doubling`, `stein-perturbation`, `stein-power-decay`.
+None.

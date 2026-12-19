@@ -44,7 +44,7 @@ procedure:
   - name: $t$
     type: Scalar trace estimate
   algorithm: Query $\mathbf{A}\mathbf{S}$ and form a basis $\mathbf{Q}$ with modified Gram–Schmidt, keeping zero slots
-    for dependent columns. Project the probes to form $\mathbf{W}=(\mathbf{I}-\mathbf{Q}\mathbf{Q}^\top)\mathbf{G}$.
+    for dependent columns. Project the probes to form $\mathbf{W}=(\mathbf{I}-\mathbf{Q}\mathbf{Q}^{\mathsf{T}})\mathbf{G}$.
     Submit $[\mathbf{Q}\;\mathbf{W}]$ in a single forward batch and contract the returned columns with their inputs.
   algorithm_sources:
   - decl:NLAlib.HutchPlusPlus.Oracle.estimate
@@ -108,8 +108,8 @@ models:
       accuracy: |-
         The returned value on the two tape windows is
         $$
-        t=\operatorname{tr}(\mathbf{Q}^\top\mathbf{A}\mathbf{Q})+
-        \frac{1}{\ell}\operatorname{tr}(\mathbf{W}^\top\mathbf{A}\mathbf{W}).
+        t=\operatorname{tr}(\mathbf{Q}^{\mathsf{T}}\mathbf{A}\mathbf{Q})+
+        \frac{1}{\ell}\operatorname{tr}(\mathbf{W}^{\mathsf{T}}\mathbf{A}\mathbf{W}).
         $$
       finite_execution:
         source: decl:NLAlib.HutchPlusPlus.Oracle.Certification.run_checked

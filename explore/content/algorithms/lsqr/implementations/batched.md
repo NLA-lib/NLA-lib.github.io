@@ -41,9 +41,9 @@ procedure:
   - name: $\mathbf{x}_k$
     type: Iterate in $\mathbb{R}^n$
   algorithm: |-
-    Set $\beta_1=\|\mathbf{b}\|_2$ and normalize $\mathbf{b}$ to get $\mathbf{u}_1$. Query $\mathbf{A}^\top\mathbf{u}_1$ and normalize the answer to get $\mathbf{v}_1$ and its original norm $\alpha_1$.
+    Set $\beta_1=\|\mathbf{b}\|_2$ and normalize $\mathbf{b}$ to get $\mathbf{u}_1$. Query $\mathbf{A}^{\mathsf{T}}\mathbf{u}_1$ and normalize the answer to get $\mathbf{v}_1$ and its original norm $\alpha_1$.
 
-    At step $j$, normalize $\mathbf{A}\mathbf{v}_j-\alpha_j\mathbf{u}_j$ to get $\mathbf{u}_{j+1}$ and $\beta_{j+1}$. Then normalize $\mathbf{A}^\top\mathbf{u}_{j+1}-\beta_{j+1}\mathbf{v}_j$ to obtain $\mathbf{v}_{j+1}$ and $\alpha_{j+1}$.
+    At step $j$, normalize $\mathbf{A}\mathbf{v}_j-\alpha_j\mathbf{u}_j$ to get $\mathbf{u}_{j+1}$ and $\beta_{j+1}$. Then normalize $\mathbf{A}^{\mathsf{T}}\mathbf{u}_{j+1}-\beta_{j+1}\mathbf{v}_j$ to obtain $\mathbf{v}_{j+1}$ and $\alpha_{j+1}$.
 
     Rotate away the new subdiagonal. Use the resulting pivot and rotated right-hand side to update the solution along the current search direction, then combine that direction with the new right vector.
 
@@ -100,10 +100,10 @@ models:
       - decl:NLAlib.Ops.Count.oracle_resources
     result:
       assumptions: Start at zero and use exact local operations and a fixed matrix oracle.
-      accuracy: The routine returns the exact LSQR iterate at every horizon, including at breakdown. It belongs to $\mathcal{K}_k(\mathbf{A}^\top\mathbf{A},\mathbf{A}^\top\mathbf{b})$.
-        Its normal residual is $\mathbf{A}^\top(\mathbf{b}-\mathbf{A}\mathbf{x}_k)=u_k f_k\mathbf{v}_{k+1}$, where $u_k$
-        and $f_k$ are the trailing diagonal and right-hand side. The iterate equals $\mathbf{A}^\dagger\mathbf{b}$ exactly
-        when this product vanishes.
+      accuracy: The routine returns the exact LSQR iterate at every horizon, including at breakdown. It belongs to $\mathcal{K}_k(\mathbf{A}^{\mathsf{T}}\mathbf{A},\mathbf{A}^{\mathsf{T}}\mathbf{b})$.
+        Its normal residual is $\mathbf{A}^{\mathsf{T}}(\mathbf{b}-\mathbf{A}\mathbf{x}_k)=u_k f_k\mathbf{v}_{k+1}$,
+        where $u_k$ and $f_k$ are the trailing diagonal and right-hand side. The iterate equals $\mathbf{A}^\dagger\mathbf{b}$
+        exactly when this product vanishes.
       finite_execution:
         source: decl:NLAlib.Krylov.OracleSolvers.Certification.lsqr_checked
         statement: The checked program terminates with the stated output under its model contracts. For a finite backend,

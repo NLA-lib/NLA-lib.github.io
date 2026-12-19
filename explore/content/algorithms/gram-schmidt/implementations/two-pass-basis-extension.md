@@ -86,8 +86,8 @@ space:
     count: $k+\ell+3$ plus called workspace
     details: Coefficients and three scalar temporaries are scoped. The maximum invoked workspace includes a classical
       pass temporary; caller-owned blocks are separate.
-result:
-  sources:
+evidence:
+  cost_sources:
   - decl:NLAlib.CGS2.stmtCost_cgs2Extend
   - decl:NLAlib.CGS2.stmtPeak_cgs2Extend_le
 models:

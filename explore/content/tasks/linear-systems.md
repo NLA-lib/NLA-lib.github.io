@@ -46,6 +46,11 @@ groups:
     each in its own precision.
   algorithms:
   - iterative-refinement
+- id: matrix-equations
+  title: Matrix equations
+  summary: Solve for a matrix when the same operator acts from the left and the right.
+  algorithms:
+  - stein-doubling
 - id: stationary
   title: Stationary iterations
   summary: Apply a fixed correction map to successive residuals.

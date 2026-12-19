@@ -28,6 +28,8 @@ def report(data, pages):
         if p.kind in {'algorithm', 'analysis'}:
             parent = p.meta['algorithm'] if p.kind == 'analysis' else p.meta['id']
             linked[parent].update(p.meta.get('result_ids', []))
+            for prefix in p.meta.get('result_prefixes', []):
+                linked[parent].update(rid for rid in results if rid == prefix or rid.startswith(prefix + '-'))
             linked[parent].update(m[3] for m in STATEMENT.finditer(p.body) if m[2] == 'result')
         if p.kind == 'implementation' and p.meta.get('status') == 'ready':
             certificate = p.meta.get('requires_certificate')

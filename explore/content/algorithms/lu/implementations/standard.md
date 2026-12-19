@@ -102,12 +102,13 @@ space:
   memory_notes: The source, buffer extents and tape position are preserved by the declared output frame; scoped scratch
     is released. A concrete scalar byte width has not been chosen for this abstract certificate. Numerical word formats
     and finite launch admission are separate from this abstract cell bound.
+evidence:
+  cost_sources:
+  - decl:NLAlib.LU.Certification.eval_countPoly_program
+  - decl:NLAlib.LU.Certification.staticPeak_program_le
 result:
   assumptions: Supply the original input, admissible dimensions, live buffers, blank output capacities and the separation
     required by the declared routine interface. The selected arithmetic model supplies the additional hypotheses below.
-  sources:
-  - decl:NLAlib.LU.Certification.eval_countPoly_program
-  - decl:NLAlib.LU.Certification.staticPeak_program_le
 models:
   exact:
     contract:
@@ -115,22 +116,23 @@ models:
         profile: scalar-index-exact
         algorithm: NLAlib.LU.Certification.algorithm
     result:
-      assumptions: |-
-        Scalar operations satisfy `ExactModel`; comparisons agree with decoded real values. Pivoted routines also require exact stored-index literals and bounded stored-index queries (`IsIndexLit`, `IsToNat`). The boxed certificates instantiate the scalar/index profile over real words with exact arithmetic.
-
-        For the finite-execution part of the boxed certificate, also require successful `Inputs.checkSize` admission, legal initial words, the backend's `FinitePrimitives` contracts, and payload/instruction caps covering the published specification. These are admission and primitive hypotheses; a successful run is a conclusion.
+      assumptions: Scalar operations satisfy `ExactModel`; comparisons agree with decoded real values. The scalar/index
+        model supplies exact index literals and bounded index queries.
       accuracy: |-
         Assume every **original canonical Gaussian pivot** is nonzero:
         $\texttt{gaussState}(\mathbf{A},k)_{kk}\ne0$ for every $k<N$.
         The actual outputs equal $\texttt{luLower}(\mathbf{A})$ and $\texttt{luUpper}(\mathbf{A})$.
         Under this same original-input pivot condition, the certified output is unit lower triangular and upper triangular and satisfies $\mathbf{A}=\mathbf{L}\mathbf{U}$.
         The condition is vacuous at $N=0$, and the output factors are empty. Singular positive-order inputs are outside this certificate's domain, even though the scalar zero-pivot branches are defined.
-
-        At those admitted finite sizes, `algorithm_checked` also supplies an actual successful bounded execution. Its output obeys the same numerical specification, all reached index/address accesses are safe, and its observed memory and instruction log obey both the specification and the selected machine caps.
+      finite_execution:
+        source: decl:NLAlib.LU.Certification.algorithm_checked
+        statement: Suppose `Inputs.checkSize` accepts the dimensions, the initial words are legal, the backend satisfies
+          `FinitePrimitives`, and the payload and instruction limits cover the specification. The bounded execution succeeds
+          with the stated output. Index and address accesses are safe. Memory and instruction usage stay within both
+          the specification and the machine limits.
       sources:
       - decl:NLAlib.LU.factor_meets
       - decl:NLAlib.LU.Certification.isLU_of_factorSpec_post
-      - decl:NLAlib.LU.Certification.algorithm_checked
       - decl:NLAlib.Ops.Algorithm.finiteOutcome
       - decl:NLAlib.Ops.Specification.FiniteOutcome.machineBounds
 ::: end-implementation
@@ -161,12 +163,12 @@ Under exact arithmetic, the concrete boxed `Algorithm` checks its specification,
 
 ::: theorem decl:NLAlib.LU.factor_meets name="Canonical unpivoted factors"
 Assume every **original canonical Gaussian pivot** is nonzero:
-$\texttt{gaussState}(A,k)_{kk}\ne0$ for every $k<N$.
-The actual outputs equal $\texttt{luLower}(A)$ and $\texttt{luUpper}(A)$.
+$\texttt{gaussState}(\mathbf{A},k)_{kk}\ne0$ for every $k<N$.
+The actual outputs equal $\texttt{luLower}(\mathbf{A})$ and $\texttt{luUpper}(\mathbf{A})$.
 :::
 
 ::: theorem decl:NLAlib.LU.Certification.isLU_of_factorSpec_post name="Reconstruction"
-Under this same original-input pivot condition, the certified output is unit lower triangular and upper triangular and satisfies $A=LU$.
+Under this same original-input pivot condition, the certified output is unit lower triangular and upper triangular and satisfies $\mathbf{A}=\mathbf{L}\mathbf{U}$.
 :::
 
 The condition is vacuous at $N=0$, and the output factors are empty. Singular positive-order inputs are outside this certificate's domain, even though the scalar zero-pivot branches are defined.

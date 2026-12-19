@@ -1,6 +1,6 @@
 # Algorithm implementation coverage
 
-Library snapshot `3c6944bec1` contains 20,517 exported declarations. Of 71 Explorer algorithms, 46 have a ready implementation and 25 do not. Of those gaps, 22 have at least one linked result in the export.
+Library snapshot `20aee2c111` contains 20,597 exported declarations. Of 72 Explorer algorithms, 46 have a ready implementation and 26 do not. Of those gaps, 23 have at least one linked result in the export.
 
 A gap means the catalog has no ready implementation page with its required certificate available. A result can be a bound, an existence theorem or a component. Check its scope before choosing a routine. Counts use distinct result IDs selected or quoted on the algorithm and its own analyses. A blank result count means the catalog supplies no matching result ID.
 
@@ -29,6 +29,7 @@ A gap means the catalog has no ready implementation page with its required certi
 | [sketch-and-project](../../content/algorithms/sketch-and-project/index.md) | 1 | `NLAlib.integral_norm_sub_sketchAndProjectIterate_sq_le_of_hasLaw_iidSequence` |
 | [sketch-and-solve](../../content/algorithms/sketch-and-solve/index.md) | — | — |
 | [srht](../../content/algorithms/srht/index.md) | 6 | `NLAlib.measureReal_specNorm_conjTranspose_mul_sub_ge_le_of_hasLaw_srht` |
+| [stein-doubling](../../content/algorithms/stein-doubling/index.md) | 1 | `NLAlib.steinDoubling_eq` |
 | [stochastic-lanczos-quadrature](../../content/algorithms/stochastic-lanczos-quadrature/index.md) | 2 | `Matrix.IsHermitian.norm_trace_cfc_sub_slq_le_of_isUniformApproxOn` |
 | [svd](../../content/algorithms/svd/index.md) | 4 | `NLAlib.sum_Ico_singularValues_sq_le_frobNorm_sub_sq_of_rank_le` |
 

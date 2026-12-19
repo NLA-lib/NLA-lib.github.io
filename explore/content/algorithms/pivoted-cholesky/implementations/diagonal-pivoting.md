@@ -115,12 +115,13 @@ space:
   memory_notes: The source, buffer extents and tape position are preserved by the declared output frame; scoped scratch
     is released. A concrete scalar byte width has not been chosen for this abstract certificate. Native integer-pivot
     launch formats and their checked byte budgets are presented separately below.
+evidence:
+  cost_sources:
+  - decl:NLAlib.Cholesky.PivotedCertification.eval_countPoly_program
+  - decl:NLAlib.Cholesky.PivotedCertification.staticPeak_program_le
 result:
   assumptions: Supply the original input, admissible dimensions, live buffers, blank output capacities and the separation
     required by the declared routine interface. The selected arithmetic model supplies the additional hypotheses below.
-  sources:
-  - decl:NLAlib.Cholesky.PivotedCertification.eval_countPoly_program
-  - decl:NLAlib.Cholesky.PivotedCertification.staticPeak_program_le
 models:
   exact:
     contract:
@@ -128,18 +129,20 @@ models:
         profile: scalar-index-exact
         algorithm: NLAlib.Cholesky.PivotedCertification.algorithm
     result:
-      assumptions: |-
-        Exact decoded scalar arithmetic (`ExactModel` and `IsScalar`) is combined with exact comparison, dimension-literal and bounded stored-index contracts. The declared domain is the original PSD input, including singular matrices and the zero matrix. Factor and log output buffers are separate; the declared interface preserves the source.
-
-        For the finite-execution part of the boxed certificate, also require successful `Inputs.checkSize` admission, legal initial words, the backend's `FinitePrimitives` contracts, and payload/instruction caps covering the published specification. These are admission and primitive hypotheses; a successful run is a conclusion.
+      assumptions: Exact decoded scalar arithmetic (`ExactModel` and `IsScalar`) is combined with exact comparison, dimension-literal
+        and bounded stored-index contracts. The declared domain is the original PSD input, including singular matrices
+        and the zero matrix. Factor and log output buffers are separate; the declared interface preserves the source.
       accuracy: |-
-        Every admitted PSD input is factored successfully under the local exact contracts. The actual log gives $p_k\in\{k,\ldots,N-1\}$, the first maximal current residual diagonal at step $k$. Starting with the identity ordering, successively exchange positions $k,p_k$; write the final ordering as $\sigma$. The actual output is the canonical Cholesky factor of $\mathbf B$, where $B_{ij}=A_{\sigma(i),\sigma(j)}$. Equivalently, for $\mathbf{P}_{i,\sigma(i)}=1$,
+        Every admitted PSD input is factored successfully under the local exact contracts. The actual log gives $p_k\in\{k,\ldots,N-1\}$, the first maximal current residual diagonal at step $k$. Starting with the identity ordering, successively exchange positions $k,p_k$; write the final ordering as $\sigma$. The actual output is the canonical Cholesky factor of $\mathbf B$, where $B_{ij}=\mathbf{A}_{\sigma(i),\sigma(j)}$. Equivalently, for $\mathbf{P}_{i,\sigma(i)}=1$,
         $$\mathbf P\mathbf A\mathbf P^{\mathsf T}=\mathbf L\mathbf L^{\mathsf T}.$$
         The factor is lower triangular with nonnegative diagonal and literal upper zeros. Source and buffer extents are retained, tape position is restored and scratch is released. No computed-pivot or successful-run premise is assumed.
-
-        At those admitted finite sizes, `algorithm_checked` also supplies an actual successful bounded execution. Its output obeys the same numerical specification, all reached index/address accesses are safe, and its observed memory and instruction log obey both the specification and the selected machine caps.
+      finite_execution:
+        source: decl:NLAlib.Cholesky.PivotedCertification.algorithm_checked
+        statement: Suppose `Inputs.checkSize` accepts the dimensions, the initial words are legal, the backend satisfies
+          `FinitePrimitives`, and the payload and instruction limits cover the specification. The bounded execution succeeds
+          with the stated output. Index and address accesses are safe. Memory and instruction usage stay within both
+          the specification and the machine limits.
       sources:
-      - decl:NLAlib.Cholesky.PivotedCertification.algorithm_checked
       - decl:NLAlib.Ops.Algorithm.finiteOutcome
       - decl:NLAlib.Ops.Specification.FiniteOutcome.machineBounds
 ::: end-implementation
@@ -211,11 +214,13 @@ space:
     With exactly the displayed caller capacities, $B_0=2N^2s+Nb_w$ bytes. Larger resident buffers are charged at their full declared lengths. Here $S_{\mathrm{bytes}}=\mathtt{out.peak}$ is the observed peak additional payload, including scratch in its resolved formats and declared primitive workspace. The earlier abstract scratch-cell bound is not a proved per-format byte partition for this typed launcher. Payload accounting excludes host object headers and runtime/container overhead. These are declared-format payloads; the generic scalar profile does not supply a concrete scalar encoding.
 
     A raw zero-order factorization can be a no-op, but the typed launcher still validates its layout and finite limits; the raw no-op theorem does not remove those checks.
+evidence:
+  cost_sources:
+  - decl:NLAlib.Ops.IntegerMemory.indexFormat
 result:
   sources:
   - decl:NLAlib.Ops.TypedMemory.checked_of_run
   - decl:NLAlib.Ops.Program.execution_of_execBounded
-  - decl:NLAlib.Ops.IntegerMemory.indexFormat
   - decl:NLAlib.Ops.IntegerMemory.load_store
 models:
   exact:
@@ -246,7 +251,7 @@ Additional scratch is at most $N^2+2N+4$ scalar cells. Caller source, blank fact
 ## @results
 
 ::: theorem decl:NLAlib.Cholesky.PivotedCertification.algorithm_checked name="Exact PSD factor and actual pivot log"
-Every admitted PSD input is factored successfully under the local exact contracts. The actual log gives $p_k\in\{k,\ldots,N-1\}$, the first maximal current residual diagonal at step $k$. Starting with the identity ordering, successively exchange positions $k,p_k$; write the final ordering as $\sigma$. The actual output is the canonical Cholesky factor of $\mathbf B$, where $B_{ij}=A_{\sigma(i),\sigma(j)}$. Equivalently, for $P_{i,\sigma(i)}=1$,
+Every admitted PSD input is factored successfully under the local exact contracts. The actual log gives $p_k\in\{k,\ldots,N-1\}$, the first maximal current residual diagonal at step $k$. Starting with the identity ordering, successively exchange positions $k,p_k$; write the final ordering as $\sigma$. The actual output is the canonical Cholesky factor of $\mathbf B$, where $B_{ij}=\mathbf{A}_{\sigma(i),\sigma(j)}$. Equivalently, for $P_{i,\sigma(i)}=1$,
 $$\mathbf P\mathbf A\mathbf P^{\mathsf T}=\mathbf L\mathbf L^{\mathsf T}.$$
 The factor is lower triangular with nonnegative diagonal and literal upper zeros. Source and buffer extents are retained, tape position is restored and scratch is released. No computed-pivot or successful-run premise is assumed.
 :::

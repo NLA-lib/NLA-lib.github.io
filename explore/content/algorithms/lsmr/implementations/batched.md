@@ -41,9 +41,9 @@ procedure:
   - name: $\mathbf{x}_k$
     type: Iterate in $\mathbb{R}^n$
   algorithm: |-
-    Set $\beta_1=\|\mathbf{b}\|_2$ and normalize $\mathbf{b}$ to get $\mathbf{u}_1$. Query $\mathbf{A}^\top\mathbf{u}_1$ and normalize the answer to get $\mathbf{v}_1$ and its original norm $\alpha_1$.
+    Set $\beta_1=\|\mathbf{b}\|_2$ and normalize $\mathbf{b}$ to get $\mathbf{u}_1$. Query $\mathbf{A}^{\mathsf{T}}\mathbf{u}_1$ and normalize the answer to get $\mathbf{v}_1$ and its original norm $\alpha_1$.
 
-    At step $j$, normalize $\mathbf{A}\mathbf{v}_j-\alpha_j\mathbf{u}_j$ to get $\mathbf{u}_{j+1}$ and $\beta_{j+1}$. Then normalize $\mathbf{A}^\top\mathbf{u}_{j+1}-\beta_{j+1}\mathbf{v}_j$ to obtain $\mathbf{v}_{j+1}$ and $\alpha_{j+1}$.
+    At step $j$, normalize $\mathbf{A}\mathbf{v}_j-\alpha_j\mathbf{u}_j$ to get $\mathbf{u}_{j+1}$ and $\beta_{j+1}$. Then normalize $\mathbf{A}^{\mathsf{T}}\mathbf{u}_{j+1}-\beta_{j+1}\mathbf{v}_j$ to obtain $\mathbf{v}_{j+1}$ and $\alpha_{j+1}$.
 
     The first rotation eliminates the subdiagonal entry. The second acts on the transposed triangular factor. Retain the two pivots and update two search directions before starting the next step.
 
@@ -101,9 +101,9 @@ models:
     result:
       assumptions: Start at zero and use exact local operations and a fixed matrix oracle.
       accuracy: The routine returns the exact LSMR iterate at every horizon, including at breakdown. The iterate and
-        its second search direction belong to $\mathcal{K}_k(\mathbf{A}^\top\mathbf{A},\mathbf{A}^\top\mathbf{b})$. Its
-        normal residual is $\mathbf{A}^\top(\mathbf{b}-\mathbf{A}\mathbf{x}_k)=f_k\mathbf{z}_k$, where $f_k$ is the trailing
-        right-hand side and $\mathbf{z}_k$ is the axis from the second rotation. The iterate equals $\mathbf{A}^\dagger\mathbf{b}$
+        its second search direction belong to $\mathcal{K}_k(\mathbf{A}^{\mathsf{T}}\mathbf{A},\mathbf{A}^{\mathsf{T}}\mathbf{b})$.
+        Its normal residual is $\mathbf{A}^{\mathsf{T}}(\mathbf{b}-\mathbf{A}\mathbf{x}_k)=f_k\mathbf{z}_k$, where $f_k$
+        is the trailing right-hand side and $\mathbf{z}_k$ is the axis from the second rotation. The iterate equals $\mathbf{A}^\dagger\mathbf{b}$
         exactly when this product vanishes.
       finite_execution:
         source: decl:NLAlib.Krylov.OracleSolvers.Certification.lsmr_checked

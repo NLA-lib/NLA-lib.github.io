@@ -3,9 +3,9 @@
 Design v1 · Algorithm families · 2026-12-18
 
 The implementation schema, shared resource sections, named supplements,
-refresh command and presentation audit are available. All 97 ready pages in
-the migration use the same schema. Three placeholders have no verified
-procedure to render. See the [authoring guide](../../content/README.md)
+refresh command and presentation audit are available. All ready implementations use the same schema. The [organization
+inventory](organization-audit.md) lists each current model and its evidence.
+Superseded routes redirect to the current implementation when available. See the [authoring guide](../../content/README.md)
 and [current architecture](explorer-architecture.md). Analysis routes and model links are available. Dependency-driven editorial review remains a proposal.
 
 ## One contract for each page kind

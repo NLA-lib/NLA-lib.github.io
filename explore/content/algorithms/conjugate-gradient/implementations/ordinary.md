@@ -25,7 +25,7 @@ arithmetic_models:
 
 CG solves $\mathbf A\mathbf x=\mathbf b$ for a symmetric positive-definite operator. This implementation carries the residual from one step to the next. It stops when the stored residual self-product is no longer positive or the iteration cap is reached.
 
-The exact model accepts a starting guess. Both rounded models assume a zero start. Only the stored scalar program requires the matrix entries as input. The [exact CG analysis](/explore/algorithms/conjugate-gradient/#section-mathematical-cg-in-exact-arithmetic) describes the mathematical iterate. The [finite-precision Krylov theory](/explore/theory/finite-precision-krylov/) gives background on perturbed recurrences.
+The exact model accepts a starting guess. Both rounded models assume a zero start. Only the stored scalar program requires the matrix entries as input. The [exact CG analysis](/explore/algorithms/conjugate-gradient/analyses/exact/) describes the mathematical iterate. The [finite-precision Krylov theory](/explore/theory/finite-precision-krylov/) gives background on perturbed recurrences.
 
 ::: implementation
 schema: implementation/v1

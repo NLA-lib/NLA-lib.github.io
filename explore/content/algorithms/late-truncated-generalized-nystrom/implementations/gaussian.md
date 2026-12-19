@@ -27,7 +27,7 @@ arithmetic_models:
   analyses: [late-truncated-generalized-nystrom/bounds]
   signature_routine: NLAlib.LowRank.Gaussian.lateGNFactors
   title: Exact real arithmetic with Gaussian tape and batched access
-  guarantees: Draw independent standard normal words from the Gaussian stream. A forward batch returns $\mathbf{A}\mathbf{D}$ for the submitted block $\mathbf{D}$. An adjoint batch returns $\mathbf{A}^\top \mathbf{D}$. In a joint batch both inputs are fixed before either answer is available. Dense products and thin singular value decompositions are exact. Division is used only for nonzero singular values.
+  guarantees: Draw independent standard normal words from the Gaussian stream. A forward batch returns $\mathbf{A}\mathbf{D}$ for the submitted block $\mathbf{D}$. An adjoint batch returns $\mathbf{A}^{\mathsf{T}} \mathbf{D}$. In a joint batch both inputs are fixed before either answer is available. Dense products and thin singular value decompositions are exact. Division is used only for nonzero singular values.
 ---
 
 ::: implementation
@@ -50,23 +50,23 @@ procedure:
   output:
   - name: $\mathbf{U}$
     type: Left factor in $\mathbb{R}^{m\times h}$ at offset zero
-  - name: $\mathbf{V}^\top$
+  - name: $\mathbf{V}^{\mathsf{T}}$
     type: Transposed right factor in $\mathbb{R}^{h\times n}$ at offset $mh$
   algorithm: |-
     **Sample the start.** Fill $\mathbf{X}\in\mathbb{R}^{n\times\ell}$ column by column with the next $n\ell$ Gaussian draws. Use the next $mp$ positions for $\mathbf{P}\in\mathbb{R}^{m\times p}$. Disjoint windows give independent sketches under the tape law.
 
     Use $a=\ell$ and $b=p$.
 
-    Fix $\mathbf{X}$ and $\mathbf{P}$ before reading either answer. Submit them in one joint batch to obtain $\mathbf{Y}=\mathbf{A}\mathbf{X}$ and $\mathbf{Z}=\mathbf{A}^\top \mathbf{P}$. The cross product $\mathbf{P}^\top \mathbf{Y}$ has size $p\times\ell$, so the two sketch widths can differ.
+    Fix $\mathbf{X}$ and $\mathbf{P}$ before reading either answer. Submit them in one joint batch to obtain $\mathbf{Y}=\mathbf{A}\mathbf{X}$ and $\mathbf{Z}=\mathbf{A}^{\mathsf{T}} \mathbf{P}$. The cross product $\mathbf{P}^{\mathsf{T}} \mathbf{Y}$ has size $p\times\ell$, so the two sketch widths can differ.
 
-    **Form the factors.** Compute $\mathbf{G}=\mathbf{P}^\top \mathbf{Y}$ and use its thin SVD to invert only nonzero singular values. Set
+    **Form the factors.** Compute $\mathbf{G}=\mathbf{P}^{\mathsf{T}} \mathbf{Y}$ and use its thin SVD to invert only nonzero singular values. Set
     $$
-    \mathbf{L}=\mathbf{Y}\mathbf{G}^\dagger,\qquad \mathbf{R}=\mathbf{Z}^\top.
+    \mathbf{L}=\mathbf{Y}\mathbf{G}^\dagger,\qquad \mathbf{R}=\mathbf{Z}^{\mathsf{T}}.
     $$
 
-    **Compress the factors.** Let $u=\min(m,b)$, $v=\min(u,n)$ and $h=\min(k,v)$. Take the thin left singular frame $\mathbf{Q}$ of $\mathbf{L}$ and form $\mathbf{C}=(\mathbf{Q}^\top \mathbf{L})\mathbf{R}$. From the thin SVD of $\mathbf{C}$, take the first $h$ right singular vectors $\mathbf{W}_h$. Return
+    **Compress the factors.** Let $u=\min(m,b)$, $v=\min(u,n)$ and $h=\min(k,v)$. Take the thin left singular frame $\mathbf{Q}$ of $\mathbf{L}$ and form $\mathbf{C}=(\mathbf{Q}^{\mathsf{T}} \mathbf{L})\mathbf{R}$. From the thin SVD of $\mathbf{C}$, take the first $h$ right singular vectors $\mathbf{W}_h$. Return
     $$
-    \mathbf{U}=\mathbf{Q}(\mathbf{C}\mathbf{W}_h),\qquad \mathbf{V}^\top=\mathbf{W}_h^\top.
+    \mathbf{U}=\mathbf{Q}(\mathbf{C}\mathbf{W}_h),\qquad \mathbf{V}^{\mathsf{T}}=\mathbf{W}_h^{\mathsf{T}}.
     $$
     The second SVD acts on a $u\times n$ matrix. Neither stage multiplies the two full factors together.
   algorithm_sources:
@@ -118,7 +118,7 @@ models:
         guarantee: One product per column submitted to $\mathbf{A}$.
       - name: Adjoint products
         count: $p$
-        guarantee: One product per column submitted to $\mathbf{A}^\top$.
+        guarantee: One product per column submitted to $\mathbf{A}^{\mathsf{T}}$.
       - name: Gaussian draws
         count: $n\ell+mp$
         guarantee: The sampling charge is $w(n\ell+mp)$. No matrix pass is needed.
@@ -166,7 +166,7 @@ models:
         memory and cursor independently of the draws. The distributional statement assumes independent standard normal
         entries on the Gaussian stream.
       accuracy: |-
-        Let $\mathbf{B}=\mathbf{A}\mathbf{X}(\mathbf{P}^\top \mathbf{A}\mathbf{X})^\dagger \mathbf{P}^\top \mathbf{A}$. The run returns factors whose product $\mathbf{U}\mathbf{V}^\top$ minimizes $\|\mathbf{B}-\mathbf{D}\|_{\mathsf{F}}$ over $\operatorname{rank}(\mathbf{D})\le k$. At a tie the compressed SVD can select a different minimizer from a full SVD. The cursor advances by $n\ell+mp$ positions. Cells outside the output block are preserved.
+        Let $\mathbf{B}=\mathbf{A}\mathbf{X}(\mathbf{P}^{\mathsf{T}} \mathbf{A}\mathbf{X})^\dagger \mathbf{P}^{\mathsf{T}} \mathbf{A}$. The run returns factors whose product $\mathbf{U}\mathbf{V}^{\mathsf{T}}$ minimizes $\|\mathbf{B}-\mathbf{D}\|_{\mathsf{F}}$ over $\operatorname{rank}(\mathbf{D})\le k$. At a tie the compressed SVD can select a different minimizer from a full SVD. The cursor advances by $n\ell+mp$ positions. Cells outside the output block are preserved.
 
         **Gaussian error bound.** For $\ell\ge k+2$ and $p\ge\ell+2$, put $g(a,b)=1+a/(b-a-1)$. The expected squared Frobenius error is at most $2+8g(\ell,p)g(k,\ell)$ times the optimal squared rank-$k$ error. This perturbation estimate allows a measurable choice of minimizer.
 

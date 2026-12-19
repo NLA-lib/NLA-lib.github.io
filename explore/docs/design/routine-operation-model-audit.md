@@ -21,6 +21,8 @@ program. The finite execution theorem states the additional backend conditions.
 | Block Golub–Kahan | `blas-batched-sampled` | Linked CGS2 at threshold zero keeps both block calls per round and charges both local passes. |
 | Hutch++ | `blas-batched-indexed` | The same scalar, vector, batch and tape contracts with dimension conversion. The two submissions are dependent. |
 
+Each of the 49 batched pages has an execution-level bound for local arithmetic. The Explorer finds these theorems through the statement dependencies of the selected certificate. The matrix access and sampling costs are separate unless a theorem includes them explicitly.
+
 The weighted manifest includes control, scratch and the caller's prices.
 Page arithmetic totals use the stated pricing conventions. An oracle call
 can have zero local arithmetic cost while still charging its pass and columns.

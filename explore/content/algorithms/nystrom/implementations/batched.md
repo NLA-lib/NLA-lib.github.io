@@ -18,7 +18,7 @@ arithmetic_models:
   analyses: [nystrom/bounds]
   signature_routine: NLAlib.LowRank.Oracle.nystromFactors
   title: Exact real arithmetic with batched matrix access
-  guarantees: A forward batch returns $\mathbf{H}\mathbf{D}$ for the submitted block $\mathbf{D}$. For symmetric inputs this also equals $\mathbf{H}^\top \mathbf{D}$. Dense products and thin singular value decompositions are exact. Division is used only for nonzero singular values.
+  guarantees: A forward batch returns $\mathbf{H}\mathbf{D}$ for the submitted block $\mathbf{D}$. For symmetric inputs this also equals $\mathbf{H}^{\mathsf{T}} \mathbf{D}$. Dense products and thin singular value decompositions are exact. Division is used only for nonzero singular values.
 ---
 
 ::: implementation
@@ -35,17 +35,17 @@ procedure:
   output:
   - name: $\mathbf{U}$
     type: Left factor in $\mathbb{R}^{m\times b}$ at offset zero
-  - name: $\mathbf{V}^\top$
+  - name: $\mathbf{V}^{\mathsf{T}}$
     type: Transposed right factor in $\mathbb{R}^{b\times n}$ at offset $mb$
   algorithm: |-
     Set $m=n$. Use $a=b=\ell$.
 
-    Submit $\mathbf{X}$ once to obtain $\mathbf{Y}=\mathbf{H}\mathbf{X}$. Set $\mathbf{P}=\mathbf{X}$ and $\mathbf{Z}=\mathbf{Y}$. Symmetry gives $\mathbf{H}^\top \mathbf{X}=\mathbf{Y}$, so the same buffer supplies both outer factors in $\mathbf{Y}(\mathbf{X}^\top \mathbf{Y})^\dagger \mathbf{Y}^\top$.
+    Submit $\mathbf{X}$ once to obtain $\mathbf{Y}=\mathbf{H}\mathbf{X}$. Set $\mathbf{P}=\mathbf{X}$ and $\mathbf{Z}=\mathbf{Y}$. Symmetry gives $\mathbf{H}^{\mathsf{T}} \mathbf{X}=\mathbf{Y}$, so the same buffer supplies both outer factors in $\mathbf{Y}(\mathbf{X}^{\mathsf{T}} \mathbf{Y})^\dagger \mathbf{Y}^{\mathsf{T}}$.
 
-    **Form the factors.** Compute $\mathbf{G}=\mathbf{P}^\top \mathbf{Y}$ and use its thin SVD to invert only nonzero singular values. Set
+    **Form the factors.** Compute $\mathbf{G}=\mathbf{P}^{\mathsf{T}} \mathbf{Y}$ and use its thin SVD to invert only nonzero singular values. Set
     $$
-    \mathbf{L}=\mathbf{Y}\mathbf{G}^\dagger,\qquad \mathbf{R}=\mathbf{Z}^\top.
-    $$ Return $\mathbf{U}=\mathbf{L}$ and $\mathbf{V}^\top=\mathbf{R}$ in consecutive column-major blocks.
+    \mathbf{L}=\mathbf{Y}\mathbf{G}^\dagger,\qquad \mathbf{R}=\mathbf{Z}^{\mathsf{T}}.
+    $$ Return $\mathbf{U}=\mathbf{L}$ and $\mathbf{V}^{\mathsf{T}}=\mathbf{R}$ in consecutive column-major blocks.
   algorithm_sources:
   - decl:NLAlib.LowRank.Oracle.nystromFactors
   - decl:NLAlib.LowRank.Oracle.factor
@@ -112,8 +112,9 @@ models:
       assumptions: Assume exact local kernels and exact batch responses for the same hidden matrix. Supply the stated
         inputs in live buffers and a separate output buffer of at least $(m+n)b$ real entries. The starting blocks may
         be rank deficient.
-      accuracy: The run succeeds and returns $\mathbf{U}\mathbf{V}^\top=\mathbf{H}\mathbf{X}(\mathbf{X}^\top \mathbf{H}\mathbf{X})^\dagger
-        \mathbf{X}^\top \mathbf{H}$. The tape position and all cells outside the output block are unchanged.
+      accuracy: The run succeeds and returns $\mathbf{U}\mathbf{V}^{\mathsf{T}}=\mathbf{H}\mathbf{X}(\mathbf{X}^{\mathsf{T}}
+        \mathbf{H}\mathbf{X})^\dagger \mathbf{X}^{\mathsf{T}} \mathbf{H}$. The tape position and all cells outside the
+        output block are unchanged.
       finite_execution:
         source: decl:NLAlib.LowRank.Oracle.Certification.nystrom_checked
         statement: The checked program terminates with the stated output under its model contracts. For a finite backend,

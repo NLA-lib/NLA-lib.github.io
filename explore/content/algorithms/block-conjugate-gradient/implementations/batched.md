@@ -39,9 +39,9 @@ procedure:
   - name: $\mathbf{X}_k$
     type: Solution block in $\mathbb{R}^{n\times\ell}$
   algorithm: |-
-    Start with $\mathbf{R}=\mathbf{P}=\mathbf{B}$ and $\mathbf{G}=\mathbf{R}^\top\mathbf{R}$. Query $\mathbf{Q}=\mathbf{A}\mathbf{P}$ and compute $\mathbf{D}=(\mathbf{P}^\top\mathbf{Q})^\dagger\mathbf{G}$. Add $\mathbf{P}\mathbf{D}$ to the iterate and subtract $\mathbf{Q}\mathbf{D}$ from the residual.
+    Start with $\mathbf{R}=\mathbf{P}=\mathbf{B}$ and $\mathbf{G}=\mathbf{R}^{\mathsf{T}}\mathbf{R}$. Query $\mathbf{Q}=\mathbf{A}\mathbf{P}$ and compute $\mathbf{D}=(\mathbf{P}^{\mathsf{T}}\mathbf{Q})^\dagger\mathbf{G}$. Add $\mathbf{P}\mathbf{D}$ to the iterate and subtract $\mathbf{Q}\mathbf{D}$ from the residual.
 
-    Set $\mathbf{S}=\mathbf{R}^\top\mathbf{R}$. Replace the direction by $\mathbf{R}+\mathbf{P}\mathbf{G}^\dagger\mathbf{S}$ and replace $\mathbf{G}$ by $\mathbf{S}$. Both small solves use a pseudoinverse, including at rank loss.
+    Set $\mathbf{S}=\mathbf{R}^{\mathsf{T}}\mathbf{R}$. Replace the direction by $\mathbf{R}+\mathbf{P}\mathbf{G}^\dagger\mathbf{S}$ and replace $\mathbf{G}$ by $\mathbf{S}$. Both small solves use a pseudoinverse, including at rank loss.
   algorithm_sources:
   - decl:NLAlib.Krylov.OracleSolvers.blockCG
   - decl:NLAlib.Krylov.OracleSolvers.clear

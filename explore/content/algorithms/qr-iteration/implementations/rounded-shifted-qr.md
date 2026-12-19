@@ -97,7 +97,9 @@ models:
       algorithm_sources:
       - decl:NLAlib.ShiftedQR.roundedShQRSchurWith
     work:
-      cost: $J$ is the static instruction count after substituting the supplied small-block solver.
+      cost: $J$ is the static instruction count after substituting the supplied small-block solver. The selected routine
+        determines this count. The general execution theorem bounds work and scratch on successful runs. The supplied
+        solver determines the cost of its calls.
       operation_measure: work
       operations:
       - name: Total work
@@ -414,6 +416,11 @@ models:
         details: Here $S_L$ is the static peak of the selected program with the supplied implementation linked, including
           simultaneously live caller and callee scratch.
       memory_notes: $S_L$ is the peak scratch of the complete program with the supplied small-block solver.
+    evidence:
+      cost_sources:
+      - decl:NLAlib.Ops.staticCost
+      - decl:NLAlib.Ops.staticPeak
+      - decl:NLAlib.Ops.exec_static
     result:
       assumptions: The supplied leaf meets the [small-block contract](?model=any-small-block#section-model-of-arithmetic),
         including backward, accumulator and failure tolerances. Require the QR and replay roundoff thresholds.
@@ -431,6 +438,8 @@ models:
       - decl:NLAlib.ShiftedQR.shqrSmallEigRoutine
       - decl:NLAlib.ShiftedQR.roundedShQRSchur
     work:
+      cost: The work bound includes the linked SmallEig routine. Each primitive and each structural instruction costs
+        one unit. The rows below share the total budget $J$.
       operation_measure: work
       operations:
       - name: Total work
@@ -490,6 +499,11 @@ models:
           count: $\le 179N^2(k+1)^2(n_p+1)(F+1)(T+1)$ cells
           details: The bound uses the maximum across successive stages, branches and iterations and adds the sizes of
             nested live allocations.
+    evidence:
+      cost_sources:
+      - decl:NLAlib.ShiftedQR.shqrSmallEigWork
+      - if_declaration: NLAlib.ShiftedQR.shqrSmallEig_scratch_le
+        present: decl:NLAlib.ShiftedQR.shqrSmallEig_scratch_le
     result:
       assumptions: Use the fixed BGS III program, its independent Gaussian and uniform streams, and the full $u_{\rm
         ShQRSchur}$ threshold including replay. The counted certificate initializes the accumulator at the identity.
@@ -503,10 +517,7 @@ models:
           With the counted BGS III leaf, the bounded run meets its resource and write limits and returns the spectrum
           of a matrix within $\delta$ of $\mathbf{H}$ with probability at least $1-\varphi$. [Randomized claim](/explore/library/declarations/NLAlib.ShiftedQR.shqrSmallEigGinibreClaim/)
       sources:
-      - if_declaration: NLAlib.ShiftedQR.shqrSmallEig_scratch_le
-        present: decl:NLAlib.ShiftedQR.shqrSmallEig_scratch_le
       - decl:NLAlib.ShiftedQR.roundedShQRSchur_measureReal_not_schur_le
-      - decl:NLAlib.ShiftedQR.shqrSmallEigWork
       - result:shifted-qr-rounded-small-eig-certificate-accuracy
 ::: end-implementation
 

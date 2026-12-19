@@ -264,6 +264,10 @@ models:
           count: $(k+2)n+3k+2$
         - name: Scratch
           count: $S=\operatorname{staticPeak}(R,P)$
+    evidence:
+      cost_sources:
+      - decl:NLAlib.Krylov.Lanczos.Reorth.Certification.original_staticBudget
+      - decl:NLAlib.Krylov.Lanczos.Reorth.Certification.staticPeak_program_le
     result:
       assumptions: Let $0\le E\le1/100$. The selected standard BLAS profile admits $n$. With matvec allowance $e_m\|\mathbf
         A\|_2\|\mathbf v\|_2$ and coefficients for scalar, dot, axpy and division errors, require $\max\{e_m,e_a,16u,16d_n,16e_{\mathrm{scal}}\}\le
@@ -322,6 +326,10 @@ models:
           count: $S=\operatorname{staticPeak}(R,P_{\mathrm{scalar}})$
       memory_notes: |
         Here $S=\operatorname{staticPeak}(R,P_{\mathrm{scalar}})(n,k)$ for the scalar resource model $R$ and the actual stored scalar program. It includes scoped temporary allocations and primitive and query workspace. The initial modeled words include every supplied output capacity, including entries not reached before early exit. These are abstract payload cells; no native byte or bit-storage estimate is asserted.
+    evidence:
+      cost_sources:
+      - decl:NLAlib.Krylov.Lanczos.Reorth.Rounded.Stored.Certification.eval_countPoly_scalarProgram
+      - decl:NLAlib.Krylov.Lanczos.Reorth.Rounded.Stored.Certification.staticBudget
     result:
       assumptions: |-
         Scalar operations obey standard relative rounding with unit roundoff $u\ge0$, and comparisons are exact. Choose $0\le E\le1/100$ satisfying `Lanczos.Rounded.Precision` for the stored product and sequential vector loops. The stored product coefficient is $\sqrt n((1+u)^{2n}-1)$.

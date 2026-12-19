@@ -18,7 +18,7 @@ arithmetic_models:
   analyses: [early-truncated-rsvd/bounds]
   signature_routine: NLAlib.LowRank.Oracle.earlyRSVDFactors
   title: Exact real arithmetic with batched matrix access
-  guarantees: A forward batch returns $\mathbf{A}\mathbf{D}$ for the submitted block $\mathbf{D}$. An adjoint batch returns $\mathbf{A}^\top \mathbf{D}$. In a joint batch both inputs are fixed before either answer is available. Dense products and thin singular value decompositions are exact. Division is used only for nonzero singular values.
+  guarantees: A forward batch returns $\mathbf{A}\mathbf{D}$ for the submitted block $\mathbf{D}$. An adjoint batch returns $\mathbf{A}^{\mathsf{T}} \mathbf{D}$. In a joint batch both inputs are fixed before either answer is available. Dense products and thin singular value decompositions are exact. Division is used only for nonzero singular values.
 ---
 
 ::: implementation
@@ -37,19 +37,19 @@ procedure:
   output:
   - name: $\mathbf{U}$
     type: Left factor in $\mathbb{R}^{m\times b}$ at offset zero
-  - name: $\mathbf{V}^\top$
+  - name: $\mathbf{V}^{\mathsf{T}}$
     type: Transposed right factor in $\mathbb{R}^{b\times n}$ at offset $mb$
   algorithm: |-
     Use $a=b=\min(k,m,\ell)$.
 
     1. Query $\mathbf{F}=\mathbf{A}\mathbf{X}$ and compute its thin SVD.
     2. Let $\mathbf{W}_b$ contain its first $b$ right singular vectors. Set $\mathbf{Y}=\mathbf{F}\mathbf{W}_b$ and $\mathbf{P}=\mathbf{Y}$. Zero singular values give zero columns, so the range remains correct for a deficient sketch.
-    3. Query $\mathbf{Z}=\mathbf{A}^\top \mathbf{Y}$.
+    3. Query $\mathbf{Z}=\mathbf{A}^{\mathsf{T}} \mathbf{Y}$.
 
-    **Form the factors.** Compute $\mathbf{G}=\mathbf{P}^\top \mathbf{Y}$ and use its thin SVD to invert only nonzero singular values. Set
+    **Form the factors.** Compute $\mathbf{G}=\mathbf{P}^{\mathsf{T}} \mathbf{Y}$ and use its thin SVD to invert only nonzero singular values. Set
     $$
-    \mathbf{L}=\mathbf{Y}\mathbf{G}^\dagger,\qquad \mathbf{R}=\mathbf{Z}^\top.
-    $$ Return $\mathbf{U}=\mathbf{L}$ and $\mathbf{V}^\top=\mathbf{R}$ in consecutive column-major blocks.
+    \mathbf{L}=\mathbf{Y}\mathbf{G}^\dagger,\qquad \mathbf{R}=\mathbf{Z}^{\mathsf{T}}.
+    $$ Return $\mathbf{U}=\mathbf{L}$ and $\mathbf{V}^{\mathsf{T}}=\mathbf{R}$ in consecutive column-major blocks.
   algorithm_sources:
   - decl:NLAlib.LowRank.Oracle.earlyRSVDFactors
   - decl:NLAlib.LowRank.Oracle.factor
@@ -117,8 +117,8 @@ models:
         inputs in live buffers and a separate output buffer of at least $(m+n)b$ real entries. The starting blocks may
         be rank deficient.
       accuracy: Write $\mathbf{P}_{\mathbf{D}}$ for the orthogonal projector onto the column space of $\mathbf{D}$. The
-        run succeeds and returns $\mathbf{U}\mathbf{V}^\top=\mathbf{P}_{[\mathbf{A}\mathbf{X}]_k}\mathbf{A}$. The tape
-        position and all cells outside the output block are unchanged.
+        run succeeds and returns $\mathbf{U}\mathbf{V}^{\mathsf{T}}=\mathbf{P}_{[\mathbf{A}\mathbf{X}]_k}\mathbf{A}$.
+        The tape position and all cells outside the output block are unchanged.
       finite_execution:
         source: decl:NLAlib.LowRank.Oracle.Certification.earlyRSVD_checked
         statement: The checked program terminates with the stated output under its model contracts. For a finite backend,

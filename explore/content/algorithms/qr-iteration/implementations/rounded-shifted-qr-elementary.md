@@ -98,6 +98,11 @@ models:
         details: Sequential disk calls reuse these cells.
       memory_notes: Here $S$ is the original program's static scratch bound at the same dimensions. Caller buffers are
         unchanged.
+    evidence:
+      cost_sources:
+      - decl:NLAlib.Schur.ElementarySampling.primitiveWork_disk
+      - decl:NLAlib.Schur.ElementarySampling.stmtCost_disk
+      - decl:NLAlib.Schur.ElementarySampling.exec_resources
     result:
       assumptions: Fix a reached disk call with radius $r$, stored words $a,v$ in the unit interval and unit roundoff
         $0\le u\le1$.
@@ -109,9 +114,6 @@ models:
       - decl:NLAlib.Schur.ElementarySampling.norm_diskValue_sub_le
       - decl:NLAlib.Schur.ElementarySampling.measureReal_diskValue_bad_le
       - decl:NLAlib.Ops.ElementaryTape.model
-      - decl:NLAlib.Schur.ElementarySampling.primitiveWork_disk
-      - decl:NLAlib.Schur.ElementarySampling.stmtCost_disk
-      - decl:NLAlib.Schur.ElementarySampling.exec_resources
 ::: end-implementation
 
 {{ generated:implementation-source }}

@@ -32,9 +32,9 @@ search_aliases:
 - dense scalar PCG
 ---
 
-This program reads a real symmetric positive-definite system matrix $A$, a
-real symmetric positive-definite **inverse** preconditioner $C$, and a right-hand
-side $b$. Both matrix actions read the supplied dense matrix words through scalar
+This program reads a real symmetric positive-definite system matrix $\mathbf{A}$, a
+real symmetric positive-definite **inverse** preconditioner $\mathbf{C}$, and a right-hand
+side $\mathbf{b}$. Both matrix actions read the supplied dense matrix words through scalar
 row loops. The preconditioner is supplied, rather than constructed by the solver.
 The endpoint is a certified prefix of a rounded PCG run; reaching the iteration
 cap does not assert convergence.
@@ -117,6 +117,11 @@ space:
       count: $2n^2+5n$
     - name: Scratch
       count: $S=\operatorname{staticPeak}(R,P_{\mathrm{scalar}})$
+evidence:
+  cost_sources:
+  - decl:NLAlib.Krylov.CG.HSPCG.Rounded.Stored.Certification.eval_countPoly_program
+  - decl:NLAlib.Krylov.CG.HSPCG.Rounded.Stored.Certification.countedSpecification
+  - decl:NLAlib.Krylov.CG.HSPCG.Rounded.Stored.Certification.initialBytes_problem
 result:
   assumptions: |-
     Scalar arithmetic satisfies the standard relative-error model with $u\ge0$, and decoded comparisons are exact. Supply live separated operands with the declared capacities. Let
@@ -130,16 +135,18 @@ result:
     of length $m\le k$ for these same stored matrices and right-hand side. If $m<k$, the stored recurrence residual is
     zero. Zero-length prefixes and a zero right-hand side are included. This residual need not equal $\mathbf b-\mathbf
     A\widehat{\mathbf x}$ after rounding; no solution-error convergence rate is claimed for this endpoint.
+  finite_execution:
+    source: decl:NLAlib.Krylov.CG.HSPCG.Rounded.Stored.Certification.algorithm_checked
+    statement: When the finite backend admits the input sizes and initial words, meets the primitive contracts, and supplies
+      the certified payload and instruction budgets, the bounded execution returns the same kind of rounded prefix within
+      those limits.
   sources:
   - decl:NLAlib.Krylov.CG.HSPCG.Rounded.Stored.Certification.algorithm_checked
-  - decl:NLAlib.Krylov.CG.HSPCG.Rounded.Stored.Certification.eval_countPoly_program
-  - decl:NLAlib.Krylov.CG.HSPCG.Rounded.Stored.Certification.countedSpecification
-  - decl:NLAlib.Krylov.CG.HSPCG.Rounded.Stored.Certification.initialBytes_problem
 ::: end-implementation
 
 ## @procedure
 
-The seven caller buffers contain $A$, $C$, $b$, and four length-$n$ output
+The seven caller buffers contain $\mathbf{A}$, $\mathbf{C}$, $\mathbf{b}$, and four length-$n$ output
 capacities $x,r,z,p$. Matrix storage is column-major, with entry $(i,j)$ at
 offset $jn+i$. The routine isolates the two read-only matrix operands and
 requires the buffer separation and capacities expressed by its interface.
@@ -197,7 +204,7 @@ most $E/16$, and vector-update error at most $E$.
 :::
 
 The input spectral windows must satisfy
-$\sigma(A)\subseteq[a_0,a_1]$ and $\sigma(C)\subseteq[c_0,c_1]$, with
+$\sigma(\mathbf{A})\subseteq[a_0,a_1]$ and $\sigma(\mathbf{C})\subseteq[c_0,c_1]$, with
 $a_0,c_0>0$. In addition to the local accuracy envelope, require
 $$
 6Ea_1\le a_0,\qquad 6Ec_1\le c_0,\qquad
@@ -261,7 +268,7 @@ and span.
 A zero-length prefix records the actual initialized state and pairing bound.
 A positive-length prefix identifies an existing `PCGRun` with the same matrix,
 stored preconditioner action, right-hand side, allowance and terminal state.
-The residual here is the recurrence residual; it need not equal $b-Ax$ exactly
+The residual here is the recurrence residual; it need not equal $\mathbf{b}-\mathbf{A}\mathbf{x}$ exactly
 after rounded updates.
 :::
 

@@ -1,23 +1,35 @@
 # Mathematical coverage audit
 
-Source snapshot: `86d94c40a333b3e4c86305800c321f0a73706011`.
+Source snapshot: `20aee2c1116284a28b1398ffc6c1043191a223f9`.
 
 Scope: every local source module, every exported public declaration, every `Result:` ID, and every `Algorithm:` discovery tag. Private and generated auxiliary constants are excluded by the Lean extractor.
 
 ## Coverage
 
-- source modules: 2217
-- public declarations: 20271
+- source modules: 2237
+- public declarations: 20597
 - raw result ids: 651
 - indexed result groups: 649
-- curated result groups: 638
+- curated result groups: 649
 - tagged methods: 37
-- placed tagged methods: 36
+- placed tagged methods: 37
 
-2 unresolved audit checks.
+0 unresolved audit checks.
 
 A result counts only when a statement is authored on a page or a generated results slot actually renders it. A metadata selector alone does not count. Multiple names for the same primary declaration can share one displayed statement.
 
+
+## Snapshot comparison
+
+All 20,594 public declaration names in the previous local build
+(`3347e5c90d`) still occur. This snapshot adds two execution bounds and
+one definition for pricing a block extension. Every named result group has
+at least one visible placement.
+
+The review added Stein doubling to linear systems, the continuous and
+discrete stability bounds to matrix equations, and the two norm error
+results to finite precision. It connected the original-input dense Schur
+corollary and scheduled subdivision work to their respective programs.
 
 ## Findings addressed
 
@@ -146,6 +158,7 @@ See the separate [implementation presentation review](implementation-presentatio
 - `dense-schur-certificate-accuracy`: [/explore/algorithms/qr-iteration/implementations/dense-schur/](/explore/algorithms/qr-iteration/implementations/dense-schur/)
 - `dense-schur-eigenvalues`: [/explore/algorithms/qr-iteration/implementations/dense-schur/](/explore/algorithms/qr-iteration/implementations/dense-schur/)
 - `dense-schur-exact-unitary`: [/explore/algorithms/qr-iteration/implementations/dense-schur/](/explore/algorithms/qr-iteration/implementations/dense-schur/)
+- `dense-schur-original-input`: [/explore/algorithms/qr-iteration/implementations/dense-schur/](/explore/algorithms/qr-iteration/implementations/dense-schur/)
 - `dense-schur-small-block-oracle`: [/explore/algorithms/qr-iteration/implementations/dense-schur/](/explore/algorithms/qr-iteration/implementations/dense-schur/)
 - `diagonalisation-on-enclosing-circle`: [/explore/theory/matrix-functions/](/explore/theory/matrix-functions/)
 - `diagonalizable-def`: [/explore/theory/spectral-theory/](/explore/theory/spectral-theory/)
@@ -208,8 +221,8 @@ See the separate [implementation presentation review](implementation-presentatio
 - `girard-hutchinson-variance`: [/explore/algorithms/girard-hutchinson/analyses/bounds/](/explore/algorithms/girard-hutchinson/analyses/bounds/)
 - `givens-qr`: [/explore/algorithms/givens-hessenberg-qr/analyses/exact/](/explore/algorithms/givens-hessenberg-qr/analyses/exact/), [/explore/algorithms/qr/analyses/bounds/](/explore/algorithms/qr/analyses/bounds/), [/explore/theory/matrix-factorization-theory/](/explore/theory/matrix-factorization-theory/)
 - `gmres-arnoldi`: [/explore/algorithms/gmres/analyses/exact/](/explore/algorithms/gmres/analyses/exact/)
-- `gmres-audit-oracle`: [/explore/algorithms/gmres/analyses/residual-certificates/](/explore/algorithms/gmres/analyses/residual-certificates/)
-- `gmres-audit-stopping-test`: [/explore/algorithms/gmres/analyses/residual-certificates/](/explore/algorithms/gmres/analyses/residual-certificates/)
+- `gmres-audit-oracle`: [/explore/algorithms/gmres/analyses/residual-certificates/](/explore/algorithms/gmres/analyses/residual-certificates/), [/explore/theory/finite-precision/](/explore/theory/finite-precision/)
+- `gmres-audit-stopping-test`: [/explore/algorithms/gmres/analyses/residual-certificates/](/explore/algorithms/gmres/analyses/residual-certificates/), [/explore/theory/finite-precision/](/explore/theory/finite-precision/)
 - `gmres-bound-from-pseudospectral-circle`: [/explore/algorithms/gmres/analyses/exact/](/explore/algorithms/gmres/analyses/exact/)
 - `gmres-bound-from-spectrum-margin`: [/explore/algorithms/gmres/analyses/exact/](/explore/algorithms/gmres/analyses/exact/)
 - `gmres-certificate-computed`: [/explore/algorithms/gmres/analyses/residual-certificates/](/explore/algorithms/gmres/analyses/residual-certificates/)
@@ -219,7 +232,7 @@ See the separate [implementation presentation review](implementation-presentatio
 - `gmres-field-of-values-bound`: [/explore/algorithms/gmres/analyses/exact/](/explore/algorithms/gmres/analyses/exact/)
 - `gmres-finite-termination`: [/explore/algorithms/gmres/analyses/exact/](/explore/algorithms/gmres/analyses/exact/)
 - `gmres-givens`: [/explore/algorithms/gmres/analyses/exact/](/explore/algorithms/gmres/analyses/exact/)
-- `gmres-measured-residual-test`: [/explore/algorithms/gmres/analyses/residual-certificates/](/explore/algorithms/gmres/analyses/residual-certificates/)
+- `gmres-measured-residual-test`: [/explore/algorithms/gmres/analyses/residual-certificates/](/explore/algorithms/gmres/analyses/residual-certificates/), [/explore/theory/finite-precision/](/explore/theory/finite-precision/)
 - `gmres-optimality`: [/explore/algorithms/gmres/analyses/exact/](/explore/algorithms/gmres/analyses/exact/)
 - `gmres-petrov-galerkin`: [/explore/algorithms/gmres/analyses/exact/](/explore/algorithms/gmres/analyses/exact/)
 - `gmres-polynomial-bound`: [/explore/algorithms/gmres/analyses/exact/](/explore/algorithms/gmres/analyses/exact/)
@@ -258,6 +271,7 @@ See the separate [implementation presentation review](implementation-presentatio
 - `hoffman-wielandt-normal`: [/explore/theory/spectral-theory/](/explore/theory/spectral-theory/)
 - `horn-product-inequality`: [/explore/theory/matrix-inequalities/](/explore/theory/matrix-inequalities/)
 - `hsu-kakade-zhang`: [/explore/theory/concentration/](/explore/theory/concentration/)
+- `hurwitz-exponential-decay`: [/explore/theory/matrix-equations/](/explore/theory/matrix-equations/)
 - `hutchinson-trace-estimator`: [/explore/theory/probability-distributions/](/explore/theory/probability-distributions/)
 - `hutchinson-variance-gaussian`: [/explore/algorithms/girard-hutchinson/analyses/bounds/](/explore/algorithms/girard-hutchinson/analyses/bounds/)
 - `hutchinson-variance-rademacher`: [/explore/algorithms/girard-hutchinson/analyses/bounds/](/explore/algorithms/girard-hutchinson/analyses/bounds/)
@@ -370,8 +384,11 @@ See the separate [implementation presentation review](implementation-presentatio
 - `low-rank-interlacing`: [/explore/theory/singular-values/](/explore/theory/singular-values/), [/explore/theory/spectral-structure/](/explore/theory/spectral-structure/)
 - `lu-existence`: [/explore/algorithms/lu/analyses/exact/](/explore/algorithms/lu/analyses/exact/), [/explore/theory/matrix-factorization-theory/](/explore/theory/matrix-factorization-theory/)
 - `lu-row-inclusion`: [/explore/algorithms/lu/analyses/exact/](/explore/algorithms/lu/analyses/exact/), [/explore/theory/matrix-factorization-theory/](/explore/theory/matrix-factorization-theory/)
+- `lyapunov-bound`: [/explore/theory/matrix-equations/](/explore/theory/matrix-equations/)
 - `lyapunov-coercivity`: [/explore/theory/matrix-equations/](/explore/theory/matrix-equations/)
 - `lyapunov-equation`: [/explore/theory/matrix-equations/](/explore/theory/matrix-equations/)
+- `lyapunov-integral`: [/explore/theory/matrix-equations/](/explore/theory/matrix-equations/)
+- `lyapunov-residual`: [/explore/theory/matrix-equations/](/explore/theory/matrix-equations/)
 - `majorization-convex-hull`: [/explore/theory/matrix-inequalities/](/explore/theory/matrix-inequalities/)
 - `markov-inequality`: [/explore/theory/concentration/](/explore/theory/concentration/)
 - `matrix-bernstein-without-replacement`: [/explore/theory/concentration/](/explore/theory/concentration/)
@@ -423,6 +440,8 @@ See the separate [implementation presentation review](implementation-presentatio
 - `noncommutative-khintchine`: [/explore/theory/concentration/](/explore/theory/concentration/)
 - `normal-equations`: [/explore/theory/pseudoinverses/](/explore/theory/pseudoinverses/)
 - `normal-spectral-theorem`: [/explore/theory/spectral-theory/](/explore/theory/spectral-theory/)
+- `nrm2-decoded-error`: [/explore/theory/finite-precision/](/explore/theory/finite-precision/)
+- `nrm2-routine-error`: [/explore/theory/finite-precision/](/explore/theory/finite-precision/)
 - `nuclear-spectral-duality`: [/explore/theory/matrix-norms/](/explore/theory/matrix-norms/)
 - `nysbki-gapless-error`: [/explore/algorithms/nystrom-bki/analyses/bounds/](/explore/algorithms/nystrom-bki/analyses/bounds/)
 - `nysbki-gapped-error`: [/explore/algorithms/late-truncated-nystrom-bki/analyses/bounds/](/explore/algorithms/late-truncated-nystrom-bki/analyses/bounds/), [/explore/algorithms/nystrom-bki/analyses/bounds/](/explore/algorithms/nystrom-bki/analyses/bounds/)
@@ -610,6 +629,7 @@ See the separate [implementation presentation review](implementation-presentatio
 - `spectral-subdivision-cubic-work`: [/explore/algorithms/complex-schur-spectral-subdivision/implementations/colbrook-schur/](/explore/algorithms/complex-schur-spectral-subdivision/implementations/colbrook-schur/)
 - `spectral-subdivision-grid-separation`: [/explore/algorithms/complex-schur-spectral-subdivision/analyses/bounds/](/explore/algorithms/complex-schur-spectral-subdivision/analyses/bounds/), [/explore/algorithms/complex-schur-spectral-subdivision/implementations/colbrook-schur/](/explore/algorithms/complex-schur-spectral-subdivision/implementations/colbrook-schur/)
 - `spectral-subdivision-instruction-count`: [/explore/algorithms/complex-schur-spectral-subdivision/implementations/colbrook-schur/](/explore/algorithms/complex-schur-spectral-subdivision/implementations/colbrook-schur/)
+- `spectral-subdivision-scheduled-work`: [/explore/algorithms/complex-schur-spectral-subdivision/implementations/colbrook-schur/](/explore/algorithms/complex-schur-spectral-subdivision/implementations/colbrook-schur/)
 - `spectral-theorem-hermitian`: [/explore/theory/spectral-theory/](/explore/theory/spectral-theory/)
 - `sphere-projection-beta`: [/explore/theory/random-matrices/](/explore/theory/random-matrices/)
 - `sphere-projection-tail`: [/explore/theory/random-matrices/](/explore/theory/random-matrices/)
@@ -617,7 +637,10 @@ See the separate [implementation presentation review](implementation-presentatio
 - `srht-ose`: [/explore/algorithms/srht/analyses/bounds/](/explore/algorithms/srht/analyses/bounds/), [/explore/theory/sketching-theory/](/explore/theory/sketching-theory/)
 - `srht-osi`: [/explore/algorithms/srht/analyses/bounds/](/explore/algorithms/srht/analyses/bounds/), [/explore/theory/sketching-theory/](/explore/theory/sketching-theory/)
 - `srht-pcp`: [/explore/algorithms/srht/analyses/bounds/](/explore/algorithms/srht/analyses/bounds/), [/explore/theory/sketching-theory/](/explore/theory/sketching-theory/)
+- `stein-doubling`: [/explore/algorithms/stein-doubling/analyses/bounds/](/explore/algorithms/stein-doubling/analyses/bounds/)
 - `stein-equation`: [/explore/theory/matrix-equations/](/explore/theory/matrix-equations/)
+- `stein-perturbation`: [/explore/theory/matrix-equations/](/explore/theory/matrix-equations/)
+- `stein-power-decay`: [/explore/theory/matrix-equations/](/explore/theory/matrix-equations/)
 - `stein-series-truncation`: [/explore/theory/matrix-equations/](/explore/theory/matrix-equations/)
 - `stein-stability-certificate`: [/explore/theory/matrix-equations/](/explore/theory/matrix-equations/)
 - `stochastic-lanczos-quadrature-error`: [/explore/algorithms/stochastic-lanczos-quadrature/analyses/trace-error/](/explore/algorithms/stochastic-lanczos-quadrature/analyses/trace-error/)
@@ -674,32 +697,3 @@ See the separate [implementation presentation review](implementation-presentatio
 - `weyl-singular-values`: [/explore/theory/singular-values/](/explore/theory/singular-values/)
 - `weyl-singular-values-product`: [/explore/theory/singular-values/](/explore/theory/singular-values/)
 - `wielandt-inequality`: [/explore/theory/matrix-inequalities/](/explore/theory/matrix-inequalities/)
-
-## Unresolved checks
-
-```json
-[
-  {
-    "check": "unplaced named results",
-    "items": [
-      "dense-schur-original-input",
-      "hurwitz-exponential-decay",
-      "lyapunov-bound",
-      "lyapunov-integral",
-      "lyapunov-residual",
-      "nrm2-decoded-error",
-      "nrm2-routine-error",
-      "spectral-subdivision-scheduled-work",
-      "stein-doubling",
-      "stein-perturbation",
-      "stein-power-decay"
-    ]
-  },
-  {
-    "check": "unplaced tagged methods",
-    "items": [
-      "stein-doubling"
-    ]
-  }
-]
-```

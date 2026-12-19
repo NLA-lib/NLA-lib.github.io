@@ -42,7 +42,7 @@ procedure:
   algorithm: |-
     Each extension uses two passes of classical Gram–Schmidt. The threshold is zero. A column with zero residual norm leaves a zero column in its slot.
 
-    Extend the empty basis with $\mathbf{\Omega}$ to obtain the first right block $\mathbf{V}_0$. For $j=0,\ldots,q-1$, query $\mathbf{A}\mathbf{V}_j$ and extend the left basis to obtain $\mathbf{U}_j$. Then query $\mathbf{A}^\top\mathbf{U}_j$ and extend the right basis to obtain $\mathbf{V}_{j+1}$.
+    Extend the empty basis with $\mathbf{\Omega}$ to obtain the first right block $\mathbf{V}_0$. For $j=0,\ldots,q-1$, query $\mathbf{A}\mathbf{V}_j$ and extend the left basis to obtain $\mathbf{U}_j$. Then query $\mathbf{A}^{\mathsf{T}}\mathbf{U}_j$ and extend the right basis to obtain $\mathbf{V}_{j+1}$.
 
     The adjoint input depends on the first answer. Each round therefore needs two passes. The [column driver](/explore/algorithms/golub-kahan/implementations/full-reorthogonalization/) applies each direction one vector at a time.
   algorithm_sources:

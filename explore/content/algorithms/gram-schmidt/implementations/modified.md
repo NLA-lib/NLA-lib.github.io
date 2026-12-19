@@ -75,6 +75,9 @@ models:
       - name: Abstract field cells
         count: $nm+2+w$ resident
         details: Two scalar cells of scoped storage plus the primitive workspace envelope $w$.
+    evidence:
+      cost_sources:
+      - decl:NLAlib.MGS.factor_peak_le
     result:
       assumptions: Use exact scalar and vector operations, Hermitian dots and exact comparisons on valid in-place column
         views.
@@ -82,7 +85,6 @@ models:
         output.
       sources:
       - decl:NLAlib.MGS.factorRoutine_meets
-      - decl:NLAlib.MGS.factor_peak_le
   scalar:
     contract:
       model_note: The scalar implementation includes an explicit conjugation instruction. Its real specialization still
@@ -104,12 +106,14 @@ models:
       - name: Abstract field cells
         count: $nm+3$ resident
         details: The lowered program needs at most three scratch cells beyond its supplied matrix.
+    evidence:
+      cost_sources:
+      - decl:NLAlib.MGS.Scalar.Certification.staticPeak_program
     result:
       assumptions: Use the exact real or complex scalar model, including explicit conjugation and tests.
       accuracy: The fixed scalar loops produce the same exact basis for arbitrary inputs, including dependent columns.
       sources:
       - decl:NLAlib.MGS.Scalar.Certification.algorithm
-      - decl:NLAlib.MGS.Scalar.Certification.staticPeak_program
 ::: end-implementation
 
 ## @procedure

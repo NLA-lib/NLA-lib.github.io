@@ -69,6 +69,10 @@ space:
     count: $8n^2$ real words
     details: The program allocates four square buffers for $\mathbf{G},\mathbf{Y},\mathbf{Q},\mathbf{R}$. The static
       peak also accounts for nested workspace.
+evidence:
+  cost_sources:
+  - decl:NLAlib.Deflation.staticBudget
+  - decl:NLAlib.Deflation.initialBytes_problem
 models:
   word:
     contract:

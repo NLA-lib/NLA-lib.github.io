@@ -80,6 +80,10 @@ space:
       count: $2n$ cells
   memory_notes: The two blank work vectors are resident from launch. The tree allocates no scratch, and the model charges
     zero workspace for its primitive calls. The matrix is supplied through the two oracles.
+evidence:
+  cost_sources:
+  - decl:NLAlib.LinearSystems.Refinement.Certification.eval_countPoly_program
+  - decl:NLAlib.LinearSystems.Refinement.Certification.operationCount
 result:
   assumptions: |
     At an admitted size, each residual, correction solve and update must meet the contract in the operation table. The four error allowances are nonnegative. With $\kappa=\kappa_2(\mathbf A)$, require
@@ -103,7 +107,7 @@ models:
 
 {{ statement:nlalib-linearsystems-refinement-certification-algorithm-checked }}
 
-The condition $\varphi<1$ is part of the admitted inputs. The stored iterates form a [refinement run](/explore/algorithms/iterative-refinement/#run), so every theorem about a run applies to them.
+The condition $\varphi<1$ is part of the admitted inputs. The stored iterates form a [refinement run](/explore/algorithms/iterative-refinement/analyses/bounds/), so every theorem about a run applies to them.
 
 ## @background
 

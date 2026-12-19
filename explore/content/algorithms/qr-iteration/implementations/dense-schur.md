@@ -409,6 +409,14 @@ models:
           count: $\le 181N^2(n_q+1)(k+1)^2(F+1)(T+1)$ cells
           details: With the prescribed schedule, the word lists have bounded length, $k+1=O(L(1+\log_2 L))$, $F+1=O(L)$
             and $T+1=O(L^2(1+\log_2 L))$.
+    evidence:
+      cost_sources:
+      - decl:NLAlib.Schur.denseSchur_work_le_polylog
+      - decl:NLAlib.Schur.denseSchurAt_caps_le
+      - decl:NLAlib.Schur.denseSchurWork
+      - decl:NLAlib.Schur.denseSchur_work_le
+      - if_declaration: NLAlib.Schur.denseSchur_scratch_le
+        present: decl:NLAlib.Schur.denseSchur_scratch_le
     result:
       assumptions: Use the BGS III small-block solver at the scheduled parameters and $u\le u_0(n,\delta,\varphi)$.
       accuracy: On every tape the solver terminates and the orthogonality defect is at most $58Ru\le\delta$, where $R$
@@ -423,15 +431,21 @@ models:
           With probability at least $1-\varphi$ the bounded run meets its resource and write limits, records a zero flag,
           and returns the stated Schur factors. [Randomized claim](/explore/library/declarations/NLAlib.Schur.denseSchurClaim/)
       sources:
-      - decl:NLAlib.Schur.denseSchur_work_le_polylog
-      - decl:NLAlib.Schur.denseSchurAt_caps_le
-      - if_declaration: NLAlib.Schur.denseSchur_scratch_le
-        present: decl:NLAlib.Schur.denseSchur_scratch_le
       - decl:NLAlib.Schur.denseSchurAlgorithm
-      - decl:NLAlib.Schur.denseSchurWork
-      - decl:NLAlib.Schur.denseSchur_work_le
       - result:dense-schur-certificate-accuracy
       - decl:NLAlib.Schur.denseSchur_terminates
+      corollary:
+        if_declaration: NLAlib.Schur.denseSchur_originalInput_success
+        present:
+          title: Original complex input
+          source: result:dense-schur-original-input
+          statement: |-
+            For an original complex matrix $\mathbf{A}$ of order $N\ge1$ and $0<\delta,p\le1$, round each component to nearest at the prescribed input precision. Run the solver at tolerance $\delta/2$ with failure budget $p$. Assume standard relative error, exact dimension literals, independent uniform and Gaussian streams, and the exact polar sampler. With probability at least $1-p$, the counted run returns status zero and upper triangular $\mathbf{T}$ with
+            $$
+            \|\mathbf{A}-\mathbf{Q}\mathbf{T}\mathbf{Q}^{\mathsf{H}}\|_2\le\delta\|\mathbf{A}\|_2,\qquad
+            \|\mathbf{Q}^{\mathsf{H}}\mathbf{Q}-\mathbf{I}\|_2\le\delta.
+            $$
+            The first inequality includes the initial rounding error. The same event includes the work, span, storage and write bounds.
   any-small-block:
     contract:
       model_note: The supplied small-block solver must satisfy the leaf contract and is counted through its body. Scalar,
@@ -440,7 +454,9 @@ models:
       algorithm_sources:
       - decl:NLAlib.Schur.denseSchurWith
     work:
-      cost: $J$ is the static instruction count after substituting the supplied small-block solver.
+      cost: $J$ is the static instruction count after substituting the supplied small-block solver. The selected routine
+        determines this count. The general execution theorem bounds work and scratch on successful runs. The supplied
+        solver determines the cost of its calls.
       operation_measure: work
       operations:
       - name: Total work
@@ -494,6 +510,11 @@ models:
         details: Here $S_L$ is the static peak of the selected program with the supplied implementation linked, including
           simultaneously live caller and callee scratch.
       memory_notes: $S_L$ is the peak scratch of the complete program with the supplied small-block solver.
+    evidence:
+      cost_sources:
+      - decl:NLAlib.Ops.staticCost
+      - decl:NLAlib.Ops.staticPeak
+      - decl:NLAlib.Ops.exec_static
     result:
       assumptions: Supply a leaf meeting the [Schur contract at the required tolerance](?model=any-small-block#section-model-of-arithmetic),
         including its failure and rotation bounds; require $u\le u_{\rm DenseSchurWith}$.
@@ -592,11 +613,12 @@ id: verified-schur-run
 label: Verified solver
 title: One-shot verified Schur factorization
 procedure:
-  input: Any dense complex matrix $A$ of order $N=n+1$, tolerance $0<\delta\le1$, failure budget $0<\varphi\le1$ and
-    the specified parameter words.
-  output: The matrix holds $\widehat T$, the accumulator holds $\widehat U$, and one word holds the status.
-  algorithm: Keep a copy of $A$, run the dense solver once, zero the strict lower triangle and check the residual with
-    a guard for rounding error.
+  input: Any dense complex matrix $\mathbf{A}$ of order $N=n+1$, tolerance $0<\delta\le1$, failure budget $0<\varphi\le1$
+    and the specified parameter words.
+  output: The matrix holds $\widehat{\mathbf{T}}$, the accumulator holds $\widehat{\mathbf{U}}$, and one word holds the
+    status.
+  algorithm: Keep a copy of $\mathbf{A}$, run the dense solver once, zero the strict lower triangle and check the residual
+    with a guard for rounding error.
 models:
   bgs-iii-program:
     contract:
@@ -929,10 +951,18 @@ models:
           count: $\le 189N^2(n_q+1)(k+1)^2(F+1)(T+1)$ cells
           details: With the prescribed schedule, the word lists have bounded length, $k+1=O(L(1+\log_2 L))$, $F+1=O(L)$
             and $T+1=O(L^2(1+\log_2 L))$.
+    evidence:
+      cost_sources:
+      - decl:NLAlib.Schur.denseSchurAt_caps_le
+      - decl:NLAlib.Schur.verifiedSchur_work_le
+      - decl:NLAlib.Schur.denseSchur_work_le_polylog
+      - decl:NLAlib.Schur.verifiedSchurWork
+      - if_declaration: NLAlib.Schur.verifiedSchur_scratch_le
+        present: decl:NLAlib.Schur.verifiedSchur_scratch_le
     result:
       assumptions: Use the concrete dense Schur solver at $\delta_{\rm int}=\delta/(16N)$, its uniform and Gaussian streams,
         and $u\le u_{\rm ver}$ including the guard threshold.
-      accuracy: On every tape a zero flag certifies an upper triangular factor and residual at most $\delta\|A\|_2$.
+      accuracy: On every tape a zero flag certifies an upper triangular factor and residual at most $\delta\|\mathbf{A}\|_2$.
         The orthogonality bound holds on every tape and $\Pr[\mathrm{flag}\ne0]\le\varphi$.
       finite_execution:
         source: decl:NLAlib.Ops.RandomizedClaim.holds_finite
@@ -942,15 +972,9 @@ models:
           With probability at least $1-\varphi$ the bounded run meets its resource and write limits and returns an accepted
           Schur pair with the stated reconstruction and orthogonality bounds. [Randomized claim](/explore/library/declarations/NLAlib.Schur.verifiedSchurClaim/)
       sources:
-      - decl:NLAlib.Schur.denseSchurAt_caps_le
-      - if_declaration: NLAlib.Schur.verifiedSchur_scratch_le
-        present: decl:NLAlib.Schur.verifiedSchur_scratch_le
-      - decl:NLAlib.Schur.verifiedSchur_work_le
-      - decl:NLAlib.Schur.denseSchur_work_le_polylog
       - result:verified-schur-every-tape
       - result:verified-schur-failure
       - decl:NLAlib.Schur.verifiedSchurAlgorithm
-      - decl:NLAlib.Schur.verifiedSchurWork
   any-small-block:
     contract:
       model_note: The supplied small-block solver must satisfy the leaf contract and is counted through its body. Scalar,
@@ -959,7 +983,9 @@ models:
       algorithm_sources:
       - decl:NLAlib.Schur.verifiedSchurWith
     work:
-      cost: $J$ is the static instruction count after substituting the supplied small-block solver.
+      cost: $J$ is the static instruction count after substituting the supplied small-block solver. The selected routine
+        determines this count. The general execution theorem bounds work and scratch on successful runs. The supplied
+        solver determines the cost of its calls.
       operation_measure: work
       operations:
       - name: Total work
@@ -1013,6 +1039,11 @@ models:
         details: Here $S_L$ is the static peak of the selected program with the supplied implementation linked, including
           simultaneously live caller and callee scratch.
       memory_notes: $S_L$ is the peak scratch of the complete program with the supplied small-block solver.
+    evidence:
+      cost_sources:
+      - decl:NLAlib.Ops.staticCost
+      - decl:NLAlib.Ops.staticPeak
+      - decl:NLAlib.Ops.exec_static
     result:
       assumptions: Require a terminating underlying solver satisfying the generic write, accumulator, and probabilistic
         accuracy hypotheses of the checker. A supplied leaf alone does not establish those hypotheses for the full solver.
