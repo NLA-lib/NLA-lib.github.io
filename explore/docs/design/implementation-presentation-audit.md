@@ -34,7 +34,11 @@ the evidence for each selected model.
 5. Put the returned-value theorem under `sources`. Give finite execution
    its own conditions and source. Verify which program and parameters satisfy
    any shared theory. Do not transfer a guarantee between model choices by
-   matching names or formulas.
+   matching names or formulas. Follow [ordinary CG](../../content/algorithms/conjugate-gradient/implementations/ordinary.md)
+   for the [analysis binding](../../content/README.md#connecting-a-model-to-shared-results).
+   Compare each model's expanded statement list with its analysis page.
+   Check the exact iterate index and retain each specialized rounded bound
+   with the conditions and proof for the program that supplies its parameters.
 6. Run `python3 refresh_implementation.py FILE`, the Explorer tests and
    `node tests/check_notation.cjs`. Build against the intended extraction.
    Run `python3 audit_organization.py --site SITE` and `audit_math.py` as

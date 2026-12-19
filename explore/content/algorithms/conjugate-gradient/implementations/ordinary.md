@@ -10,14 +10,35 @@ order: 0
 sections_collapsed: true
 arithmetic_models:
 - id: exact
+  analysis_bindings:
+    conjugate-gradient/exact:
+      source: decl:NLAlib.Krylov.CG.HSCG.Carried.runs_solve
+      application: >-
+        Use the exact CG results at step $m=\min(k,g)$, where $k$ is the cap and $g$ is the grade of the
+        initial residual. If the starting guess already solves the system, $m=0$. Each bound retains its
+        own assumptions on the matrix and spectrum.
   analyses: [conjugate-gradient/exact]
   arithmetic: exact
 - id: relative
+  analysis_bindings:
+    conjugate-gradient/perturbed:
+      source: decl:NLAlib.Krylov.CG.HSCG.Carried.Rounded.runs_solve
+      application: >-
+        For $m>0$, use the completed length $m$ and $\varepsilon=E$ in the perturbed recurrence.
+        Here $E$ bounds the scalar, dot product, vector update and oracle errors.
+        The energy bound above uses these allowances. At $m=0$ the initial iterate is returned.
   analyses: [conjugate-gradient/perturbed]
   arithmetic: relative-error
   program: relative-blas-matvec
   aliases: [standard, sequential, pairwise]
 - id: stored-scalar
+  analysis_bindings:
+    conjugate-gradient/perturbed:
+      source: decl:NLAlib.Krylov.CG.HSCG.Carried.Rounded.Stored.Certification.scalarProgram_work_le_and_quadForm_le
+      application: >-
+        For $m>0$, use $\varepsilon=E$ and the completed length $m$. The stored matrix product
+        and sequential vector loops must meet the stated accuracy conditions at dimension $n$.
+        The energy bound and the stronger conditions for true-residual accuracy appear above.
   analyses: [conjugate-gradient/perturbed]
   arithmetic: standard
   program: stored-scalar
@@ -224,19 +245,10 @@ models:
         $$\widehat{\mathbf x}=\mathsf{cg}(\mathbf A,\mathbf b,\mathbf x_0,m).$$
 
         The returned residual and direction are those of the same exact recurrence, and the stored scalar is the squared residual norm. It stops at the cap or at zero residual.
-
-        If the spectrum lies in $[a,a']$ with $a>0$, set $\kappa=a'/a$. Applying the Chebyshev bound at the completed step $m$ gives
-
-        $$\|\mathbf x_\star-\widehat{\mathbf x}\|_{\mathbf A}^2
-        \le 4\left(\frac{\sqrt\kappa-1}{\sqrt\kappa+1}\right)^{2m}
-        \|\mathbf x_\star-\mathbf x_0\|_{\mathbf A}^2,$$
-
-        where $\mathbf A\mathbf x_\star=\mathbf b$.
       sources:
       - decl:NLAlib.Krylov.CG.HSCG.Carried.runs_solve
       - if_declaration: NLAlib.Krylov.CG.HSCG.Carried.runs_solve_chebyshev
         present: decl:NLAlib.Krylov.CG.HSCG.Carried.runs_solve_chebyshev
-        absent: result:cg-chebyshev-bound
       - if_declaration: NLAlib.Krylov.Oracle.cg_oracleCost
         present: decl:NLAlib.Ops.BatchedOperatorOp.matvec_meets
       - if_declaration: NLAlib.Krylov.Oracle.cg_oracleCost
@@ -421,6 +433,6 @@ models:
       - decl:NLAlib.Krylov.CG.HSCG.Carried.Rounded.Stored.Certification.scalarSpecification
 ::: end-implementation
 
-## @analysis Stored scalar error bound
+## @analysis [stored-scalar] Stored scalar error bound
 
 {{ statement:cg-scalar-rounded-operation-count-energy-error }}

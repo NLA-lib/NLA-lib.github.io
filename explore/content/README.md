@@ -344,6 +344,44 @@ Gate additional evidence and bounds with `if_declaration` so a snapshot
 without the link can still show the original analysis. Never transfer
 a pass count to another initializer solely by matching the recurrence.
 
+### Connecting a model to shared results
+
+List the directly relevant analyses on each arithmetic model. The viewer
+includes the full set of statements and hypotheses from each listed page
+under **Mathematical analyses**. Adding or editing a result on that page
+updates all linked implementations on the next build. Dependencies and
+backlinks stay on the analysis page. Keep the general bound in one place.
+
+```yaml
+- id: exact
+  arithmetic: exact
+  analyses: [conjugate-gradient/exact]
+  analysis_bindings:
+    conjugate-gradient/exact:
+      source: decl:NLAlib.Krylov.CG.HSCG.Carried.runs_solve
+      application: >-
+        Use the exact iterate at $m=\min(k,g)$, where $k$ is the cap
+        and $g$ is the grade of the initial residual.
+```
+
+An analysis without a binding appears as related theory. Add a binding
+when the implementation theorem identifies the relevant object or
+specializes the analysis. Cite a theorem already present in the common
+or selected model's result sources or finite execution evidence. The build
+checks the reference, its kind and its admission status. Review the
+substitution and hypotheses against the Lean statements. The renderer
+cannot establish that each conclusion applies to every input.
+
+Keep implementation-specific conclusions in the result. For example,
+ordinary rounded CG gives the energy bound with the actual error allowance.
+The stored scalar model also gives a true-residual guarantee under stronger
+conditions. Record those constants, conditions and proofs alongside the
+program. A supplementary statement restricted to one model can use
+`## @analysis [stored-scalar] Stored scalar error bound` to follow the
+model picker while retaining the section's original link.
+
+### Procedure and interpretation
+
 Place model-specific setup in `procedure.initialization`. It appears before
 the shared pseudocode. If the input changes across models, specify the
 complete input in each model and omit the common input. The viewer appends

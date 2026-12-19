@@ -18,6 +18,11 @@ implementation_declarations:
 - NLAlib.SpectralKernels.pseudoinverse
 arithmetic_models:
 - id: exact
+  analysis_bindings:
+    minres/exact:
+      source: decl:NLAlib.Krylov.Arnoldi.gmres_minres_meets
+      application: >-
+        The equivalence uses an invertible symmetric matrix, the identity preconditioner and a zero start.
   analyses: [minres/exact]
   signature_routine: NLAlib.Krylov.Arnoldi.gmres
   title: Exact real arithmetic with batched matrix access

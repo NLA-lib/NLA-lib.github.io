@@ -342,6 +342,14 @@ def load_pages(directory, overrides=None):
             if (not isinstance(refs, list) or any(not isinstance(ref, str) or 'analysis:' + ref not in pages
                                                   for ref in refs) or len(set(refs)) != len(refs)):
                 raise ValueError(f'{page.source}: invalid or duplicate analyses for {model["id"]}')
+            bindings = model.get('analysis_bindings', {})
+            if not isinstance(bindings, dict) or not bindings.keys() <= set(refs):
+                raise ValueError(f'{page.source}: bind only analyses listed for {model["id"]}')
+            for ref, binding in bindings.items():
+                if (not isinstance(binding, dict) or set(binding) != {'source', 'application'}
+                        or not all(isinstance(x, str) and x.strip() for x in binding.values())
+                        or not re.fullmatch(r'decl:[^\s:]+', binding['source'])):
+                    raise ValueError(f'{page.source}: {ref} needs a theorem source and application')
         for relation, kind in RELATIONS.items():
             values = page.meta.get(relation, [])
             if not isinstance(values, list):
@@ -912,7 +920,7 @@ class Explorer:
             content += '<section class="proof-sources"><h2>Proof sources</h2><ul>' + ''.join('<li><a href="' + html.escape(p['url'], quote=True) + '" rel="noopener noreferrer">' + html.escape(p['label'] or p['url']) + '</a> ' + html.escape(p['locator']) + '</li>' for p in proofs) + '</ul><p class="source-label">External proof links have not been verified by this editor.</p></section>'
         return content + self.statement_context(uid)
 
-    def statement_overview(self, match):
+    def statement_overview(self, match, *, embedded=False):
         self.statement(match)  # Validate formal evidence before displaying the readable statement.
         kind, source_kind, key, options, body = match.groups()
         opts = dict(option.split('=', 1) for option in shlex.split(options))
@@ -920,12 +928,13 @@ class Explorer:
         item = self.shared_blocks.get(match[0].strip())
         uid = item.uid if item else str(uuid.uuid5(uuid.NAMESPACE_URL, 'https://nla-lib.org/inline/' + match[0].strip()))
         statement, _ = split_notes(body)
-        return self.overview_card(title, markdown(statement), uid, kind.capitalize(), opts.get('id') or (kind + '-' + slug(key) if key else None))
+        anchor = opts.get('id') or (kind + '-' + slug(key) if key else None)
+        return self.overview_card(title, markdown(statement), uid, kind.capitalize(), None if embedded else anchor)
 
-    def result_overview(self, key):
+    def result_overview(self, key, *, embedded=False):
         shared = self.shared_uids.get(self.result_statement_ids[key])
         if shared:
-            return self.statement_overview(STATEMENT.fullmatch(shared.block))
+            return self.statement_overview(STATEMENT.fullmatch(shared.block), embedded=embedded)
         record = self.records['results'][key]
         decl = self.records['declarations'][record['primary']]
         text, _ = split_notes(decl.get('docstring') or decl.get('summary', ''))
@@ -933,7 +942,7 @@ class Explorer:
         text = re.sub(r'^(?:Result|Algorithm):[^\n]*$', '', text, flags=re.M).strip()
         text = re.sub(r'^\*\*[^*]+\*\*\s*[,;:.]?\s*', '', text).strip() or text
         label = 'Statement' if decl.get('admission_reported') else 'Theorem' if decl['kind'] == 'theorem' else 'Definition'
-        return self.overview_card(record['title'], prose_html(text), self.result_statement_ids[key], label, label.lower() + '-' + slug(key))
+        return self.overview_card(record['title'], prose_html(text), self.result_statement_ids[key], label, None if embedded else label.lower() + '-' + slug(key))
 
     def render_statement_pages(self):
         entries = {}
@@ -1280,7 +1289,7 @@ class Explorer:
                 '<button type="button" data-collapse>Collapse all</button></div>'
                 '<p role="status" hidden>No matching pages.</p>' + sections + '</div>')
 
-    def generated(self, slot, page, viewer_sources=()):
+    def generated(self, slot, page, viewer_sources=(), *, embedded=False):
         if slot == 'explorer-map':
             return self.explorer_map()
         if slot == 'operation-models':
@@ -1426,7 +1435,7 @@ class Explorer:
             for key in result_ids:
                 primary = self.records['results'][key]['primary']
                 if primary not in authored:
-                    items.append(self.result_overview(key))
+                    items.append(self.result_overview(key, embedded=embedded))
                     authored.add(primary)
             return ''.join(items)
         if slot == 'definitions':
@@ -1468,7 +1477,16 @@ class Explorer:
     def reference_url(kind, key):
         return BASE + 'library/' + kind + '/' + quote(record_component(key), safe='.') + '/'
 
-    def render_body(self, page):
+    def shared_analysis(self, ref):
+        """Render the canonical statements in context, without page navigation or duplicate IDs."""
+        page = self.pages['analysis:' + ref]
+        if not hasattr(self, '_analysis_previews'):
+            self._analysis_previews = {}
+        if ref not in self._analysis_previews:
+            self._analysis_previews[ref] = self.render_body(page, embedded=True)
+        return self.link(page), self._analysis_previews[ref]
+
+    def render_body(self, page, *, embedded=False):
         slots = []
         def keep(value):
             if not value:
@@ -1488,15 +1506,19 @@ class Explorer:
                                                                   self.records['declarations'], optional_result=match['kind'] == 'implementation',
                                                                   legacy_profiles=self.legacy_profiles,
                                                                   secondary=bool(structured and viewers),
-                                                                  analysis_link=lambda ref: self.link(self.pages['analysis:' + ref]))
+                                                                  shared_analysis=self.shared_analysis)
             if identifier in viewers:
                 raise ValueError(f'{page.source}: duplicate implementation theorem id {identifier}')
             viewers.add(identifier)
             viewer_sources.update(sources)
             return keep(rendered)
         text = theorem_viewer.BLOCK.sub(viewer_block, page.body)
-        text = STATEMENT.sub(lambda m: keep(self.statement_overview(m)), text)
-        text = MARKER.sub(lambda m: keep(self.generated(m[1], page, viewer_sources)), text)
+        text = STATEMENT.sub(lambda m: keep(self.statement_overview(m, embedded=embedded)), text)
+        def marker(match):
+            if embedded and match[1] != 'results':
+                return ''
+            return keep(self.generated(match[1], page, viewer_sources, embedded=embedded))
+        text = MARKER.sub(marker, text)
         models = {model['id']: model for model in page.meta.get('arithmetic_models', [])}
         seen = set()
         def model_block(match):
@@ -1531,19 +1553,31 @@ class Explorer:
                 stop = headings[index + 1].map[0] if index + 1 < len(headings) else len(lines)
                 title = ''.join(lines[start:end])
                 anchor = slug(title)
+                model_attr = ''
                 if structured:
+                    selected = implementation_schema.supplement_model(title)
+                    if selected:
+                        if selected not in models:
+                            raise ValueError(f'{page.source}: unknown supplement model {selected}')
+                        model_attr = ' data-cg-model="' + selected + '"'
                     label, fragment = implementation_schema.supplement(title.strip())
                     title = '## ' + label + '\n'
                     anchor = slug(fragment)
                 section_body = markdown(''.join(lines[end:stop]))
                 if not section_body.strip():
                     continue
+                if embedded:
+                    rendered += markdown('##' + title) + section_body
+                    continue
                 opened = '' if page.meta.get('sections_collapsed') or slug(title) in {'mathematical-background', 'appears-under-these-tasks', 'family', 'broader-topics', 'formal-definitions'} else ' open'
-                rendered += '<details class="explorer-section"' + opened + ' id="section-' + anchor + '"><summary>' + markdown(title) + \
+                rendered += '<details class="explorer-section"' + model_attr + opened + ' id="section-' + anchor + '"><summary>' + markdown(title) + \
                     '</summary><div class="explorer-section-body">' + section_body + '</div></details>'
         else:
             rendered = markdown(text)
-        return self.execution_switch(page) + re.sub(r'<p>EXPLORERGENERATEDBLOCK(\d+)END</p>', lambda m: slots[int(m[1])], rendered) + self.related_implementations(page)
+        body = re.sub(r'<p>EXPLORERGENERATEDBLOCK(\d+)END</p>', lambda m: slots[int(m[1])], rendered)
+        if embedded:
+            return body
+        return self.execution_switch(page) + body + self.related_implementations(page)
 
     def write(self, path, title, body, active='', breadcrumb=''):
         body = statement_links(body)

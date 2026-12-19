@@ -10,12 +10,24 @@ order: 4
 library_algorithm: lanczos-reorth
 arithmetic_models:
 - id: exact
+  analysis_bindings:
+    lanczos/exact:
+      source: decl:NLAlib.Krylov.Lanczos.Reorth.runs_solve_seq
+      application: >-
+        The exact run uses the same starting vector and horizon. The extra orthogonalization passes
+        are charged by this implementation.
   arithmetic: exact
   program: blas-matvec
   analyses:
   - lanczos/exact
   - lanczos/reorthogonalization
 - id: standard
+  analysis_bindings:
+    lanczos/reorthogonalization:
+      source: decl:NLAlib.Krylov.Lanczos.Reorth.Rounded.runs_solve_standard
+      application: >-
+        Use the hypotheses on the two orthogonalization sweeps above for the returned prefix.
+        The standard rounding parameters belong to this implementation.
   arithmetic: standard
   program: blas-matvec
   aliases:
@@ -23,6 +35,12 @@ arithmetic_models:
   analyses:
   - lanczos/reorthogonalization
 - id: stored-scalar
+  analysis_bindings:
+    lanczos/reorthogonalization:
+      source: decl:NLAlib.Krylov.Lanczos.Reorth.Rounded.Stored.Certification.algorithm_checked
+      application: >-
+        The stored implementation supplies its own scalar and matrix-product error bounds.
+        The spectral guarantee above includes the corresponding precision restrictions.
   guarantees: Scalar arithmetic obeys the standard rounding model with unit roundoff $u$. Stored matrix products and
     two-pass basis extension use sequential scalar loops. Their error bounds use the admitted dimension and the rounded
     extension hypotheses.

@@ -16,6 +16,11 @@ implementation_declarations:
 - NLAlib.Ops.SingletonOracle.column
 arithmetic_models:
 - id: exact
+  analysis_bindings:
+    arnoldi/exact:
+      source: decl:NLAlib.Krylov.Arnoldi.basis_meets
+      application: >-
+        Use the computed basis and its retained images for the same starting vector and horizon $k$.
   analyses: [arnoldi/exact]
   title: Exact real arithmetic with batched matrix access
   guarantees: Use exact real kernels. Each access to $\mathbf{A}$ is one forward batch of width one.

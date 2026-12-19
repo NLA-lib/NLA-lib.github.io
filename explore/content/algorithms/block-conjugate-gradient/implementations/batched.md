@@ -16,6 +16,11 @@ implementation_declarations:
 - NLAlib.SpectralKernels.pseudoinverse
 arithmetic_models:
 - id: exact
+  analysis_bindings:
+    block-conjugate-gradient/exact:
+      source: decl:NLAlib.Krylov.OracleSolvers.blockCG_meets
+      application: >-
+        Use the block recurrence with the same right-hand sides and pseudoinverse convention. The Galerkin claim requires positive definiteness.
   analyses: [block-conjugate-gradient/exact]
   signature_routine: NLAlib.Krylov.OracleSolvers.blockCG
   title: Exact real arithmetic with batched matrix access
@@ -93,9 +98,7 @@ models:
       - decl:NLAlib.Ops.Count.oracle_resources
     result:
       assumptions: Start at zero and use exact local operations and a fixed matrix oracle.
-      accuracy: The routine returns the solution block of the exact pseudoinverse recurrence. It preserves $\mathbf{R}_k=\mathbf{B}-\mathbf{A}\mathbf{X}_k$
-        and keeps every column of $\mathbf{X}_k$ in the order-$k$ block Krylov space. For positive definite $\mathbf{A}$
-        each correction is the Galerkin solve on the current search block, even with dependent columns.
+      accuracy: The routine returns the solution block of the exact pseudoinverse recurrence.
       finite_execution:
         source: decl:NLAlib.Krylov.OracleSolvers.Certification.blockCG_checked
         statement: The checked program terminates with the stated output under its model contracts. For a finite backend,
@@ -106,10 +109,6 @@ models:
       - decl:NLAlib.Krylov.OracleSolvers.blockCGSpec
       - decl:NLAlib.Krylov.OracleSolvers.blockState
       - decl:NLAlib.Krylov.OracleSolvers.blockStep
-      - decl:NLAlib.Krylov.OracleSolvers.blockState_residual
-      - decl:NLAlib.Krylov.OracleSolvers.blockState_mem
-      - decl:NLAlib.Krylov.OracleSolvers.blockState_orthogonal
-      - decl:NLAlib.Krylov.OracleSolvers.blockState_correction
       - decl:NLAlib.Krylov.OracleSolvers.blockCG
       - decl:NLAlib.Ops.IsBatchedOracle
 ::: end-implementation

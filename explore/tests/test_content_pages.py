@@ -71,6 +71,29 @@ class MarkdownExplorerTests(unittest.TestCase):
         self.assertNotIn('?model=other', links)
         self.assertNotIn('ordinary', explorer.render_body(explorer.pages['analysis:lanczos-fa/exact']))
 
+    def test_shared_analysis_tracks_canonical_statements_without_navigation(self):
+        self.page('lanczos.md', '{{ generated:analyses }}', kind='algorithm', id='lanczos', title='Lanczos')
+        self.page('ordinary.md', 'An implementation.', kind='implementation', id='ordinary',
+                  algorithm='lanczos', title='Ordinary Lanczos', arithmetic_models=[
+                      dict(id='exact', arithmetic='exact', analyses=['lanczos/exact'])])
+        for count in (1, 2):
+            statements = ''.join(f'::: theorem decl:N.bound name="Bound {i}"\nStatement {i}.\n:::\n\n'
+                                 for i in range(count))
+            self.page('exact.md', '## Bounds\n\nAssume positivity.\n\n' + statements +
+                      '## Applications\n\n{{ generated:analysis-applications }}',
+                      kind='analysis', id='exact', algorithm='lanczos', title='Exact')
+            explorer = Explorer(self.site, self.content)
+            canonical = explorer.render_body(explorer.pages['analysis:lanczos/exact'])
+            link, preview = explorer.shared_analysis('lanczos/exact')
+            self.assertIn('/analyses/exact/', link)
+            self.assertIn('Assume positivity.', preview)
+            self.assertIn('/implementations/ordinary/', canonical)
+            self.assertNotIn('/implementations/ordinary/', preview)
+            self.assertNotIn('id="section-', preview)
+            self.assertEqual(preview.count('data-statement-id='), count)
+            self.assertEqual(re.findall('data-statement-id="([^"]+)"', preview),
+                             re.findall('data-statement-id="([^"]+)"', canonical))
+
     def test_unpublished_analysis_is_hidden_on_older_snapshots(self):
         self.page('lanczos.md', '{{ generated:analyses }}', kind='algorithm', id='lanczos', title='Lanczos')
         self.page('exact.md', '{{ generated:analysis-applications }}', kind='analysis', id='exact',

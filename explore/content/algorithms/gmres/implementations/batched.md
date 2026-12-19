@@ -18,6 +18,11 @@ implementation_declarations:
 - NLAlib.SpectralKernels.pseudoinverse
 arithmetic_models:
 - id: exact
+  analysis_bindings:
+    gmres/exact:
+      source: decl:NLAlib.Krylov.Arnoldi.gmres_meets
+      application: >-
+        This is the zero-start GMRES iterate. Use $\mathbf{x}_0=\mathbf{0}$ in results about a general initial guess.
   analyses: [gmres/exact]
   signature_routine: NLAlib.Krylov.Arnoldi.gmres
   title: Exact real arithmetic with batched matrix access

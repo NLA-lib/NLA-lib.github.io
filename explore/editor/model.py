@@ -260,7 +260,7 @@ class Catalog:
         decl = self.explorer.records['declarations'].get(obj['evidence'].get('declaration'), {})
         return references_panel(list(decl.get('references', [])) + obj.get('references', self.statement_references.get(obj['id'], [])), self.explorer.references)
 
-    def overview(self, obj, revised=False):
+    def overview(self, obj, revised=False, *, embedded=False):
         evidence = obj['evidence']
         text = obj['body_markdown']
         if evidence['type'] == 'library-result':
@@ -272,33 +272,36 @@ class Catalog:
         anchor = options.get('id') or ((evidence.get('block_kind', 'theorem') + '-' + slug(evidence.get('source_key') or evidence.get('result'))) if evidence.get('source_key') or evidence.get('result') else None)
         text, _ = split_notes(text)
         body = markdown(text)
-        card = self.explorer.overview_card(obj['title'], body, obj['id'], label, anchor)
+        card = self.explorer.overview_card(obj['title'], body, obj['id'], label, None if embedded else anchor)
         return card + ('<p class="editor-status">Local revision · review needs reassessment</p>' if revised else '')
 
-    def render_page(self, obj, lookup):
+    def render_page(self, obj, lookup, *, embedded=False):
         page = self.pages[obj['id']]
         slots = []
         def reference(match):
             item = lookup(match[1])
-            slots.append(self.overview(item['object'], item['revision'] != item['baseline']))
+            slots.append(self.overview(item['object'], item['revision'] != item['baseline'], embedded=embedded))
             return 'EDITORSTATEMENTISLAND' + str(len(slots) - 1) + 'END'
         body = REFERENCE.sub(reference, obj['body_markdown'])
         authored = {lookup(sid)['object']['evidence'].get('declaration') for sid in REFERENCE.findall(obj['body_markdown'])}
         # Generated statements use the same local objects everywhere they occur.
-        original = self.explorer.result_reference
-        def generated(key):
-            if self.explorer.records['results'][key]['primary'] in authored:
+        explorer = copy.copy(self.explorer)
+        def generated(key, *, embedded=False):
+            if explorer.records['results'][key]['primary'] in authored:
                 return ''
             item = lookup(self.links[key])
-            return self.overview(item['object'], item['revision'] != item['baseline'])
-        self.explorer.result_reference = generated
-        original_overview = self.explorer.result_overview
-        self.explorer.result_overview = generated
-        try:
-            rendered = self.explorer.render_body(Page(page.source, {**obj.get('page_metadata', page.meta), 'title': obj['title'], 'summary': obj['summary']}, body))
-        finally:
-            self.explorer.result_reference = original
-            self.explorer.result_overview = original_overview
+            return self.overview(item['object'], item['revision'] != item['baseline'], embedded=embedded)
+
+        def shared_analysis(ref):
+            analysis = explorer.pages['analysis:' + ref]
+            current = lookup(self.routes[analysis.url])['object']
+            return explorer.link(analysis), self.render_page(current, lookup, embedded=True)
+
+        explorer.result_reference = generated
+        explorer.result_overview = generated
+        explorer.shared_analysis = shared_analysis
+        meta = {**obj.get('page_metadata', page.meta), 'title': obj['title'], 'summary': obj['summary']}
+        rendered = explorer.render_body(Page(page.source, meta, body), embedded=embedded)
         return re.sub(r'(?:<p>)?EDITORSTATEMENTISLAND(\d+)END(?:</p>)?', lambda m: slots[int(m[1])], rendered)
 
 class Store(IdentityStore):

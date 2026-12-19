@@ -17,6 +17,11 @@ implementation_declarations:
 - NLAlib.Krylov.OracleSolvers.symUpdate
 arithmetic_models:
 - id: exact
+  analysis_bindings:
+    minres/exact:
+      source: decl:NLAlib.Krylov.OracleSolvers.minres_meets
+      application: >-
+        Use the unpreconditioned recurrence at the requested horizon. The GMRES identification requires symmetry and invertibility.
   analyses: [minres/exact]
   signature_routine: NLAlib.Krylov.OracleSolvers.minres
   title: Exact real arithmetic with batched matrix access

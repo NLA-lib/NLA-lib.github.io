@@ -18,6 +18,11 @@ implementation_declarations:
 - NLAlib.Krylov.OracleSolvers.qrUpdate
 arithmetic_models:
 - id: exact
+  analysis_bindings:
+    lsqr/exact:
+      source: decl:NLAlib.Krylov.OracleSolvers.lsqr_meets
+      application: >-
+        Use the LSQR state at the requested horizon $k$, including at breakdown.
   analyses: [lsqr/exact]
   signature_routine: NLAlib.Krylov.OracleSolvers.lsqr
   title: Exact real arithmetic with batched matrix access
@@ -100,10 +105,7 @@ models:
       - decl:NLAlib.Ops.Count.oracle_resources
     result:
       assumptions: Start at zero and use exact local operations and a fixed matrix oracle.
-      accuracy: The routine returns the exact LSQR iterate at every horizon, including at breakdown. It belongs to $\mathcal{K}_k(\mathbf{A}^{\mathsf{T}}\mathbf{A},\mathbf{A}^{\mathsf{T}}\mathbf{b})$.
-        Its normal residual is $\mathbf{A}^{\mathsf{T}}(\mathbf{b}-\mathbf{A}\mathbf{x}_k)=u_k f_k\mathbf{v}_{k+1}$,
-        where $u_k$ and $f_k$ are the trailing diagonal and right-hand side. The iterate equals $\mathbf{A}^\dagger\mathbf{b}$
-        exactly when this product vanishes.
+      accuracy: The routine returns the exact LSQR iterate at every horizon, including at breakdown.
       finite_execution:
         source: decl:NLAlib.Krylov.OracleSolvers.Certification.lsqr_checked
         statement: The checked program terminates with the stated output under its model contracts. For a finite backend,
@@ -115,9 +117,6 @@ models:
       - decl:NLAlib.Krylov.OracleSolvers.Registers.bidiagonal_run
       - decl:NLAlib.Krylov.OracleSolvers.qrState
       - decl:NLAlib.Krylov.OracleSolvers.qrStep
-      - decl:NLAlib.Krylov.OracleSolvers.qrState_normalResidual
-      - decl:NLAlib.Krylov.OracleSolvers.qrState_eq_pinv_iff
-      - decl:NLAlib.Krylov.OracleSolvers.qrState_mem
       - decl:NLAlib.Krylov.OracleSolvers.shared_directions
       - decl:NLAlib.Krylov.OracleSolvers.gkStep_products
       - decl:NLAlib.Krylov.OracleSolvers.lsqr

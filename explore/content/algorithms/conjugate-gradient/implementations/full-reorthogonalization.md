@@ -10,6 +10,13 @@ order: 2
 sections_collapsed: true
 arithmetic_models:
 - id: exact
+  analysis_bindings:
+    conjugate-gradient/exact:
+      source: decl:NLAlib.Krylov.CG.Reorth.runs_solve
+      application: >-
+        Use the exact CG results at step $m=\min(k,g)$, where $k$ is the cap and $g$ is the grade of the
+        initial residual. If the starting guess already solves the system, $m=0$. Each bound retains its
+        own assumptions on the matrix and spectrum.
   analyses: [conjugate-gradient/exact]
   arithmetic: exact
 ---

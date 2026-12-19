@@ -431,7 +431,7 @@ def operation_contracts(rows, markdown, inline, *, prices=False, show_usage=True
     return ''.join(items)
 
 
-def render(body, page, markdown, evidence, declarations=(), *, primary=False, optional_result=False, legacy_profiles=None, secondary=False, analysis_link=None):
+def render(body, page, markdown, evidence, declarations=(), *, primary=False, optional_result=False, legacy_profiles=None, secondary=False, shared_analysis=None):
     def require(condition, message):
         if not condition:
             raise ValueError(f'{page.source}: implementation theorem {message}')
@@ -1038,15 +1038,9 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
     if not has_result:
         return result + '</div>', id_, sources
     heading = 'h3' if secondary else 'h2'
-    if analysis_link and not secondary:
-        for model, parts in panels.items():
-            refs = models[model].get('analyses', [])
-            if refs:
-                links = ', '.join(analysis_link(ref) for ref in refs)
-                parts['analyses'] = '<p>See ' + links + ' for the mathematical analysis.</p>'
     result += ('<section class="implementation-results" aria-labelledby="' + id_ + '-results"><' + heading + ' id="' +
                id_ + '-results">Results</' + heading + '>' + result_header(id_, statement_kind, title) + guarantee +
-               field('sources', 'Lean statements and details', field_content('sources'), level=4) + field_content('analyses') + '</article>')
+               field('sources', 'Lean statements and details', field_content('sources'), level=4) + '</article>')
 
     corollaries = [(model, section['corollary']) for model, section in [(None, data), *variants.items()]
                    if 'corollary' in section]
@@ -1064,4 +1058,31 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
         if model and len(variants) > 1:
             result += '<p class="theorem-model-context">' + html.escape(models[model]['title']) + '</p>'
         result += markdown(item['statement']) + render_sources([item['source']]) + '</article>'
+    if shared_analysis and not secondary:
+        for key, parts in panels.items():
+            model = models[key]
+            sections_html = []
+            for ref in model.get('analyses', []):
+                link, body = shared_analysis(ref)
+                binding = model.get('analysis_bindings', {}).get(ref)
+                if binding:
+                    source = binding['source']
+                    name = source.removeprefix('decl:')
+                    evidence_refs = {r for section in (data, variants[key]) for r in section.get('sources', [])}
+                    evidence_refs.update(entry['source'] for section in (data, variants[key])
+                                         for entry in finite_entries(section, declarations))
+                    record = declarations.get(name, {})
+                    require(source in evidence_refs and record.get('kind') == 'theorem'
+                            and not record.get('admission_reported'),
+                            f'{key}: {ref} needs a checked theorem cited by this model’s result')
+                    note = markdown(binding['application']) + (
+                        '<p><a href="/explore/library/declarations/' + html.escape(name, quote=True) +
+                        '/">Implementation theorem</a></p>')
+                else:
+                    note = '<p>Related theory. Check each result’s assumptions against this implementation.</p>'
+                sections_html.append('<div class="analysis-application"><h4>' + link + '</h4>' +
+                                     note + disclosure(body, 'Statements and hypotheses') + '</div>')
+            parts['analyses'] = ''.join(sections_html)
+        if analyses := field_content('analyses'):
+            result += '<section class="implementation-analyses"><h3>Mathematical analyses</h3>' + analyses + '</section>'
     return result + '</section></div>', id_, sources

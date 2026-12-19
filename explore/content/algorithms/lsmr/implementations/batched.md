@@ -18,6 +18,11 @@ implementation_declarations:
 - NLAlib.Krylov.OracleSolvers.mrUpdate
 arithmetic_models:
 - id: exact
+  analysis_bindings:
+    lsmr/exact:
+      source: decl:NLAlib.Krylov.OracleSolvers.lsmr_meets
+      application: >-
+        Use the LSMR state at the requested horizon $k$, including at breakdown.
   analyses: [lsmr/exact]
   signature_routine: NLAlib.Krylov.OracleSolvers.lsmr
   title: Exact real arithmetic with batched matrix access
@@ -100,11 +105,7 @@ models:
       - decl:NLAlib.Ops.Count.oracle_resources
     result:
       assumptions: Start at zero and use exact local operations and a fixed matrix oracle.
-      accuracy: The routine returns the exact LSMR iterate at every horizon, including at breakdown. The iterate and
-        its second search direction belong to $\mathcal{K}_k(\mathbf{A}^{\mathsf{T}}\mathbf{A},\mathbf{A}^{\mathsf{T}}\mathbf{b})$.
-        Its normal residual is $\mathbf{A}^{\mathsf{T}}(\mathbf{b}-\mathbf{A}\mathbf{x}_k)=f_k\mathbf{z}_k$, where $f_k$
-        is the trailing right-hand side and $\mathbf{z}_k$ is the axis from the second rotation. The iterate equals $\mathbf{A}^\dagger\mathbf{b}$
-        exactly when this product vanishes.
+      accuracy: The routine returns the exact LSMR iterate at every horizon, including at breakdown.
       finite_execution:
         source: decl:NLAlib.Krylov.OracleSolvers.Certification.lsmr_checked
         statement: The checked program terminates with the stated output under its model contracts. For a finite backend,
@@ -116,9 +117,6 @@ models:
       - decl:NLAlib.Krylov.OracleSolvers.Registers.bidiagonal_run
       - decl:NLAlib.Krylov.OracleSolvers.mrState
       - decl:NLAlib.Krylov.OracleSolvers.mrStep
-      - decl:NLAlib.Krylov.OracleSolvers.mrState_normalResidual
-      - decl:NLAlib.Krylov.OracleSolvers.mrState_eq_pinv_iff
-      - decl:NLAlib.Krylov.OracleSolvers.mrState_mem
       - decl:NLAlib.Krylov.OracleSolvers.shared_directions
       - decl:NLAlib.Krylov.OracleSolvers.gkStep_products
       - decl:NLAlib.Krylov.OracleSolvers.lsmr

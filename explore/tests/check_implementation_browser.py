@@ -1,5 +1,6 @@
 """Check the published implementation shell directly against a local site build."""
 import argparse
+import re
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
@@ -83,6 +84,18 @@ with sync_playwright() as api:
                         choice.evaluate('input => input.click()')
                         assert choice.is_checked()
                         if variant == 'ordinary':
+                            analysis = 'exact' if key == 'exact' else 'perturbed'
+                            canonical = site / 'algorithms/conjugate-gradient/analyses' / analysis / 'index.html'
+                            ids = re.findall(r'data-statement-id="([^"]+)"', canonical.read_text())
+                            panel = viewer.locator('.implementation-analyses .analysis-application:visible')
+                            assert panel.count() == 1
+                            assert panel.get_by_text('Implementation theorem', exact=True).count() == 1
+                            panel.locator('details.cg-evidence > summary').first.click()
+                            cards = panel.locator('.statement-overview:visible')
+                            assert ids and cards.evaluate_all('xs => xs.map(x => x.dataset.statementId)') == ids
+                            assert not cards.evaluate_all('xs => xs.some(x => x.id)')
+                            assert page.locator('#section-stored-scalar-error-bound').is_visible() == (key == 'stored-scalar')
+                            panel.locator('details.cg-evidence > summary').first.click()
                             assert viewer.locator('.theorem-input table:visible').count() == 1
                             assert viewer.locator('.theorem-input tbody tr:visible').count() == (4 if key == 'exact' else 3)
                             assert viewer.locator('table[aria-label="Resource bounds"]:visible').count() == int(key == 'exact')

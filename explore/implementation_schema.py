@@ -114,7 +114,14 @@ SUPPLEMENTS = {
 }
 
 
+def supplement_model(heading):
+    match = re.match(r'^## @analysis \[([a-z0-9-]+)\] ', heading)
+    return match[1] if match else None
+
+
 def supplement(heading):
+    if model := supplement_model(heading):
+        heading = heading.replace(f'[{model}] ', '', 1)
     if heading.startswith('## @'):
         role, _, name = heading[4:].partition(' ')
         if role in SUPPLEMENTS and not name:

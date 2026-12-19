@@ -12,6 +12,12 @@ library_results: false
 sections_collapsed: true
 arithmetic_models:
 - id: exact
+  analysis_bindings:
+    lanczos/exact:
+      source: decl:NLAlib.Krylov.Lanczos.runs_solve
+      application: >-
+        Use the returned Lanczos recurrence with the supplied starting vector.
+        Check the length and breakdown assumptions before applying a basis result.
   arithmetic: exact
   program: blas-matvec
   analyses:
@@ -26,11 +32,23 @@ arithmetic_models:
   - lanczos/perturbed
   - lanczos/ritz-values
 - id: oracle-arithmetic
+  analysis_bindings:
+    lanczos/perturbed:
+      source: decl:NLAlib.Krylov.Lanczos.Rounded.runs_solve_seq
+      application: >-
+        Use the positive completed length $m$ and the local error allowance for the sequential scalar loops
+        and matrix oracle. A zero-length return is covered separately by the implementation.
   title: Standard rounding · scalar loops + matvec
   analyses:
   - lanczos/perturbed
   - lanczos/ritz-values
 - id: stored-scalar
+  analysis_bindings:
+    lanczos/perturbed:
+      source: decl:NLAlib.Krylov.Lanczos.Rounded.Stored.Certification.algorithm_checked
+      application: >-
+        The stored scalar program uses the dimension-dependent error allowance above.
+        Apply a positive-length result to the completed prefix, subject to its precision restrictions.
   analyses:
   - lanczos/perturbed
   - lanczos/ritz-values

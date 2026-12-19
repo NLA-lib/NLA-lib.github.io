@@ -15,6 +15,11 @@ implementation_declarations:
 - NLAlib.SpectralKernels.pseudoinverse
 arithmetic_models:
 - id: exact
+  analysis_bindings:
+    fom/exact:
+      source: decl:NLAlib.Krylov.OracleSolvers.fom_meets
+      application: >-
+        The starting guess is zero. For a singular projection the routine uses the pseudoinverse.
   analyses: [fom/exact]
   signature_routine: NLAlib.Krylov.OracleSolvers.fom
   title: Exact real arithmetic with batched matrix access

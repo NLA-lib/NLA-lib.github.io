@@ -368,3 +368,9 @@ h2.model-family-title { font: 600 1.18rem/1.35 'Source Sans 3', sans-serif; marg
   .model-outline .model-outline { margin: 0; padding: 0; border: 0; }
   .model-outline .model-outline > li::before { display: none; }
 }
+
+.implementation-analyses { margin-top: 1.5rem; }
+.implementation-analyses:not(:has(> [data-theorem-model]:not([hidden]))) { display: none; }
+.analysis-application + .analysis-application { margin-top: 1.25rem; }
+.analysis-application > h4 { margin-bottom: .4rem; }
+.analysis-application .statement-overview { max-width: 100%; }

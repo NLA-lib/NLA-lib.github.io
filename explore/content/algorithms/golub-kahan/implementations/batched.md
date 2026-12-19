@@ -16,6 +16,11 @@ implementation_declarations:
 - NLAlib.Krylov.GolubKahan.Band.Oracle.batch
 arithmetic_models:
 - id: exact
+  analysis_bindings:
+    golub-kahan/exact:
+      source: decl:NLAlib.Krylov.GolubKahan.Band.Oracle.CGS2.routine_meets
+      application: >-
+        Use the exact block run with the starting block read from the tape. Check rank hypotheses separately.
   analyses: [golub-kahan/exact]
   title: Exact real arithmetic with batched matrix access
   guarantees: The oracle accepts forward and adjoint blocks. Tape draws and basis extensions only access local data.

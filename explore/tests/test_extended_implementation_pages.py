@@ -305,6 +305,49 @@ class ExtendedImplementationTests(unittest.TestCase):
         body = self.pages['index:operation-models'].body
         self.assertEqual(re.findall(r'{{ generated:([^} ]+) }}', body), ['operation-models'])
 
+    def test_analysis_requires_checked_evidence_for_the_selected_model(self):
+        from copy import deepcopy
+        page = deepcopy(self.pages['implementation:matrix-sign-newton-schulz/capped'])
+        model = page.meta['arithmetic_models'][0]
+        page.meta['arithmetic_models'] = [model]
+        model['analyses'] = ['method/exact', 'method/background']
+        binding = {'source': 'decl:Bridge', 'application': 'Use step m.'}
+        model['analysis_bindings'] = {'method/exact': binding}
+        body = yaml.safe_dump({
+            'id': 'sample', 'title': 'Sample', 'input': 'Input', 'output': 'Output',
+            'assumptions': 'Hypotheses', 'accuracy': 'Base guarantee', 'cost': 'Cost',
+            'sources': ['decl:Bridge'],
+        })
+        def show(record):
+            return render(body, page, str, lambda ref: ({'id': ref[5:]}, 'proof'),
+                          {'Bridge': record, 'Other': {'kind': 'theorem'}},
+                          shared_analysis=lambda ref: (ref, 'Shared results'))[0]
+
+        output = show({'kind': 'theorem'})
+        self.assertEqual(output.count('Shared results'), 2)
+        self.assertEqual(output.count('Use step m.'), 1)
+        self.assertEqual(output.count('Related theory.'), 1)
+        for record in [{'kind': 'def'}, {'kind': 'theorem', 'admission_reported': True}]:
+            with self.assertRaisesRegex(ValueError, 'checked theorem'):
+                show(record)
+        binding['source'] = 'decl:Other'
+        with self.assertRaisesRegex(ValueError, 'checked theorem'):
+            show({'kind': 'theorem'})
+
+    def test_cg_identification_and_specialized_bounds(self):
+        page = self.pages['implementation:conjugate-gradient/ordinary']
+        models = theorem_data(BLOCK.search(page.body)['body'])['models']
+        self.assertNotIn('Chebyshev', models['exact']['accuracy'])
+        self.assertNotIn(r'\sqrt', models['exact']['accuracy'])
+        for key in ('relative', 'stored-scalar'):
+            self.assertIn('12000', models[key]['accuracy'])
+            self.assertIn('135', models[key]['accuracy'])
+        self.assertIn('Attainable true-residual accuracy', str(models['stored-scalar']['finite_execution']))
+        for name in ['ordinary', 'full-reorthogonalization']:
+            page = self.pages['implementation:conjugate-gradient/' + name]
+            exact = next(m for m in page.meta['arithmetic_models'] if m['id'] == 'exact')
+            self.assertIn('conjugate-gradient/exact', exact['analysis_bindings'])
+
     def test_finite_statement_and_source_follow_the_selected_extraction(self):
         page = self.pages['implementation:matrix-sign-newton-schulz/capped']
         data = {
@@ -671,7 +714,15 @@ class ExtendedImplementationTests(unittest.TestCase):
                             'minres': 'shortState_eq', 'lsqr': 'qrState_eq_pinv_iff',
                             'lsmr': 'mrState_eq_pinv_iff'}
                 name = evidence[key.split('/')[0]]
-                self.assertIn('decl:NLAlib.Krylov.OracleSolvers.' + name, model['sources'])
+                source = 'decl:NLAlib.Krylov.OracleSolvers.' + name
+                meta = page.meta['arithmetic_models'][0]
+                ref = meta['analyses'][0]
+                self.assertIn(meta['analysis_bindings'][ref]['source'], model['sources'])
+                if key.startswith(('lsqr/', 'lsmr/', 'block-conjugate-gradient/')):
+                    self.assertIn(source, self.pages['analysis:' + ref].body)
+                    self.assertNotIn(source, model['sources'])
+                else:
+                    self.assertIn(source, model['sources'])
                 self.assertNotIn('remains open', model['accuracy'])
                 self.assertEqual(page.meta['status'], 'ready')
                 self.assertEqual(page.meta['requires_certificate'], routine + '_meets')

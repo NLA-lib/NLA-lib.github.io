@@ -10,6 +10,12 @@ order: 1
 sections_collapsed: true
 arithmetic_models:
 - id: exact
+  analysis_bindings:
+    preconditioned-conjugate-gradient/exact:
+      source: decl:NLAlib.Krylov.CG.HSPCG.runs_solve
+      application: >-
+        Use the exact PCG iterate at horizon $k$ with the supplied inverse preconditioner $\mathbf{C}$
+        and the same starting guess.
   analyses: [preconditioned-conjugate-gradient/exact]
   arithmetic: exact
 library_algorithm: pcg
