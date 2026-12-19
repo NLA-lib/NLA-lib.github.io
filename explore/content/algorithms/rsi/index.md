@@ -20,9 +20,15 @@ search_aliases:
 - power iteration range finder
 - randomized power iteration
 library_results: false
-result_ids:
-- rsi-gapped-error
-- rsi-gapless-error
+implementation_groups:
+- title: Subspace iteration
+  summary: Draw the starting block before the first query. Return two low-rank factors.
+  implementations:
+  - gaussian
+  - batched
+  execution_labels:
+    gaussian: Gaussian tape
+    batched: Supplied sketch
 ---
 
 Apply power iterations to the sketch, then project the matrix onto its range. This page concerns the untruncated projection. Its rank-$r$ truncation is a different output with its own statements, on the [late-truncated RSI](/explore/algorithms/late-truncated-rsi/) page.
@@ -30,6 +36,10 @@ Apply power iterations to the sketch, then project the matrix onto its range. Th
 ## Implementations
 
 {{ generated:implementations }}
+
+## Mathematical analyses
+
+{{ generated:analyses }}
 
 ## Definition
 
@@ -40,24 +50,6 @@ The library states its results for the range finder applied to the powered test 
 ## Components
 
 {{ generated:components }}
-
-## Mathematical guarantees
-
-These are upper bounds on the expected squared error for a real matrix $\mathbf{A}$ with $n$ columns, an $n\times\ell$ test matrix $\mathbf{X}$ with independent standard normal entries, and every number of power steps $p\ge0$.
-
-{{ statement:rsi-gapped-error }}
-
-{{ statement:nlalib-integral-frobnorm-sub-rsvd-pow-mul-sq-le-singulargapratio-of-haslaw-gaussianmatrix }}
-
-{{ statement:rsi-gapless-error }}
-
-{{ statement:nlalib-integral-specnorm-sub-rsvd-pow-mul-sq-le-one-add-sq-mul-of-haslaw-gaussianmatrix }}
-
-The same result groups contain a form in every unitarily invariant norm for the Gram residual and forms that give a sufficient number of power steps for a relative accuracy $\varepsilon$; they are in the Library. The gapped bounds are proved through the [filtered range finder](/explore/algorithms/filtered-randomized-svd/) with the monomial filter $\lambda^p$.
-
-## Further results
-
-{{ generated:results }}
 
 ## Used by other algorithms
 

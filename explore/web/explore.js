@@ -168,3 +168,46 @@
   more.addEventListener('click', append);
   search();
 })();
+
+// Keep the full outline available without JS. Filtering preserves the path to each match.
+(() => {
+  const map = document.querySelector('.explorer-map');
+  if (!map) return;
+  const controls = map.querySelector('.map-controls');
+  const input = controls.querySelector('input');
+  const sections = [...map.querySelectorAll('section')];
+  const nodes = parent => [...parent.querySelectorAll(':scope > [data-map-node]')];
+  const titles = new Map([...map.querySelectorAll('[data-map-node]')].map(node =>
+    [node, (node.firstElementChild.textContent + ' ' + node.dataset.aliases).toLowerCase()]));
+  function filter() {
+    const query = input.value.trim().toLowerCase();
+    function visit(node, inherited) {
+      const match = inherited || titles.get(node).includes(query);
+      const branch = node.querySelector(':scope > .map-children');
+      const childMatch = branch && nodes(branch).map(child => visit(child, match)).some(Boolean);
+      node.hidden = !match && !childMatch;
+      if (branch) node.open = !!query && !node.hidden;
+      return !node.hidden;
+    }
+    for (const section of sections) {
+      const match = section.querySelector('h2').textContent.toLowerCase().includes(query);
+      section.hidden = !nodes(section).map(node => visit(node, match)).some(Boolean);
+    }
+    map.querySelector('[role=status]').hidden = sections.some(section => !section.hidden);
+  }
+  controls.hidden = false;
+  input.value = new URL(location.href).searchParams.get('filter') || '';
+  input.addEventListener('input', () => {
+    const url = new URL(location.href);
+    if (input.value.trim()) url.searchParams.set('filter', input.value.trim());
+    else url.searchParams.delete('filter');
+    history.replaceState(history.state, '', url);
+    filter();
+  });
+  for (const button of controls.querySelectorAll('button')) {
+    button.addEventListener('click', () => {
+      for (const node of map.querySelectorAll('details:not([hidden])')) node.open = button.hasAttribute('data-expand');
+    });
+  }
+  filter();
+})();

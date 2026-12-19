@@ -11,6 +11,7 @@ parents:
 prerequisites:
 - matrix-norms
 module_prefixes:
+- NLAlib.Matrix.FinitePrecision.ResidualTest
 - NLAlib.Matrix.FinitePrecision.Machine
 - NLAlib.Matrix.FinitePrecision.Rounding
 - NLAlib.Matrix.FinitePrecision.EntrywiseRounding
@@ -26,6 +27,10 @@ Arithmetic contracts specify how decoded word operations differ from ideal opera
 ## Background
 
 {{ generated:prerequisites }}
+
+## Vector norm error
+
+A stopping test uses the decoded norm of a stored residual vector. The norm routine has its own arithmetic error. The decoded-word result then relates that error to the value compared against the threshold. The [GMRES residual analysis](/explore/algorithms/gmres/analyses/residual-certificates/) gives an application.
 
 ## Results
 

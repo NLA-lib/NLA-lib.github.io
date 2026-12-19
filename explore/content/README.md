@@ -1,5 +1,7 @@
 # Editing the explorer
 
+See the [page lifecycle specification](../docs/design/page-lifecycle.md) for the proposed shared layout and update process. The syntax below applies today.
+
 These Markdown files are the editable source of the new explorer. The old topic
 navigation is replaced. HTML, relationship lists, theorem signatures, and the full
 Library reference are generated at build time.
@@ -7,23 +9,47 @@ Library reference are generated at build time.
 Start with `tasks/eigenvalues.md` for task-specific organization,
 `algorithms/lanczos/index.md` for a shared algorithm, or
 `theory/matrix-polynomials.md` for a theory page belonging to two subjects.
-`algorithms/conjugate-gradient/index.md` shows editable theorem prose backed by
+`algorithms/conjugate-gradient/analyses/exact.md` shows editable theorem prose backed by
 extracted Lean statements.
+
+## Mathematical analyses
+
+Start with [Exact CG](algorithms/conjugate-gradient/analyses/exact.md).
+Give each analysis a unique UID, `kind: analysis`, a parent `algorithm`, an
+`id` scoped to that parent, a title, a one-line summary and an order.
+Use `algorithms/<algorithm>/analyses/<id>.md`. The algorithm overview puts
+`{{ generated:analyses }}` under Mathematical analyses after Implementations.
+
+Describe the mathematical object, assumptions and implications. Import shared
+statements using `{{ statement:<id> }}`. For background, list global topic IDs
+in `theory` and use `{{ generated:theory }}`. For an analysis that uses another
+analysis, list qualified IDs in `analysis_dependencies` and render them with
+`{{ generated:analysis-dependencies }}`. Dependencies may cross algorithms. Use
+`{{ generated:analysis-dependents }}` to show the reverse links. For example,
+the [Lanczos analysis](algorithms/lanczos/analyses/exact.md) leads to CG,
+quadrature and matrix functions. List the dependency only on the consuming
+page. Keep theorem assumptions explicit in each application.
+
+On each applicable implementation model, set e.g.
+`analyses: [conjugate-gradient/perturbed]` in `arithmetic_models`.
+State the actual correspondence, parameter bounds and Lean sources in the
+model's result. The renderer adds links there and generates the reverse links
+under `{{ generated:analysis-applications }}` on the analysis page. A reverse
+link selects that model. Empty application sections disappear. Keep direct
+program guarantees on the implementation even when it links to an analysis.
 
 ## Choosing where a guarantee belongs
 
 A canonical URL is a stable navigation identity. It does not establish that its subject is
 a canonical mathematical algorithm. Only genuinely canonical mathematical methods get
-separate exact-arithmetic theory on their method pages. CG's mathematical iterate is an
+a separate exact-arithmetic analysis. CG's mathematical iterate is an
 example: implementation recurrences link to that analysis through correspondence results.
-PCG has its own mathematical hypotheses and analysis. An exact randomized estimator such as
-GN can also have mathematical probability bounds on its method page.
-
-Specific numerical algorithms keep their own analysis with their implementation. Shah's
-spectral-bisection solver is randomized and finite precision; its precision, probability,
-parameter choices and numerical error theorems belong on its implementation page. The
-spectral-bisection overview introduces the strategy and links to implementations. Do not
-create a fictional canonical exact solver just to fill a standard page template.
+PCG has its own mathematical hypotheses and analysis. Put guarantees for the
+mathematical method on its analysis page, including probability bounds for
+randomized methods and numerical bounds for specified recurrence models.
+Shah’s EIGH illustrates the distinction. Its shared analysis covers the machine
+assumptions and precision bounds. Each implementation explains how its program
+supplies the parameters and what the actual execution guarantees.
 
 Reusable mathematics belongs on theory pages. Task pages own discovery groups; the same
 method can appear in different groups under different tasks, with one stable method URL.
@@ -48,6 +74,18 @@ including $0$ for unused operations.
 
 ## Coverage and presentation are separate reviews
 
+When adding a method or moving a guarantee, update its entry in [the coverage
+review](coverage.md). Link the algorithm overview once and describe what its
+strongest displayed results establish. Place the entry under dedicated analyses
+when present, otherwise under overview results, implementation results or
+outlines, in that order. Distinguish exact output identities from error bounds.
+The content tests check the method list and which methods have analysis pages.
+
+The [map](map.md) derives locations from the selected library snapshot and
+rendered references. A selector with no results section cannot make a result
+visible. Check the map against the review after rebuilding, especially when
+implementations depend on certificates.
+
 The mathematical audit checks extraction, source identity, actual result placement and
 snapshot continuity. A result rendered anywhere in a selected page passes that placement
 check. This does not establish that the most important guarantees are prominent on the
@@ -68,8 +106,7 @@ Review each page's headline guarantees separately:
 6. Record incomplete model presentations explicitly. A placeholder does not imply missing
    mathematics; a ready page is not a claim that every proved model has been curated.
 
-The [presentation review](../docs/design/implementation-presentation-audit.md) records known
-gaps. Keep it separate from the [coverage report](../docs/design/mathematical-coverage-audit.md).
+The [reference pages and review procedure](../docs/design/implementation-presentation-audit.md) cover model choices, sampled algorithms and shared numerical analyses. Keep it separate from the [coverage report](../docs/design/mathematical-coverage-audit.md).
 The library-side [contributor guide](https://github.com/NLA-lib/NLAlib/blob/main/docs/contributing/explorer.md)
 describes source metadata, theorem scope and the publication handoff.
 
@@ -90,6 +127,10 @@ Write an introduction here. Ordinary Markdown lists, links, code, and $math$ wor
 ## Implementations
 
 {{ generated:implementations }}
+
+## Mathematical analyses
+
+{{ generated:analyses }}
 
 ## Mathematical background
 
@@ -266,9 +307,65 @@ the build. Metadata associations never establish an execution or accuracy guaran
 
 ## Structured implementations and results
 
-Lead a ready Ops implementation with a `::: implementation` block closed by `::: end-implementation`. Describe the actual program with `id`, `input`, `output`, `algorithm` and `algorithm_sources`. Give the model’s available cost bounds and cite their evidence in `cost_sources`. A program can be documented without an accuracy theorem. In that case omit the result label, assumptions, conclusion and theorem sources. The page shows the interface and available costs on their own.
+Start with the actual program, its models and evidence. Write a fresh
+`::: implementation` block closed by `::: end-implementation`. Put
+`schema: implementation/v1` first. Keep `id`, `label`, `title` and `models`
+at the root. Use the following groups both at the root for shared facts
+and under each model for its additions. Omit empty groups.
 
-For a proved main result, add `label: Main theorem`, a title naming the conclusion, its hypotheses, accuracy statement and sources. Existing `::: implementation-theorem` blocks continue to require a result.
+| Group | Fields |
+| --- | --- |
+| `contract` | `model_note`, `model_definition`, `certified_model`, `operation_guarantees` |
+| `procedure` | `input`, `output`, `computed_parameters`, `initialization`, `algorithm`, `algorithm_sources` |
+| `work` | `cost`, `resource_bounds`, `operation_measure`, `operations`, `other_work`, `flop_bound`, `work_breakdown_note` |
+| `space` | `peak_memory`, `peak_by_format`, `storage`, `memory`, `memory_notes` |
+| `evidence` | `cost_sources` for both work and space |
+| `result` | `assumptions`, `parameter_definitions`, `accuracy`, `finite_execution`, `precision_bound`, `precision_conditions`, `sources`, `corollary` |
+
+The primary procedure covers all declared models. Use `label: Main theorem`
+and a title for a proved main result. For a program with only cost evidence
+omit the label and result fields. Keep passes, product counts, draws and
+arithmetic separate. Use `space.storage` rows with `name`, `count` and
+`details` for scratch and output entries. See [LSQR](algorithms/lsqr/implementations/batched.md)
+and [Shah EIGH](algorithms/hermitian-spectral-bisection/implementations/shah-eigh.md).
+
+For a planned variant use `status: placeholder` with a short explanation.
+When a ready sibling covers it, put the sibling ID in `superseded_by`.
+The old route redirects when the successor is available in the pinned library.
+A genuinely different planned variant retains its own listing.
+
+A width-one link to the batched oracle can preserve a routine's mathematical
+specification. Publish its bounds on the same model when a Lean bridge
+establishes that correspondence. Use `work.resource_bounds` with named
+`count` and `guarantee` rows for the upper bounds. Retain primitive counts
+in `operations` and `other_work` for the derivation. Cite the linked
+implementation, correctness and cost results in their respective groups.
+Gate additional evidence and bounds with `if_declaration` so a snapshot
+without the link can still show the original analysis. Never transfer
+a pass count to another initializer solely by matching the recurrence.
+
+Place model-specific setup in `procedure.initialization`. It appears before
+the shared pseudocode. If the input changes across models, specify the
+complete input in each model and omit the common input. The viewer appends
+model-specific fields to shared ones. Use `operation_measure: instructions`
+with one row in instruction units for a single instruction bound.
+
+After the primary record use optional named Markdown sections. The renderer
+owns their labels and preserves published fragment links. Supported headings
+are `## @procedure`, `## @contract`, `## @resources`, `## @results`,
+`## @precision`, `## @definitions`, `## @guide`, `## @coverage` and
+`## @background`. Use `## @analysis <title>` for additional analysis and
+`## @variant <title>` for one secondary procedure with its own models.
+Never duplicate a top-level viewer heading. Keep prose outside the records
+in Markdown. YAML formatting inside a record is generated.
+
+Run from `explore/` to preview a deterministic reconstruction. Use
+`--write` after reviewing the diff. The command formats fields and checks
+their ownership. The site build checks the resolved mathematical evidence.
+
+```sh
+python3 refresh_implementation.py content/algorithms/lsqr/implementations/batched.md
+```
 
 Use `input` for caller-supplied data and controls. Give values chosen by the program in an optional `computed_parameters` table using the same named entries as inputs. Put parameters used only to state a guarantee in the result. Express the primary cost in terms of exposed dimensions and controls, with prices from the selected model. Substitute a theorem’s recommended schedule only in the corresponding specialization. A wrapper that chooses its own caps gives their formulas in terms of its public inputs.
 
@@ -340,67 +437,75 @@ Keep **Peak memory** visible when the theorem supplies a total. Start its Breakd
 Replace the placeholders with the selected program's objects and bounds. Share fields only when they describe every displayed model. Model-specific fields add to the shared content. Repeat the dense-kernel row once per abstract kernel, and the storage row once per format.
 
 ```yaml
+schema: implementation/v1
 id: <stable-anchor>
 label: Main theorem
 title: <mathematical conclusion>
-input:
-- name: <input symbol>
-  type: <type and dimensions>
-output:
-- name: <output symbol>
-  type: <type and dimensions>
-algorithm: |
-  <implementable pseudocode>
-algorithm_sources: [decl:<program>]
+procedure:
+  input:
+  - name: <input symbol>
+    type: <type and dimensions>
+  output:
+  - name: <output symbol>
+    type: <type and dimensions>
+  algorithm: |
+    <implementable pseudocode>
+  algorithm_sources: [decl:<program>]
 models:
   <model-id>:
-    algorithm: |
-      **Linked operations**
+    procedure:
+      algorithm: |
+        **Linked operations**
 
-      - <operation in pseudocode> → <concrete routine>
-    algorithm_sources: [decl:<link-table>, decl:<implementing-routine>]
-    assumptions: |
-      Fix <inputs, dimensions and applicable accuracy and probability requests>.
-      Choose <parameters> by <formula or schedule>. Assume <remaining hypotheses>.
-    accuracy: <returned objects, conclusion and applicable probability or acceptance condition>
-    work_breakdown_note: <explicit bound, derivation, and definitions for component counts>
-    operation_measure: work
-    operations:
-    - name: Total work
-      total: true
-      count: <whole-program work in terms of the inputs and supplied model prices>
-      unit: ops
-      guarantee: <which computations are included and how their costs add>
+        - <operation in pseudocode> → <concrete routine>
+      algorithm_sources: [decl:<link-table>, decl:<implementing-routine>]
+    work:
+      work_breakdown_note: <explicit bound, derivation, and definitions for component counts>
+      operation_measure: work
       operations:
-      - name: <abstract kernel>
-        charge: kernel
-        primitive: matrix-multiply
-        calls:
-          shape: <operand dimensions>
-          multiplicity: <calls at this shape, or count per variable-size node>
-          price: <work per call in the selected model>
-        count: <whole-algorithm work for this kernel>
+      - name: Total work
+        total: true
+        count: <whole-program work in terms of the inputs and supplied model prices>
         unit: ops
-        guarantee: <call shapes, assumed work per call and how the calls sum to this bound>
-      - name: Scalar arithmetic
-        charge: instructions
-        count: <whole-algorithm arithmetic in big O>
-        unit: ops
-        guarantee: <scope of the arithmetic charge>
+        guarantee: <which computations are included and how their costs add>
         operations:
-        - name: <scalar primitive>
-          primitive: <registered primitive id>
-          count: <whole-program call count or bound>
-          contract: <generic behavior or arithmetic guarantee>
-          guarantee: <basis for the count>
-    peak_by_format:
-    - name: <storage type>
-      holds: <contents>
-      peak: <peak live bound and units>
-    sources: [decl:<supporting-theorem>]
+        - name: <abstract kernel>
+          charge: kernel
+          primitive: matrix-multiply
+          calls:
+            shape: <operand dimensions>
+            multiplicity: <calls at this shape, or count per variable-size node>
+            price: <work per call in the selected model>
+          count: <whole-algorithm work for this kernel>
+          unit: ops
+          guarantee: <call shapes, assumed work per call and how the calls sum to this bound>
+        - name: Scalar arithmetic
+          charge: instructions
+          count: <whole-algorithm arithmetic in big O>
+          unit: ops
+          guarantee: <scope of the arithmetic charge>
+          operations:
+          - name: <scalar primitive>
+            primitive: <registered primitive id>
+            count: <whole-program call count or bound>
+            contract: <generic behavior or arithmetic guarantee>
+            guarantee: <basis for the count>
+    space:
+      peak_by_format:
+      - name: <storage type>
+        holds: <contents>
+        peak: <peak live bound and units>
+    evidence:
+      cost_sources: [decl:<resource-theorem>]
+    result:
+      assumptions: |
+        Fix <inputs, dimensions and applicable accuracy and probability requests>.
+        Choose <parameters> by <formula or schedule>. Assume <remaining hypotheses>.
+      accuracy: <returned objects, conclusion and applicable probability or acceptance condition>
+      sources: [decl:<supporting-theorem>]
 ```
 
-Omit the linked-operations list for an implementation with no replacements. Use only the cost rows applicable to the selected model. Software headlines in `software_data/implementation_theorems.yaml` use the same template and take their pseudocode from the pinned program record.
+Omit the linked-operations list for an implementation with no replacements. Use only the cost rows applicable to the selected model. Software headlines in `software_data/implementation_theorems.yaml` retain their separate flat input format.
 
 The `models` keys come from the page's `arithmetic_models`. Use `model_note` for a short identification of the signature or implementation beside the selector. When an implementation first appears in a later snapshot, identify its declaration with `requires_program` in the model's front matter. Where a library change affects an individual row or paragraph, `if_declaration` selects its `present` or optional `absent` value from the extraction. Use `finite_execution.source` and `finite_execution.statement` for a finite-execution theorem and its precise hypotheses and conclusion. A list supports several such guarantees in one model. Keep guarantees supported in every snapshot in `sources`. The selector affects its theorem, the Copy link action captures its selection, and all variants remain readable without JavaScript.
 
@@ -409,6 +514,32 @@ For a checked standard scalar model, `library_model` names the Lean `declaration
 `program` and the positive call `check`. The Library indicator appears when that evidence is
 in the snapshot. For a custom model, set `custom_model: true` and describe its extra primitives
 or supplied prices in `model_note`. The selector displays a warning icon beside its title.
+
+For an exact batched routine using the library’s dense spectral oracle, put
+the qualified Lean definition in both `implementation_declarations` and the
+model’s `signature_routine`. The renderer checks the routine type against the
+compiled operations, including the extra sampling primitive for Gaussian
+starts. State the pricing and assumptions in `operation_guarantees`. Reserve
+`custom_model` for a contract that needs additional assumptions or operations.
+In the same record put the routine first in `procedure.algorithm_sources`.
+Set `contract.certified_model` to the catalog profile and the Lean algorithm.
+Set `result.finite_execution` to the matching checked theorem and describe
+its admission and backend conditions. The renderer verifies the model
+constructors in the compiled result type against `certificate_model` in the
+library registry. A sampled profile requires both the tape extension and its
+base family. Older snapshots without the algorithm omit its certificate link.
+
+The Explorer adds a theorem to **Cost evidence** when its statement refers
+directly to both this algorithm certificate and `Ops.Algorithm.BoundedBy`.
+Each snapshot uses its own declaration index. Keep routine-level formulas
+and storage lemmas in `evidence.cost_sources`. The renderer suppresses a
+duplicate direct citation of an automatically discovered bound.
+
+See the [model audit](../docs/design/routine-operation-model-audit.md).
+
+An analysis that depends on a theorem absent from earlier snapshots can use
+`requires_certificate` with its qualified theorem name. Verify that all other
+referenced declarations exist in every snapshot with that theorem.
 
 ## Programs and models of an implementation page
 
@@ -432,10 +563,8 @@ differ, as for the two shifted QR programs. Present the general start in the lis
 certificate of a model starts from zero only, say so inside that model's block and list the
 general-start certificate under "Not yet presented".
 
-**Every non-placeholder page declares its models** in the header. Pages using
-structured implementation theorems place the selector in the theorem. Pages using
-page-wide model blocks place the generated selector first in a `## Model of arithmetic`
-section, directly after `## Algorithm`:
+**Every ready implementation declares its models** in the header.
+The primary record generates the selector. The model IDs must match.
 
 ```yaml
 arithmetic_models:
@@ -446,15 +575,6 @@ arithmetic_models:
   arithmetic: standard
   program: stored-scalar
 ```
-
-```markdown
-## Model of arithmetic
-
-{{ generated:arithmetic-model-selector }}
-```
-
-With several models this is a selector; with one it is a plain line in the same place. Under it
-the page links the definitions of the models and the other programs of the algorithm.
 
 **Names come from one vocabulary**, in `models.py`, shared with the badges and the search
 filters. `arithmetic` is `exact` (Exact arithmetic), `standard` (Standard rounding) or
@@ -481,9 +601,9 @@ Name the Lean program, say how it differs from the listing, then state its theor
 ::: end-model
 ```
 
-A model can have several blocks, for example one under Model of arithmetic for its assumptions
-and one under Accuracy. With several models every model needs at least one block; with one
-model no block is needed. The blocks accept the same theorem/definition blocks and generated
+Use model blocks only for supplementary material. If any are used on a
+multi-model page, include at least one for each model. Use `## @contract`
+for additional assumptions and `## @results` for supporting theorems. The blocks accept the same theorem/definition blocks and generated
 sections as the rest of the page. Opening a statement fragment without an explicit model selects
 its model and expands its containing disclosures. Without JavaScript, all model blocks remain
 readable with model headings.

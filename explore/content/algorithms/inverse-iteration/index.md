@@ -19,6 +19,10 @@ Shifted QR steps with one shift $\mu$ carry out inverse iteration on the last ro
 
 {{ generated:implementations }}
 
+## Mathematical analyses
+
+{{ generated:analyses }}
+
 ## Mathematical background
 
 {{ generated:theory }}

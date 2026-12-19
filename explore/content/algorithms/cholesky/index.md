@@ -12,9 +12,6 @@ theory:
 families:
 - matrix-factorizations
 library_results: false
-result_ids:
-- cholesky-existence
-- cholesky-backward-error
 ---
 
 Cholesky factorization writes $\mathbf A=\mathbf L\mathbf L^{\mathsf T}$ with a lower triangular factor. Positive-definite input has a positive factor diagonal; the zero-guarded semidefinite implementation also handles singular PSD input with nonnegative diagonal. The ordinary scalar implementation exposes exact, relative-rounding and guarded finite-range guarantees; the blocked implementation uses an actual LU-to-Cholesky adapter.
@@ -23,19 +20,13 @@ Cholesky factorization writes $\mathbf A=\mathbf L\mathbf L^{\mathsf T}$ with a 
 
 {{ generated:implementations }}
 
+## Mathematical analyses
+
+{{ generated:analyses }}
+
 ## Definition
 
 {{ statement:cholesky-factorization-d00946c1 }}
-
-
-
-## Mathematical guarantees
-
-{{ statement:cholesky-existence }}
-
-## Further results
-
-{{ generated:results }}
 
 ## Mathematical background
 

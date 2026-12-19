@@ -20,8 +20,7 @@ search_aliases:
 - QR factorization
 source_guides:
 - docs/algorithms/Gram-Schmidt.md
-result_ids:
-- gram-schmidt
+library_results: false
 ---
 
 Gram–Schmidt constructs orthogonal columns by subtracting projections onto earlier basis columns. The mathematical construction permits dependent input columns: the corresponding output column is zero, while the nonzero output columns form an orthonormal basis of the input range.
@@ -36,15 +35,13 @@ For reflector and rotation approaches, see [QR factorization](/explore/algorithm
 
 {{ generated:implementations }}
 
+## Mathematical analyses
+
+{{ generated:analyses }}
+
 ## Definition
 
 {{ statement:nlalib-gramschmidtq-47fa9a99 }}
-
-
-
-## Results
-
-{{ generated:results }}
 
 ## Used by other algorithms
 

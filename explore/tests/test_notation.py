@@ -25,6 +25,13 @@ class NotationTests(unittest.TestCase):
         self.assertFalse(diagnostics(r'$\operatorname{Ax}(b)+\mathbb{A}$',roles))
         self.assertFalse(diagnostics('$Ax=b$'))
 
+    def test_preserve_lean_identifiers_in_text(self):
+        symbols = {'matrices': ['L', 'U', 'A']}
+        source = r'$\texttt{luLower}(A),\mathtt{luUpper}(A)$'
+        fixed = normalize(source, symbols)
+        self.assertEqual(fixed, r'$\texttt{luLower}(\mathbf{A}),\mathtt{luUpper}(\mathbf{A})$')
+        self.assertFalse(diagnostics(fixed, symbols))
+
     def test_explicit_migration_preserves_scalars_code_and_fonts(self):
         source=r'$A x=b,\quad k=1,\quad \mathbb P,\quad \mathbf x^{\mathsf H}$. `$Ax=b$`'
         fixed=normalize(source,{'matrices':['A'],'vectors':['x','b']})

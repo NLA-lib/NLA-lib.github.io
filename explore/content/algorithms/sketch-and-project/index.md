@@ -5,8 +5,6 @@ id: sketch-and-project
 title: Sketch-and-project
 summary: Project an iterate onto a sketched system of equations.
 status: outline
-result_ids:
-- sketch-and-project
 theory:
 - subspaces
 - sketching-theory
@@ -15,9 +13,13 @@ theory:
 
 {{ statement:sketch-and-project-45ab3f30 }}
 
-## Results
+## Implementations
 
-{{ generated:results }}
+{{ generated:implementations }}
+
+## Mathematical analyses
+
+{{ generated:analyses }}
 
 ## Mathematical background
 

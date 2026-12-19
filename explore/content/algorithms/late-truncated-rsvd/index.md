@@ -14,6 +14,15 @@ theory:
 - randomized-low-rank-theory
 uses:
 - randomized-svd
+implementation_groups:
+- title: Randomized SVD with late truncation
+  summary: Draw the starting block before the first query. Return two low-rank factors.
+  implementations:
+  - gaussian
+  - standard
+  execution_labels:
+    gaussian: Gaussian tape
+    standard: Supplied sketch
 ---
 
 {{ statement:late-truncated-rsvd-e8701eac }}
@@ -22,12 +31,9 @@ uses:
 
 {{ generated:implementations }}
 
-## Mathematical guarantees
+## Mathematical analyses
 
-{{ statement:nlalib-frobnorm-sub-truncatedsvd-rsvd-sq }}
-
-
-
+{{ generated:analyses }}
 
 ## Components
 

@@ -22,6 +22,10 @@ PLUQ factorization permits both row and column exchanges during elimination. The
 
 Complete pivoting scans the active square for its first maximum. Rook pivoting alternates active column and row scans with a proved finite bound. Both implementation pages expose exact and standard-rounding models of the actual same scalar listing, with singular and empty inputs included. Selection rules, arithmetic hypotheses, componentwise error, and actual work and storage bounds belong to those pages.
 
+## Mathematical analyses
+
+{{ generated:analyses }}
+
 ## Mathematical background
 
 {{ generated:theory }}

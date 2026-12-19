@@ -6,6 +6,8 @@ from pathlib import Path
 
 import yaml
 
+import implementation_schema as schema
+
 from cg_presentation import disclosure, mathematics
 from rendering import inline_title
 
@@ -106,6 +108,58 @@ def model_available(model, declarations):
     return True
 
 
+def fixed_profile(signature, record, declarations, profile):
+    """Match the model argument of Ops.Algorithm, including Lean's field notation."""
+    result = re.search(r': Ops\.Algorithm (\(.+)', signature)
+    if not result:
+        return None
+    depth = 0
+    for end, char in enumerate(result[1]):
+        depth += (char == '(') - (char == ')')
+        if depth == 0:
+            break
+    else:
+        return None
+    term = result[1][:end + 1]
+    deps = set(record.get('statement_dependencies', []))
+    head = re.match(r'\(([\w.]+)', term)
+    if head:
+        # A named specialization can close over the input layout and prices.
+        alias = 'NLAlib.' + head[1]
+        model = declarations.get(alias, {})
+        if alias in deps and model.get('kind') == 'def' and not model.get('admission_reported'):
+            if 'Ops.AccessModel ' in model.get('signature', '') and not model.get('certificate_profiles'):
+                deps = set(model.get('proof_or_value_dependencies', []))
+                term = None
+    for name in deps:
+        entry = declarations.get(name, {}).get('certificate_profiles', {}).get(profile)
+        if not entry:
+            continue
+        summary, constructors = entry
+        if not set(constructors) <= deps:
+            continue
+        if any(declarations.get(c, {}).get('admission_reported') for c in constructors):
+            continue
+        if term is None:
+            # A composed access model must use exactly the registered constructors.
+            actual = {c for c in deps if declarations.get(c, {}).get('certificate_profiles')}
+            if actual == set(constructors):
+                return profile, summary
+            continue
+        base = constructors[-1].removeprefix('NLAlib.')
+        # Lean prints either the qualified model or a prices argument followed by .model.
+        base_pattern = re.escape(base)
+        if base.endswith('.model'):
+            base_pattern += r'|\w+\.model'
+        pattern = r'\((?:' + base_pattern + r') [^()]+\)'
+        if len(constructors) == 2:
+            extension = re.escape(constructors[0].split('.')[-1])
+            pattern = r'\(' + pattern + r'\.' + extension + r' \w+\)'
+        if re.fullmatch(pattern, term):
+            return profile, summary
+    return None
+
+
 def certified_profile(binding, declarations, algorithm_sources, legacy_profiles=None):
     """Resolve the result type of a compiled Ops.Algorithm, following a direct model alias."""
     profile, certificate = binding['profile'], binding['algorithm']
@@ -115,10 +169,15 @@ def certified_profile(binding, declarations, algorithm_sources, legacy_profiles=
     if not record:
         return None
     signature = ' '.join(record.get('signature', '').split()).replace('NLAlib.', '')
-    match = re.search(r': Ops\.Algorithm \(([\w.]+)', signature)
+    match = re.search(r': Ops\.Algorithm \(+([\w.]+)', signature)
     if not match or record.get('admission_reported') or record.get('kind') != 'def':
         raise ValueError(f'{certificate} must be a compiled Ops.Algorithm')
     routines = {ref.removeprefix('decl:') for ref in algorithm_sources if ref.startswith('decl:')}
+    fixed = fixed_profile(signature, record, declarations, profile)
+    if fixed:
+        if not algorithm_sources or algorithm_sources[0].removeprefix('decl:') not in record.get('statement_dependencies', []):
+            raise ValueError(f'{certificate} must certify the first cited implementation')
+        return fixed
     if not routines.intersection(record.get('proof_or_value_dependencies', [])):
         raise ValueError(f'{certificate} must use a cited implementation of this result')
     name = 'NLAlib.' + match[1]
@@ -134,6 +193,31 @@ def certified_profile(binding, declarations, algorithm_sources, legacy_profiles=
     if required not in record.get('statement_dependencies', []):
         raise ValueError(f'{certificate} must assume {required} for {profile}')
     return profile, summary
+
+
+def spectral_oracle_signature(routine, declarations):
+    """Check the compiled operation type, independently of any whole-run certificate."""
+    core = 'NLAlib.Ops.RealKernels.DenseSpectralOracleOp'
+    access = 'NLAlib.Ops.RealKernels.denseSpectralOracle'
+    sampled = 'NLAlib.LowRank.Gaussian.Operation'
+    def signature(name):
+        record = declarations.get(name, {})
+        if record.get('admission_reported'):
+            raise ValueError(f'uncertified operation signature for {name}')
+        return ' '.join(record.get('signature', '').replace('NLAlib.', '').split())
+
+    def uses(name, dependencies):
+        return dependencies <= set(declarations.get(name, {}).get('proof_or_value_dependencies', []))
+
+    sig = signature(routine)
+    op = sampled if sig.endswith('Ops.Routine LowRank.Gaussian.Operation Ops.CmpTst') else core
+    if (declarations.get(routine, {}).get('kind') != 'def'
+            or not sig.endswith('Ops.Routine ' + op.removeprefix('NLAlib.') + ' Ops.CmpTst')
+            or 'Ops.AccessModel Ops.RealKernels.DenseSpectralOracleOp Ops.CmpTst ' not in signature(access)
+            or not uses(core, {'NLAlib.Ops.BatchedOperatorOp', 'NLAlib.Ops.RealKernels.DenseSpectralOp'})
+            or (op == sampled and not uses(sampled, {core, 'NLAlib.Ops.SampleOp'}))):
+        raise ValueError(f'{routine} must use the compiled dense spectral oracle signature')
+    return op, access
 
 
 def selector_model_label(model, declarations):
@@ -233,12 +317,46 @@ def theorem_data(body, declarations=()):
                 entry['count'] = parent
             apply_group_bounds(entry.get('operations', []), entry.get('count'))
 
-    data = resolve(yaml.safe_load(body))
+    data = resolve(schema.load(body))
     if isinstance(data, dict) and isinstance(data.get('models', {}), dict):
         for variant in [data, *data.get('models', {}).values()]:
             if isinstance(variant, dict) and isinstance(variant.get('operations'), list):
                 apply_group_bounds(variant['operations'])
     return data
+
+
+def certified_bounds(algorithm, declarations):
+    """Find additional bounds from theorem statements in this library snapshot."""
+    if not isinstance(declarations, dict):
+        return []
+    bounds = []
+    for name in declarations.get(algorithm, {}).get('statement_callers', []):
+        record = declarations.get(name, {})
+        deps = record.get('statement_dependencies', [])
+        if (record.get('kind') == 'theorem' and algorithm in deps
+                and 'NLAlib.Ops.Algorithm.BoundedBy' in deps):
+            bounds.append(name)
+    return bounds
+
+
+def model_evidence(data, model, declarations, legacy_profiles=None):
+    """Describe only the evidence attached to this model in the primary record."""
+    variant = data.get('models', {}).get(model['id'], {})
+    effective = data | variant
+    binding = effective.get('certified_model')
+    notes = []
+    if binding and certified_profile(binding, declarations, effective.get('algorithm_sources', []),
+                                     legacy_profiles):
+        notes.append(binding['profile'])
+        if certified_bounds(binding['algorithm'], declarations):
+            notes.append('additive bound')
+    elif model.get('custom_model'):
+        notes.append('custom contract')
+    elif model.get('library_model'):
+        notes.append('library primitives')
+    if any(list(finite_entries(part, declarations)) for part in (data, variant)):
+        notes.append('finite execution')
+    return ' · '.join(notes)
 
 
 def source_refs(text, declarations=(), models=(), legacy_profiles=None):
@@ -251,6 +369,8 @@ def source_refs(text, declarations=(), models=(), legacy_profiles=None):
             binding = section.get('certified_model')
             if binding and binding['algorithm'] in declarations and (legacy_profiles is None or binding['profile'] in legacy_profiles):
                 yield 'decl', binding['algorithm']
+                for bound in certified_bounds(binding['algorithm'], declarations):
+                    yield 'decl', bound
             for field in ('algorithm_sources', 'cost_sources', 'sources'):
                 for ref in section.get(field, []):
                     kind, name = ref.split(':', 1)
@@ -311,7 +431,7 @@ def operation_contracts(rows, markdown, inline, *, prices=False, show_usage=True
     return ''.join(items)
 
 
-def render(body, page, markdown, evidence, declarations=(), *, primary=False, optional_result=False, legacy_profiles=None):
+def render(body, page, markdown, evidence, declarations=(), *, primary=False, optional_result=False, legacy_profiles=None, secondary=False, analysis_link=None):
     def require(condition, message):
         if not condition:
             raise ValueError(f'{page.source}: implementation theorem {message}')
@@ -387,6 +507,7 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
             require(not total or (entry['total'] is True and children_key in entry),
                     'a total must contain its component operations')
             if notes_key == 'guarantee':
+                require(entry.get('name') not in schema.MEMORY_ROWS, 'memory counts belong in storage')
                 require(string(entry.get(notes_key)), 'each operation needs a guarantee')
             for key in ('count', notes_key):
                 require(key not in entry or string(entry[key]), f'{key} must be text')
@@ -517,12 +638,21 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
             parts.append(disclosure(contents, declaration['id'].removeprefix('NLAlib.')))
         return ''.join(parts)
 
+    def priced_total(ops):
+        return len(ops) == 1 and ops[0].get('total') and 'unit' in ops[0]
+
+    def single_work_bound(data):
+        ops = data.get('operations', [])
+        return (data.get('operation_measure') == 'instructions' and isinstance(ops, list)
+                and len(ops) == 1 and isinstance(ops[0], dict) and ops[0].get('unit') == 'instructions'
+                and set(ops[0]) == {'name', 'count', 'unit', 'guarantee'})
+
     def sections(data):
         content = {}
         for key in ('input', 'output', 'computed_parameters'):
             if key in data:
                 content[key] = interface(key.replace('_', ' ').title(), data[key])
-        for key in ('assumptions', 'accuracy', 'cost', 'algorithm', 'memory_notes', 'model_note'):
+        for key in ('assumptions', 'accuracy', 'cost', 'initialization', 'algorithm', 'memory_notes', 'model_note'):
             if key in data:
                 require(string(data[key]), f'{key} must be Markdown text')
                 content[key] = markdown(data[key])
@@ -532,12 +662,12 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
                 require(string(definition.get('description')) and isinstance(definition.get('operations'), list),
                         'a structured model definition needs a description and operations')
                 body = markdown(definition['description'])
-                for row in definition['operations']:
-                    require(isinstance(row, dict) and all(string(row.get(key)) for key in ('name', 'price', 'guarantee')),
+                for operation in definition['operations']:
+                    require(isinstance(operation, dict) and all(string(operation.get(key)) for key in ('name', 'price', 'guarantee')),
                             'a model operation needs its name, price and guarantee')
                     body += ('<section class="explorer-card model-operation"><h3 class="explorer-card-title">' +
-                             inline(row['name']) + '</h3><p class="model-call-price">Work per call · ' +
-                             inline(row['price']) + '</p>' + markdown(row['guarantee']) + '</section>')
+                             inline(operation['name']) + '</h3><p class="model-call-price">Work per call · ' +
+                             inline(operation['price']) + '</p>' + markdown(operation['guarantee']) + '</section>')
             else:
                 require(string(definition), 'model definition must be Markdown or a structured definition')
                 body = markdown(definition)
@@ -562,11 +692,14 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
                 bound = bound['bound']
             require(string(bound), 'peak_memory must give an inline bound')
             peak = inline(bound)
+        if 'resource_bounds' in data:
+            require('other_work' in data and data.get('cost_sources'),
+                    'resource bounds need oracle work and cost evidence')
         if 'other_work' in data:
             require('operations' in data, 'other work needs an operations table')
         if 'operation_measure' in data:
-            require(data['operation_measure'] == 'work' and 'operations' in data,
-                    'operation_measure must be work and accompany an operations table')
+            require(('operations' in data and data['operation_measure'] == 'work') or single_work_bound(data),
+                    'operation_measure needs a work table or a single instruction bound')
         if 'operations' in data:
             ops = data['operations']
             amount = 'Total work' if data.get('operation_measure') == 'work' else 'Count'
@@ -593,14 +726,34 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
                 remaining = {'name': 'Other work', **other}
                 if rest:
                     remaining['operations'] = rest
-                ops = [{'name': 'Total work', 'total': True, 'count': ' + '.join([*terms, other['count']]),
-                        'guarantee': data['cost'], 'operations': [*queries, remaining]}]
-                content.pop('cost')
+                ops = [*queries, remaining]
             content['operation_contracts'] = operation_contracts(ops, markdown, inline)
             introduction = content.pop('cost', '') if len(ops) == 1 and ops[0].get('total') else ''
             costs = breakdown(ops, ('Operation', amount), children_key='operations', notes_key='guarantee',
                               introduction=introduction)
-            if resource_headlines and len(ops) == 1 and ops[0].get('total') and 'unit' in ops[0]:
+            if 'other_work' in data:
+                # The components have distinct units. Show each count once above its derivation.
+                if 'resource_bounds' in data:
+                    bounds = data['resource_bounds']
+                    require(isinstance(bounds, list) and bounds and all(
+                        isinstance(item, dict) and set(item) == {'name', 'count', 'guarantee'}
+                        and all(string(value) for value in item.values()) for item in bounds)
+                        and len({item['name'] for item in bounds}) == len(bounds),
+                        'resource bounds need unique names, counts and explanations')
+                    headline = table('Resource bounds', ('Resource', 'Upper bound'), [
+                        row(inline(item['name']), inline(item['count'])) for item in bounds])
+                    costs = ''.join('<p><strong>' + inline(item['name']) + '</strong> ' +
+                                    inline(item['guarantee']) + '</p>' for item in bounds) + costs
+                else:
+                    headline = '<p>' + ' · '.join(inline(term) for term in [*terms, other['count']]) + '</p>'
+                content['cost'] = ('<div class="theorem-total-work">' + headline +
+                                   markdown(data['cost']) + '</div>' + section_breakdown(costs))
+            elif single_work_bound(data):
+                entry = ops[0]
+                content['cost'] = ('<div class="theorem-total-work"><p>' + inline(entry['count']) + ' ' +
+                                   inline(entry['unit']) + '</p>' + content.get('cost', '') + '</div>' +
+                                   section_breakdown(markdown(entry['guarantee'])))
+            elif priced_total(ops):
                 total = ops[0]
                 flop_bound = data.get('flop_bound')
                 if flop_bound is not None:
@@ -641,15 +794,9 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
                 contents += buffers(data['memory'])
             if peak:
                 notes = content.pop('memory_notes', '')
-                if resource_headlines:
-                    if contents:
-                        contents = section_breakdown(contents)
-                    contents = '<p>' + (html.escape(peak_title) + ' ' if isinstance(data.get('peak_memory'), dict) else '') + peak + '</p>' + notes + contents
-                else:
-                    if notes:
-                        contents = '<div class="theorem-cost-detail">' + notes + '</div>' + contents
-                    summary = disclosure_row(peak_title, peak, contents, group=True) if contents else row(peak_title, peak)
-                    contents = table('Peak memory', columns, [summary], nested=True)
+                if contents:
+                    contents = section_breakdown(contents)
+                contents = '<p>' + (peak_title + ' ' if isinstance(data.get('peak_memory'), dict) else '') + peak + '</p>' + notes + contents
             content['memory'] = '<div class="theorem-cost-breakdown">' + contents + '</div>'
         listed = set()
         if 'cost_sources' in data:
@@ -674,9 +821,6 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
     require(isinstance(data, dict), 'needs a mapping')
     id_, title = data.get('id'), data.get('title')
     require(string(id_) and re.fullmatch(r'[a-z0-9][a-z0-9-]*', id_), 'needs a valid id')
-    resource_headlines = page.meta.get('algorithm') in {
-        'hermitian-spectral-bisection', 'complex-schur-spectral-subdivision', 'qr-iteration',
-    }
     variants = data.get('models', {})
     require(isinstance(variants, dict) and all(isinstance(v, dict) for v in variants.values()), 'models must be mappings')
     has_result = (not optional_result or primary or 'label' in data or
@@ -691,10 +835,12 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
     require(string(statement_kind), 'label must be text')
     statement_kind = statement_kind.strip()
     primary = primary or statement_kind == 'Main theorem'
-    fields = {*FIELDS, 'computed_parameters', 'cost_sources', 'parameter_definitions', 'algorithm', 'algorithm_sources', 'operations', 'operation_guarantees', 'operation_measure', 'flop_bound', 'work_breakdown_note', 'other_work', 'storage', 'memory', 'peak_memory', 'peak_by_format', 'memory_notes', 'sources', 'finite_execution', 'model_note', 'model_definition', 'certified_model', 'precision_bound', 'precision_conditions', 'corollary'}
+    fields = {*FIELDS, 'initialization', 'computed_parameters', 'cost_sources', 'parameter_definitions', 'algorithm', 'algorithm_sources', 'operations', 'resource_bounds', 'operation_guarantees', 'operation_measure', 'flop_bound', 'work_breakdown_note', 'other_work', 'storage', 'memory', 'peak_memory', 'peak_by_format', 'memory_notes', 'sources', 'finite_execution', 'model_note', 'model_definition', 'certified_model', 'precision_bound', 'precision_conditions', 'corollary'}
     require(set(data) <= fields | {'id', 'title', 'label', 'models'}, 'contains an unknown field')
     common = sections(data)
     models = {model['id']: model for model in page.meta.get('arithmetic_models', [])}
+    if schema.structured(body):
+        schema.validate_models(data, set(models), secondary=secondary)
     require(isinstance(variants, dict) and variants.keys() <= models.keys(), 'uses an unknown arithmetic model')
     if not variants and len(models) == 1:
         variants = {next(iter(models)): {}}
@@ -718,6 +864,20 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
     # The selected operation model owns its guarantees even when the program has no result.
     certified = {}
     for key, parts in panels.items():
+        original_note = parts.get('model_note', '')
+        if routine := models[key].get('signature_routine'):
+            op, access = spectral_oracle_signature(routine, declarations)
+            name = 'Dense spectral operations and batched matrix access'
+            if op == 'NLAlib.LowRank.Gaussian.Operation':
+                name += ' with a sampling tape'
+            base = declarations[access].get('operation_model_profile')
+            base_url = (f'/explore/operation-models/{base[0]}/' if base
+                        else f'/explore/library/declarations/{access}/')
+            parts['model_note'] = (f'<p><a href="/explore/library/declarations/{op}/">{name}</a>'
+                                   f' · <a href="{html.escape(base_url, quote=True)}">Base access model</a></p>'
+                                   '<p>Each batch counts as one pass, even at width zero. Each column counts '
+                                   'as one product in its direction. A joint batch fixes both inputs before '
+                                   'either answer is available.</p>' + parts.get('model_note', ''))
         if 'operation_signature' in models[key]:
             validate_inventory(variants[key].get('operations', data.get('operations', [])),
                                models[key]['operation_signature'])
@@ -732,13 +892,25 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
                         if isinstance(declarations, dict) else None)
             if verified:
                 profile = verified
+                if models[key].get('signature_routine'):
+                    require(implementations[0] == 'decl:' + routine, 'signature and certificate must use the same routine')
+                    parts['model_note'] = original_note
                 certified[key] = binding['algorithm']
                 sources.add(binding['algorithm'])
+                listed = set(data.get('cost_sources', [])) | set(variants[key].get('cost_sources', []))
+                bounds = ['decl:' + name for name in certified_bounds(certified[key], declarations)
+                          if 'decl:' + name not in listed]
+                if bounds:
+                    parts['cost_sources'] = parts.get('cost_sources', '') + render_sources(bounds)
         if profile and profile[1]:
-            if parts.get('model_note') and parts.get('algorithm'):
-                parts['algorithm'] += parts['model_note']
+            note = parts.get('model_note', '')
+            if note and parts.get('algorithm'):
+                parts['algorithm'] += note
+                note = ''
             parts['model_note'] = ('<p>' + html.escape(profile[1]) + ' <a href="/explore/operation-models/' +
-                                   html.escape(profile[0], quote=True) + '/">Model details</a></p>')
+                                   html.escape(profile[0], quote=True) + '/">Model details</a></p>' + note)
+            if variants[key].get('operation_guarantees'):
+                parts['model_note'] += markdown(variants[key]['operation_guarantees'])
         if key in certified:
             parts['model_note'] += '<p><a href="/explore/library/declarations/' + html.escape(certified[key], quote=True) + '/">Lean algorithm certificate</a></p>'
         if 'model_definition' in variants[key]:
@@ -761,8 +933,8 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
     control = ''
     if variants:
         labels = {key: selector_model_label(models[key], declarations) for key in variants}
-        for key, certificate in certified.items():
-            labels[key] += ' <span class="theorem-model-origin" title="' + html.escape(certificate) + '">Library model</span>'
+        for key in certified:
+            labels[key] += ' <span class="theorem-model-origin" title="Certified library model">Library</span>'
         model_names = ' / '.join(labels.values())
         if len(variants) > 1:
             choices = ''.join('<li><label><input class="visually-hidden" type="radio" name="model-' + id_ + '" value="' + key + '"' +
@@ -791,14 +963,15 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
 
     fixed_fields = {'operation-model', 'operation-guarantees', 'algorithm', 'cost', 'operation-counts', 'memory'}
 
-    def field(key, title, content, *, level=3, opened=False):
+    def field(key, title, content, *, level=3, opened=False, model=None):
         if not content:
             return ''
-        heading = 'h' + str(level)
+        heading = 'h' + str(level + int(secondary))
         label = '<' + heading + '>' + title + '</' + heading + '>'
-        attributes = ' class="theorem-field theorem-' + key + '" id="' + id_ + '-' + key + '"'
+        anchor = id_ + '-' + key + ('-' + model if model else '')
+        attributes = ' class="theorem-field theorem-' + key + '" id="' + anchor + '"'
         body = '<div class="theorem-field-body">' + content + '</div>'
-        if resource_headlines and key in fixed_fields:
+        if key in fixed_fields:
             return '<section' + attributes + '>' + label + body + '</section>'
         return ('<details' + attributes + (' open' if opened else '') + '>'
                 '<summary>' + label + '</summary>' + body + '</details>')
@@ -814,20 +987,29 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
                        algorithm_part('output', 'Output', field_content('output')))
     algorithm = '<div class="theorem-interface">' + interface_parts + '</div>'
     algorithm += algorithm_part('computed-parameters', 'Computed internally', field_content('computed_parameters'))
+    algorithm += algorithm_part('initialization', 'Initialization', field_content('initialization'))
     algorithm += algorithm_part('pseudocode', 'Pseudocode', field_content('algorithm'))
     contract_body = field_content('operation_contracts')
     # Keep a custom contract inside its model's panel so the library selection
     # cannot display an empty contracts heading.
     if panels and any('operation_contracts' not in parts for parts in panels.values()):
-        for parts in panels.values():
+        for model, parts in panels.items():
             if contracts := parts.pop('operation_contracts', ''):
-                parts['model_note'] = parts.get('model_note', '') + disclosure(contracts, 'Operation contracts')
+                parts['model_note'] = parts.get('model_note', '') + field(
+                    'operation-guarantees', 'Operation contracts', contracts, model=model)
         contract_body = common.get('operation_contracts', '')
     guarantees = field('operation-guarantees', 'Operation contracts', contract_body)
     operation_model = field('operation-model', 'Operation model', control + field_content('model_note') + guarantees,
                             level=2, opened=True)
-    operations = field('operation-counts', 'Total work' if resource_headlines else 'Operations', field_content('cost'), opened=True)
-    memory = field('memory', 'Peak memory' if resource_headlines else 'Memory', field_content('memory', 'memory_notes'), opened=True)
+    work = field_content('cost')
+    memory_body = field_content('memory', 'memory_notes')
+    priced = [part for part in [data, *variants.values()] if part.get('operations')]
+    total = priced and all(priced_total(part['operations']) or single_work_bound(part) or
+                           'other_work' in part for part in priced)
+    memory_records = [part for part in [data, *variants.values()] if {'storage', 'memory', 'peak_memory', 'peak_by_format'} & part.keys()]
+    peak = memory_records and all('peak_memory' in part or 'peak_by_format' in part for part in memory_records)
+    operations = field('operation-counts', 'Total work' if total else 'Operations', work)
+    memory = field('memory', 'Peak memory' if peak else 'Memory', memory_body)
     cost_evidence = field('cost-sources', 'Cost evidence', field_content('cost_sources'))
     costs = field('cost', 'Costs', operations + memory + cost_evidence, level=2, opened=True)
     hypotheses = '<div id="' + id_ + '-assumptions">' + field_content('assumptions') + '</div>'
@@ -855,9 +1037,16 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
     result = scope + operation_model + field('algorithm', 'Algorithm', algorithm, level=2, opened=True) + costs
     if not has_result:
         return result + '</div>', id_, sources
-    result += ('<section class="implementation-results" aria-labelledby="' + id_ + '-results"><h2 id="' +
-               id_ + '-results">Results</h2>' + result_header(id_, statement_kind, title) + guarantee +
-               field('sources', 'Lean statements and details', field_content('sources'), level=4) + '</article>')
+    heading = 'h3' if secondary else 'h2'
+    if analysis_link and not secondary:
+        for model, parts in panels.items():
+            refs = models[model].get('analyses', [])
+            if refs:
+                links = ', '.join(analysis_link(ref) for ref in refs)
+                parts['analyses'] = '<p>See ' + links + ' for the mathematical analysis.</p>'
+    result += ('<section class="implementation-results" aria-labelledby="' + id_ + '-results"><' + heading + ' id="' +
+               id_ + '-results">Results</' + heading + '>' + result_header(id_, statement_kind, title) + guarantee +
+               field('sources', 'Lean statements and details', field_content('sources'), level=4) + field_content('analyses') + '</article>')
 
     corollaries = [(model, section['corollary']) for model, section in [(None, data), *variants.items()]
                    if 'corollary' in section]

@@ -14,16 +14,6 @@ uses:
 families:
 - residual-minimization-methods
 library_results: false
-result_ids:
-- gmres-optimality
-- gmres-petrov-galerkin
-- gmres-polynomial-bound
-- gmres-diagonalizable-bound
-- gmres-field-of-values-bound
-- gmres-finite-termination
-- gmres-arnoldi
-- gmres-givens
-- gmres-residual-estimate
 ---
 
 Minimize the residual over a Krylov space for a general square system.
@@ -32,23 +22,17 @@ Minimize the residual over a Krylov space for a general square system.
 
 {{ generated:implementations }}
 
+## Mathematical analyses
+
+{{ generated:analyses }}
+
 ## Definition
 
 {{ statement:gmres-7d1681b7 }}
 
-
-
 ## Components
 
 {{ generated:components }}
-
-## Mathematical guarantees
-
-{{ statement:gmres-optimality }}
-
-## Further results
-
-{{ generated:results }}
 
 ## Mathematical background
 

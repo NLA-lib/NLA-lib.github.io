@@ -18,10 +18,6 @@ theory:
 - spectral-theory
 - perturbation-theory
 - pseudospectral-shattering
-result_ids:
-- shifted-qr-ritz-dichotomy
-- shifted-qr-normal-decoupling
-- shifted-qr-rapid-decoupling
 uses:
 - qr
 - hessenberg-reduction
@@ -37,6 +33,10 @@ Banks, Garza-Vargas and Srivastava (BGS) choose shifts that drive a subdiagonal 
 {{ generated:implementations }}
 
 The [BGS III small-block solver](/explore/algorithms/inverse-iteration/implementations/small-eig/) uses randomized inverse iteration. BGS II can call it on terminal blocks and when choosing shifts. Dense Schur combines these programs with a perturbation and a Hessenberg reduction to handle a general dense input.
+
+## Mathematical analyses
+
+{{ generated:analyses }}
 
 ## Outline shared by the programs
 
@@ -56,12 +56,6 @@ For multiple shifts $s_1,\ldots,s_k$, the shift polynomial is $p(z)=\prod_{j=1}^
 ## Components
 
 {{ generated:components }}
-
-## Results
-
-The results cover decoupling for normal and conditioned nonnormal matrices, and the alternative between accurate Ritz values and early decoupling.
-
-{{ generated:results }}
 
 ## Source guide
 

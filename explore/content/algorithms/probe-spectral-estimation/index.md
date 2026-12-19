@@ -5,10 +5,6 @@ id: probe-spectral-estimation
 title: Probe spectral estimation
 summary: Estimate a Hermitian matrix spectral measure with isotropic random probes.
 status: outline
-result_ids:
-- probe-spectral-measure-unbiased
-- spectral-density-kolmogorov-tail
-- spectral-density-lipschitz-tail
 theory:
 - spectral-theory
 - probability
@@ -17,9 +13,13 @@ theory:
 
 {{ statement:probe-spectral-estimation-b414dcaf }}
 
-## Results
+## Implementations
 
-{{ generated:results }}
+{{ generated:implementations }}
+
+## Mathematical analyses
+
+{{ generated:analyses }}
 
 ## Mathematical background
 

@@ -1,6 +1,7 @@
 """The Markdown/metadata boundary owns routes, associations, and source fidelity."""
 import json
 import hashlib
+import re
 from pathlib import Path
 import tempfile
 import unittest
@@ -50,6 +51,97 @@ class MarkdownExplorerTests(unittest.TestCase):
 
     def page(self, path, body='Some authored prose.', **meta):
         (self.content / path).write_text('---\n' + yaml.safe_dump(meta) + '---\n' + body)
+
+    def test_analysis_routes_and_model_backlinks(self):
+        for algorithm in ['lanczos', 'lanczos-fa']:
+            self.page('fa.md' if algorithm == 'lanczos-fa' else 'lanczos.md', '{{ generated:analyses }}', kind='algorithm', id=algorithm, title=algorithm)
+            self.page(algorithm + '-exact.md', '{{ generated:analysis-applications }}', kind='analysis',
+                      id='exact', algorithm=algorithm, title=algorithm + ' exact')
+        self.page('ordinary.md', 'An implementation.', kind='implementation', id='ordinary',
+                  algorithm='lanczos', title='Ordinary Lanczos', arithmetic_models=[
+                      dict(id='exact', arithmetic='exact', analyses=['lanczos/exact']),
+                      dict(id='other', title='Other model', requires_program='NLAlib.Other',
+                           analyses=['lanczos/exact'])])
+        explorer = Explorer(self.site, self.content)
+        exact = explorer.pages['analysis:lanczos/exact']
+        self.assertEqual(exact.url, '/explore/algorithms/lanczos/analyses/exact/')
+        self.assertIn(exact.url, explorer.render_body(explorer.pages['algorithm:lanczos']))
+        links = explorer.render_body(exact)
+        self.assertIn('/implementations/ordinary/?model=exact', links)
+        self.assertNotIn('?model=other', links)
+        self.assertNotIn('ordinary', explorer.render_body(explorer.pages['analysis:lanczos-fa/exact']))
+
+    def test_unpublished_analysis_is_hidden_on_older_snapshots(self):
+        self.page('lanczos.md', '{{ generated:analyses }}', kind='algorithm', id='lanczos', title='Lanczos')
+        self.page('exact.md', '{{ generated:analysis-applications }}', kind='analysis', id='exact',
+                  algorithm='lanczos', title='Exact Lanczos', requires_certificate='NLAlib.New.bound')
+        self.page('ordinary.md', kind='implementation', id='ordinary', algorithm='lanczos',
+                  title='Ordinary', arithmetic_models=[dict(id='exact', arithmetic='exact',
+                                                           analyses=['lanczos/exact'])])
+        explorer = Explorer(self.site, self.content)
+        self.assertNotIn('analysis:lanczos/exact', explorer.pages)
+        self.assertNotIn('/analyses/exact/', explorer.render_body(explorer.pages['algorithm:lanczos']))
+        model = explorer.pages['implementation:lanczos/ordinary'].meta['arithmetic_models'][0]
+        self.assertEqual(model['analyses'], [])
+
+    def test_dependent_analysis_uses_qualified_identity(self):
+        for parent, file in [('lanczos', 'lanczos.md'), ('lanczos-fa', 'fa.md')]:
+            self.page(file, '{{ generated:analyses }}', kind='algorithm', id=parent, title=parent)
+            self.page(parent + '-exact.md', '{{ generated:analysis-applications }}\n\n'
+                      '{{ generated:analysis-dependencies }}\n\n{{ generated:analysis-dependents }}',
+                      kind='analysis', id='exact', algorithm=parent, title=parent + ' exact',
+                      analysis_dependencies=[] if parent == 'lanczos' else ['lanczos/exact'])
+        explorer = Explorer(self.site, self.content)
+        source = explorer.pages['analysis:lanczos/exact']
+        consumer = explorer.pages['analysis:lanczos-fa/exact']
+        self.assertIn(consumer.url, explorer.render_body(source))
+        self.assertIn(source.url, explorer.render_body(consumer))
+        self.assertNotIn(consumer.url, explorer.render_body(consumer))
+
+    def test_analysis_dependencies_and_invalid_references(self):
+        self.page('lanczos.md', '{{ generated:analyses }}', kind='algorithm', id='lanczos', title='Lanczos')
+        def analysis(name, dependency):
+            self.page(name + '.md', '{{ generated:analysis-applications }}\n\n{{ generated:analysis-dependencies }}',
+                      kind='analysis', id=name, algorithm='lanczos', title=name,
+                      analysis_dependencies=['lanczos/' + dependency])
+        analysis('exact', 'other')
+        with self.assertRaisesRegex(ValueError, 'unknown analysis_dependencies'):
+            load_pages(self.content)
+        analysis('other', 'exact')
+        with self.assertRaisesRegex(ValueError, 'Cycle in analysis_dependencies'):
+            load_pages(self.content)
+        self.page('ordinary.md', kind='implementation', id='ordinary', algorithm='lanczos', title='Ordinary',
+                  arithmetic_models=[dict(id='exact', arithmetic='exact', analyses=['lanczos/absent'])])
+        with self.assertRaisesRegex(ValueError, 'invalid or duplicate analyses'):
+            load_pages(self.content)
+
+    def test_fixed_horizon_cg_bookmarks_return_to_method(self):
+        self.page('cg.md', '{{ generated:implementations }}', kind='algorithm',
+                  id='conjugate-gradient', title='Conjugate gradient')
+        Explorer(self.site, self.content).build()
+        method = self.site / 'algorithms/conjugate-gradient'
+        for section in ('variants', 'implementations'):
+            old = (method / section / 'batched-fixed/index.html').read_text()
+            self.assertIn('location.replace("/explore/algorithms/conjugate-gradient/"+location.search+location.hash)', old)
+
+    def test_replacement_redirect_depends_on_available_evidence(self):
+        self.page('lanczos.md', '{{ generated:implementations }}', kind='algorithm',
+                  id='lanczos', title='Lanczos')
+        self.page('planned.md', kind='implementation', id='planned', title='Planned',
+                  algorithm='lanczos', status='placeholder', superseded_by='ready')
+        for available in (False, True):
+            gate = {} if available else {'requires_certificate': 'NLAlib.Pending'}
+            self.page('ready.md', kind='implementation', id='ready', title='Available',
+                      algorithm='lanczos', status='ready', **gate)
+            explorer = Explorer(self.site, self.content)
+            explorer.build()
+            method = self.site / 'algorithms/lanczos'
+            self.assertEqual('/implementations/planned/' in (method / 'index.html').read_text(), not available)
+            for prefix in ('implementations', 'variants'):
+                old = (method / prefix / 'planned/index.html').read_text()
+                self.assertEqual('/implementations/ready/' in old, available)
+                if available:
+                    self.assertIn('location.search+location.hash', old)
 
     def test_execution_switch_groups_recurrences_and_omits_unpublished_models(self):
         group = {'title': 'Ordinary recurrence', 'summary': 'One algorithm.',
@@ -181,6 +273,16 @@ class MarkdownExplorerTests(unittest.TestCase):
         self.assertIn('reports an admission', body)
         self.assertNotIn('<strong>Theorem</strong>', body)
 
+    def test_rebuild_replaces_exported_homepage_and_its_editor_identity(self):
+        self.site.joinpath('index.html').write_text(
+            '<main id="content" data-editor-page="home" data-editor-readonly="true">Old homepage</main>')
+        Explorer(self.site, self.content).build()
+        rendered = (self.site / 'algorithms/lanczos/implementations/ordinary/index.html').read_text()
+        self.assertIn('Pseudocode will go here.', rendered)
+        self.assertNotIn('Old homepage', rendered)
+        self.assertNotIn('data-editor-page="home"', rendered)
+        self.assertNotIn('data-editor-readonly', rendered)
+
     def test_markdown_rebuild_refreshes_asset_versions(self):
         self.site.joinpath('index.html').write_text('<html><head><link href="/explore/cg-pilot.css?v=old"></head><body class="explore-pages"><main id="content"></main></body></html>')
         Explorer(self.site, self.content).build()
@@ -196,6 +298,56 @@ class MarkdownExplorerTests(unittest.TestCase):
         entry = next(e for e in entries if e['id'] == 'algorithm:lanczos')
         self.assertEqual(entry['aliases'], ['special recurrence'])
         self.assertIn('special recurrence', entry['search_text'])
+
+    def test_explorer_map_tracks_task_paths_models_and_analyses(self):
+        self.page('map.md', '{{ generated:explorer-map }}', kind='index', id='map', title='Explorer map')
+        self.page('eigenvalues.md', kind='task', id='eigenvalues', title='Eigenvalues', groups=[
+            {'id': 'krylov', 'title': 'Krylov methods', 'algorithms': ['lanczos']}])
+        self.page('lanczos.md', '{{ generated:analyses }}', kind='algorithm', id='lanczos', title='Lanczos',
+                  tasks=['functions'])
+        self.page('exact.md', '{{ generated:analysis-applications }}', kind='analysis', algorithm='lanczos',
+                  id='exact', title='Exact Lanczos')
+        self.page('ordinary.md', kind='implementation', id='ordinary', algorithm='lanczos', title='Ordinary',
+                  status='ready', arithmetic_models=[dict(id='exact', arithmetic='exact'),
+                      dict(id='future', title='Future', requires_program='NLAlib.Unavailable')])
+        self.page('legacy.md', kind='implementation', id='legacy', algorithm='lanczos', title='Legacy',
+                  status='placeholder', superseded_by='ordinary')
+        self.page('child.md', kind='theory', id='child', title='Child', parents=['spectral'])
+        explorer = Explorer(self.site, self.content)
+        tree = explorer.render_body(explorer.pages['index:map'])
+        self.assertEqual(tree.count('/algorithms/lanczos/implementations/ordinary/?model=exact'), 2)
+        self.assertEqual(tree.count('/algorithms/lanczos/analyses/exact/'), 2)
+        self.assertIn('1 implementation · 1 analysis page', tree)
+        self.assertIn('Krylov methods', tree)
+        self.assertNotIn('Legacy', tree)
+        self.assertNotIn('model=future', tree)
+        self.assertLess(tree.index('/theory/spectral/'), tree.index('/theory/child/'))
+
+    def test_map_distinguishes_displayed_evidence_from_unused_selectors(self):
+        self.page('lanczos.md', kind='algorithm', id='lanczos', title='Lanczos',
+                  library_algorithm='lanczos', result_ids=['bound'])
+        self.page('fa.md', '{{ generated:results }}', kind='algorithm', id='lanczos-fa',
+                  title='Lanczos FA', result_ids=['bound'])
+        tree = Explorer(self.site, self.content).explorer_map()
+        self.assertIn('0 implementations · no results displayed', tree)
+        self.assertIn('0 implementations · results on overview', tree)
+        self.assertNotIn('0 analyses', tree)
+        self.page('ordinary.md', '{{ generated:results }}', kind='implementation', id='ordinary',
+                  algorithm='lanczos', title='Ordinary', status='ready', result_ids=['bound'])
+        tree = Explorer(self.site, self.content).explorer_map()
+        self.assertIn('1 implementation · results in implementations', tree)
+
+    def test_coverage_review_lists_each_method_once_and_tracks_analysis_pages(self):
+        pages = load_pages(Path(__file__).resolve().parents[1] / 'content')
+        review = pages['index:coverage'].body
+        def methods(text):
+            return re.findall(r'\]\(/explore/algorithms/([^/]+)/\)', text)
+
+        self.assertCountEqual(methods(review), [p.meta['id'] for p in pages.values()
+                                                if p.kind == 'algorithm'])
+        dedicated = review.split('## Dedicated mathematical analyses')[1].split('\n## ')[0]
+        self.assertEqual(set(methods(dedicated)), {p.meta['algorithm'] for p in pages.values()
+                                                   if p.kind == 'analysis'})
 
     def test_task_local_groups_share_canonical_methods_and_derive_membership(self):
         self.page('eigenvalues.md', '{{ generated:task-groups }}', kind='task', id='eigenvalues', title='Eigenvalues', groups=[
@@ -411,8 +563,8 @@ models:
         self.assertIn('<div class="theorem-model-control"><fieldset hidden id="model-recurrence"', body)
         self.assertIn('<input class="visually-hidden" type="radio" name="model-recurrence" value="exact" checked><span>Exact arithmetic</span>', body)
         self.assertIn('<input class="visually-hidden" type="radio" name="model-recurrence" value="standard"><span>Standard rounding</span>', body)
-        self.assertIn('<details class="theorem-field theorem-algorithm" id="recurrence-algorithm" open>', body)
-        algorithm = body[body.index('id="recurrence-algorithm"'):body.index('<details class="theorem-field theorem-cost"')]
+        self.assertIn('<section class="theorem-field theorem-algorithm" id="recurrence-algorithm">', body)
+        algorithm = body[body.index('id="recurrence-algorithm"'):body.index('<section class="theorem-field theorem-cost"')]
         self.assertRegex(algorithm, r'(?s)<h2>Algorithm</h2>.*class="theorem-interface".*>Input</h3>.*>Output</h3>.*>Pseudocode</h3>')
         self.assertNotIn('<details class="theorem-field ', algorithm)
         positions = [body.index(' id="' + anchor + '"') for anchor in (
@@ -430,17 +582,17 @@ models:
         self.assertIn('<table aria-label="Output">', body)
         self.assertIn('<td><details><summary><span>Starting vector</span></summary>', body)
         self.assertIn('data-theorem-model="exact"><p class="theorem-model-name">Exact arithmetic', body)
-        self.assertIn('id="recurrence-cost" open><summary><h2>Costs</h2>', body)
-        self.assertIn('id="recurrence-operation-counts" open><summary><h3>Operations</h3>', body)
+        self.assertIn('id="recurrence-cost"><h2>Costs</h2>', body)
+        self.assertIn('id="recurrence-operation-counts"><h3>Operations</h3>', body)
         self.assertIn('<table aria-label="Operation costs"><thead><tr><th scope="col">Operation</th><th scope="col">Count</th>', body)
         self.assertIn('<details class="theorem-cost-disclosure"><summary><em class="theorem-cost-name">Arithmetic</em>', body)
         self.assertIn('style="--cost-depth:1"><summary><span class="theorem-cost-name">Addition</span>', body)
-        self.assertIn('id="recurrence-memory" open><summary><h3>Memory</h3>', body)
+        self.assertIn('id="recurrence-memory"><h3>Peak memory</h3>', body)
         self.assertIn('<th scope="col">Storage format</th><th scope="col">Storage bound</th>', body)
         self.assertIn('<details class="theorem-cost-disclosure" style="--cost-depth:1"><summary><em class="theorem-cost-name">Binary32</em>', body)
         self.assertIn('<details class="theorem-cost-disclosure" style="--cost-depth:1"><summary><em class="theorem-cost-name">Binary64</em>', body)
         self.assertIn('style="--cost-depth:2">Scratch</div>', body)
-        self.assertIn(r'<em class="theorem-cost-name">Peak memory</em><span class="theorem-cost-amount"><span class="math">\leq 4n+8</span> bytes', body)
+        self.assertIn(r'<p><span class="math">\leq 4n+8</span> bytes', body)
         self.assertIn('href="#recurrence"', body)
         self.assertNotIn('data-cg-model', body)
         self.assertNotIn('explorer-result-reference', body)

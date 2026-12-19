@@ -8,9 +8,6 @@ status: outline
 theory:
 - spectral-theory
 - matrix-norms
-result_ids:
-- power-iteration
-- random-start-power
 ---
 
 {{ statement:power-iteration-9eae1af0 }}
@@ -19,9 +16,9 @@ result_ids:
 
 {{ generated:implementations }}
 
-## Results
+## Mathematical analyses
 
-{{ generated:results }}
+{{ generated:analyses }}
 
 ## Mathematical background
 

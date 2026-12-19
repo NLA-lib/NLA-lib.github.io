@@ -17,6 +17,15 @@ search_aliases:
 - truncated Nyström subspace iteration
 uses:
 - nyssi
+implementation_groups:
+- title: Nyström subspace iteration with late truncation
+  summary: Draw the starting block before the first query. Return two low-rank factors.
+  implementations:
+  - gaussian
+  - batched
+  execution_labels:
+    gaussian: Gaussian tape
+    batched: Supplied sketch
 ---
 
 {{ statement:late-truncated-nystr-m-subspace-iteration-21bd0b0f }}
@@ -27,17 +36,9 @@ Singular values are indexed from zero, $\sigma_0\ge\sigma_1\ge\cdots$; for a pos
 
 {{ generated:implementations }}
 
-## Mathematical guarantees
+## Mathematical analyses
 
-The library states the truncated output in the nuclear norm, with a gap. These are upper bounds for a real positive-semidefinite $\mathbf{A}$ of order $n$, an $n\times\ell$ test matrix $\mathbf{X}$ with independent standard normal entries, and every number of power steps $p\ge0$.
-
-{{ statement:matrix-possemidef-integral-nuclearnorm-sub-truncatedsvd-nystrom-pow-mul-le-singulargapratio-of-haslaw-gaussianmatrix }}
-
-{{ statement:nlalib-exists-forall-integral-nuclearnorm-sub-truncatedsvd-nystrom-pow-mul-le-of-singulargapratio-pos-of-haslaw-gaussianmatrix }}
-
-## Scope
-
-The library has no gapless statement and no spectral-norm statement for this truncated output.
+{{ generated:analyses }}
 
 ## Components
 

@@ -13,21 +13,19 @@ families:
 - residual-minimization-methods
 ---
 
-Use bidiagonalization to solve least-squares problems iteratively.
+The [zero-start routine](/explore/algorithms/lsqr/implementations/batched/) uses one adjoint product to start and one forward and one adjoint product per step. In exact arithmetic the normal residual is a scalar multiple of the next right Golub–Kahan vector. When it vanishes, the iterate equals $\mathbf{A}^\dagger\mathbf{b}$ even if $\mathbf{A}$ is rank deficient.
 
 ## Implementations
 
 {{ generated:implementations }}
 
+## Mathematical analyses
+
+{{ generated:analyses }}
+
 ## Definition
 
 {{ statement:lsqr-0368af89 }}
-
-
-
-## Results
-
-{{ generated:results }}
 
 ## Mathematical background
 

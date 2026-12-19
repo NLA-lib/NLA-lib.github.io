@@ -15,8 +15,6 @@ library_algorithm: filtered-rsvd
 uses:
 - randomized-svd
 library_results: false
-result_ids:
-- filtered-range-finder-bound
 ---
 
 Apply a polynomial filter before constructing a randomized range approximation. Subspace iteration is the monomial case. The bound for a general filter is also the comparison through which the gapped block Krylov bounds are proved: singular value by singular value, the error of randomized block Krylov iteration with $q$ blocks is at most that of the range finder at the test matrix $f(\mathbf{A}^{\mathsf{H}}\mathbf{A})\mathbf\Omega$, for every polynomial $f$ of degree less than $q$.
@@ -25,6 +23,10 @@ Apply a polynomial filter before constructing a randomized range approximation. 
 
 {{ generated:implementations }}
 
+## Mathematical analyses
+
+{{ generated:analyses }}
+
 ## Definition
 
 {{ statement:filtered-range-finder-approximation-36be1f8d }}
@@ -32,14 +34,6 @@ Apply a polynomial filter before constructing a randomized range approximation. 
 ## Components
 
 {{ generated:components }}
-
-## Mathematical guarantees
-
-{{ statement:nlalib-integral-specnorm-sub-rsvd-aeval-sq-le-of-haslaw-gaussianmatrix }}
-
-## Further results
-
-{{ generated:results }}
 
 ## Mathematical background
 

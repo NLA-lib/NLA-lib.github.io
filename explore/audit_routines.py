@@ -5,7 +5,7 @@ import re
 from collections import defaultdict
 from pathlib import Path
 
-from content_pages import load_pages
+from content_pages import STATEMENT, load_pages
 
 ROOT = Path(__file__).resolve().parent
 
@@ -23,7 +23,14 @@ def report(data, pages):
             routines.append(decl['name'])
     algorithms = [p for p in pages.values() if p.kind == 'algorithm']
     implementations = defaultdict(list)
+    linked = defaultdict(set)
     for p in pages.values():
+        if p.kind in {'algorithm', 'analysis'}:
+            parent = p.meta['algorithm'] if p.kind == 'analysis' else p.meta['id']
+            linked[parent].update(p.meta.get('result_ids', []))
+            for prefix in p.meta.get('result_prefixes', []):
+                linked[parent].update(rid for rid in results if rid == prefix or rid.startswith(prefix + '-'))
+            linked[parent].update(m[3] for m in STATEMENT.finditer(p.body) if m[2] == 'result')
         if p.kind == 'implementation' and p.meta.get('status') == 'ready':
             certificate = p.meta.get('requires_certificate')
             if not certificate or certificate in theorems:
@@ -33,16 +40,18 @@ def report(data, pages):
         key = page.meta['id']
         if implementations[key]:
             continue
-        ids = [rid for rid in page.meta.get('result_ids', []) if results[rid]]
+        ids = sorted(rid for rid in linked[key] if results[rid])
         evidence = results[ids[0]][0] if ids else ''
         missing.append((key, len(ids), evidence))
+    snapshot = (data.get('commit') or 'unversioned')[:10] if not data.get('dirty') else 'working tree'
     lines = ['# Algorithm implementation coverage', '',
-             f"Library snapshot `{data['commit'][:10]}` contains {len(data['decls']):,} exported declarations. "
+             f"Library snapshot `{snapshot}` contains {len(data['decls']):,} exported declarations. "
              f"Of {len(algorithms)} Explorer algorithms, {len(algorithms)-len(missing)} have a ready implementation "
              f"and {len(missing)} do not. Of those gaps, {sum(bool(x[1]) for x in missing)} have at least one "
              'linked result in the export.', '',
              'A gap means the catalog has no ready implementation page with its required certificate available. '
              'A result can be a bound, an existence theorem or a component. Check its scope before choosing a routine. '
+             'Counts use distinct result IDs selected or quoted on the algorithm and its own analyses. '
              'A blank result count means the catalog supplies no matching result ID.', '',
              '| Algorithm | Result groups | Example Lean declaration |', '| --- | ---: | --- |']
     for key, count, evidence in sorted(missing):

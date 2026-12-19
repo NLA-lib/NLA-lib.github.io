@@ -7,6 +7,7 @@ import tempfile
 import unittest
 
 from audit_math import audit_math
+from audit_routines import report as routine_report
 
 
 class MathCoverageTests(unittest.TestCase):
@@ -28,6 +29,31 @@ class MathCoverageTests(unittest.TestCase):
                    'declarations': {'N.bound': {'results': ['bound']}, 'N.method': {'results': []}},
                    'modules': {'NLAlib': {}, 'NLAlib.Alpha': {}}}
         self.explorer = SimpleNamespace(pages={'algorithm:sample': self.page}, records=records, selection=lambda p: (['bound'], []))
+
+    def test_routine_audit_counts_distinct_results_owned_by_analyses(self):
+        data = {'commit': self.data['commit'], 'decls': [dict(self.data['decls'][0], kind='theorem')]}
+        analysis = SimpleNamespace(kind='analysis', meta={'algorithm': 'sample', 'id': 'exact'},
+                                   body='::: theorem result:bound name="Bound"\nA bound.\n:::')
+        pages = {'algorithm:sample': self.page, 'analysis:sample/exact': analysis}
+        text, _ = routine_report(data, pages)
+        self.assertIn('index.md) | 1 | `N.bound`', text)
+        analysis.body = '{{ generated:results }}'
+        analysis.meta['result_prefixes'] = ['bound']
+        self.assertEqual(routine_report(data, pages)[0], text)
+        self.page.meta['result_ids'] = ['bound']
+        self.assertEqual(routine_report(data, pages)[0], text)
+
+    def test_section_links_resolve_the_rendered_page_and_fragment(self):
+        from audit_organization import section_issues
+        (self.source / 'index.html').write_text(
+            '<a href="/explore/method/?model=exact#cost">Cost</a>'
+            '<a href="#retired">Old bookmark</a><a href="https://example.org/#external">Site</a>')
+        (self.source / 'method').mkdir()
+        (self.source / 'method/index.html').write_text('<h2 id="cost">Cost</h2>')
+        explorer = SimpleNamespace(site=self.source, pages={
+            'home': SimpleNamespace(path='', key='home'),
+            'method': SimpleNamespace(path='method', key='method')})
+        self.assertEqual(list(section_issues(explorer)), ['home: missing section #retired'])
 
     def test_unused_metadata_does_not_count_as_visible_math(self):
         self.assertEqual(audit_math(self.explorer, self.data, self.source)['issues'], [])

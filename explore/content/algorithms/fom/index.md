@@ -20,9 +20,9 @@ uses:
 
 {{ generated:implementations }}
 
-## Mathematical guarantees
+## Mathematical analyses
 
-Existence, breakdown conditions, and the relation to CG for positive-definite systems will be curated here. This outline does not assert a checked FOM theorem.
+{{ generated:analyses }}
 
 ## Components
 

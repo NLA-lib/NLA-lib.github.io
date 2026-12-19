@@ -3,8 +3,8 @@ uid: 363f4f74-42cc-5d3b-b28d-f157aa795f0d
 kind: algorithm
 id: stochastic-lanczos-quadrature
 title: Stochastic Lanczos quadrature
-summary: Average Lanczos-based quadrature over random probes to estimate spectral quantities.
-status: outline
+summary: Average Lanczos quadrature estimates over random probes to estimate the trace of a matrix function.
+status: ready
 order: 4
 theory:
 - orthogonal-polynomials
@@ -12,27 +12,26 @@ theory:
 library_algorithm: stochastic-lanczos-quadrature
 uses:
 - lanczos-quadrature
+library_results: false
 ---
 
-Average Lanczos-based quadrature over random probes to estimate spectral quantities.
+Average Lanczos quadrature estimates over random probes to estimate the trace of a matrix function.
 
 ## Implementations
 
 {{ generated:implementations }}
 
-## Definition
+## Mathematical analyses
 
-{{ statement:stochastic-lanczos-quadrature-64e42acf }}
-
-
+{{ generated:analyses }}
 
 ## Components
 
 {{ generated:components }}
 
-## Results
+## Applications
 
-{{ generated:results }}
+{{ generated:applications }}
 
 ## Mathematical background
 

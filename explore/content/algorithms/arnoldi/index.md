@@ -12,13 +12,6 @@ theory:
 uses:
 - gram-schmidt
 library_results: false
-result_ids:
-- arnoldi-basis
-- arnoldi-breakdown
-- arnoldi-hessenberg
-- arnoldi-relation
-- arnoldi-recurrence
-- unreduced-hessenberg-krylov-basis
 ---
 
 Build an orthonormal Krylov basis and an upper-Hessenberg compression. This is a shared Krylov factorization; FOM, GMRES, and other algorithms specify how to use it for a particular task.
@@ -27,19 +20,13 @@ Build an orthonormal Krylov basis and an upper-Hessenberg compression. This is a
 
 {{ generated:implementations }}
 
+## Mathematical analyses
+
+{{ generated:analyses }}
+
 ## Definition
 
 {{ statement:nlalib-arnoldimatrix-1ebd9712 }}
-
-
-
-## Mathematical guarantees
-
-{{ statement:arnoldi-relation }}
-
-## Further results
-
-{{ generated:results }}
 
 ## Components
 

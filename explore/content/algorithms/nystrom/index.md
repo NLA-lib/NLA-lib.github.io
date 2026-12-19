@@ -12,13 +12,23 @@ theory:
 - randomized-low-rank-theory
 library_algorithm: nystrom
 library_results: false
-result_ids:
-- nystrom-structural-bound
-- nystrom-helps
-- randomized-nystrom-expected-error
-- randomized-nystrom-tail
-- randomized-nystrom-lower-bound
-- nystrom-two-eigenvalue-instance
+implementation_groups:
+- title: Nyström
+  summary: Draw the starting block before the first query. Return two low-rank factors.
+  implementations:
+  - gaussian
+  - batched
+  execution_labels:
+    gaussian: Gaussian tape
+    batched: Supplied sketch
+- title: Nyström with late truncation
+  summary: Draw the starting block before the first query. Return two low-rank factors.
+  implementations:
+  - truncated-gaussian
+  - truncated-batched
+  execution_labels:
+    truncated-gaussian: Gaussian tape
+    truncated-batched: Supplied sketch
 ---
 
 Approximate a positive-semidefinite matrix using sampled or sketched columns.
@@ -27,19 +37,13 @@ Approximate a positive-semidefinite matrix using sampled or sketched columns.
 
 {{ generated:implementations }}
 
+## Mathematical analyses
+
+{{ generated:analyses }}
+
 ## Definition
 
 {{ statement:nlalib-nystrom-254f7f6f }}
-
-
-
-## Mathematical guarantees
-
-{{ statement:randomized-nystrom-expected-error }}
-
-## Further results
-
-{{ generated:results }}
 
 ## Used by other algorithms
 

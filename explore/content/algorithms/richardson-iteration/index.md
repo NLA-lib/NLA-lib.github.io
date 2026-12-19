@@ -5,8 +5,6 @@ id: richardson-iteration
 title: Richardson iteration
 summary: Update an iterate with a preconditioned residual.
 status: outline
-result_ids:
-- richardson-iteration
 theory:
 - spectral-theory
 - matrix-equations
@@ -14,9 +12,13 @@ theory:
 
 {{ statement:richardson-iteration-888a2fcc }}
 
-## Results
+## Implementations
 
-{{ generated:results }}
+{{ generated:implementations }}
+
+## Mathematical analyses
+
+{{ generated:analyses }}
 
 ## Mathematical background
 

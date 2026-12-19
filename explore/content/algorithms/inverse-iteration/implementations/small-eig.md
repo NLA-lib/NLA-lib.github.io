@@ -10,6 +10,7 @@ sections_collapsed: true
 library_algorithm: small-eig
 arithmetic_models:
 - id: standard
+  analyses: [inverse-iteration/bounds]
   custom_model: true
   guarantees: >-
     Scalar results satisfy $|\widehat t-t|\le u|t|$ with unit roundoff $u$. Index conversion, comparisons and natural literals through $n+1$ are exact. The disk sampler uses two independent uniform tape entries. Gaussian draws return the exact word on an independent standard-normal stream.
@@ -25,73 +26,87 @@ BGS III finds one eigenvalue at a time by randomized shifted inverse iteration. 
 
 [Algorithm](#section-algorithm) · [Precision](#section-model-of-arithmetic) · [Work and storage](#section-operations-and-storage) · [Forward error](#forward) · [Contract used by BGS II](#schur-leaf)
 
-::: implementation-theorem
+::: implementation
+schema: implementation/v1
 id: counted-small-block
 label: Main theorem
 title: Randomized inverse iteration on a stored block
-input:
-- name: $\mathbf{M}$
-  type: Complex $N\times N$ input matrix
-- name: $n_{\max}$
-  type: Order bound with $n_{\max}\ge N$
-- name: Parameters
-  type: Twelve supplied parameter words
-- name: $T$
-  type: Loop cap
-output:
-- name: Triangular factor
-  type: Complex matrix in the original input buffer
-- name: Schur vectors
-  type: Complex accumulator matrix
-algorithm: |-
-  Perturb the block, reduce it to Hessenberg form, then use randomized shifts and inverse iteration to split off one eigenvalue at a time. Replay the rotations on the accumulator.
+procedure:
+  input:
+  - name: $\mathbf{M}$
+    type: Complex $N\times N$ input matrix
+  - name: $n_{\max}$
+    type: Order bound with $n_{\max}\ge N$
+  - name: Parameters
+    type: Twelve supplied parameter words
+  - name: $T$
+    type: Loop cap
+  output:
+  - name: Triangular factor
+    type: Complex matrix in the original input buffer
+  - name: Schur vectors
+    type: Complex accumulator matrix
+  algorithm: |-
+    Perturb the block, reduce it to Hessenberg form, then use randomized shifts and inverse iteration to split off one eigenvalue at a time. Replay the rotations on the accumulator.
 
-  ```text
-  process active blocks with threshold Q[6]:
-      keep a singleton on the diagonal
-      for a larger block:
-          RHess: randomize its Hessenberg form
-          OneEig: find an approximate eigenvalue s
-          Decouple: apply shifted QR steps with shift s
-          replay the rotations on the couplings and accumulator
-          zero the cut and split off the last row and column
-  ```
-algorithm_sources:
-- decl:NLAlib.SmallEig.smallEigProg
+    ```text
+    process active blocks with threshold Q[6]:
+        keep a singleton on the diagonal
+        for a larger block:
+            RHess: randomize its Hessenberg form
+            OneEig: find an approximate eigenvalue s
+            Decouple: apply shifted QR steps with shift s
+            replay the rotations on the couplings and accumulator
+            zero the cut and split off the last row and column
+    ```
+  algorithm_sources:
+  - decl:NLAlib.SmallEig.smallEigProg
+work:
+  operations:
+  - name: Instrumented program
+    count: $\le80557\,N^4(T+1)^2$
+    unit: instructions
+    guarantee: Each instruction, including loop control and random draws, has unit cost. The larger headline bound includes
+      the program frame.
 models:
   standard:
-    model_note: >-
-      The Lean model adds tape reads and an exact polar-disk sampling operation to real scalar arithmetic with indices. Its cost charges the polar sampler as a primitive.
-    assumptions: |-
-      Use standard rounding, exact bounded literals, measurable tape-local primitives, independent uniform and Gaussian streams, $\|\mathbf{M}\|_2\le\Sigma$, $0<\delta\le\Sigma$, $0<\varphi\le1$ and the specified roundoff threshold with the proved Ginibre tail records.
-    accuracy: |-
-      With probability at least $1-\varphi$ the diagonal lists the eigenvalues of $\mathbf{M}+\mathbf{E}$ with $\|\mathbf{E}\|_2\le\delta$. The [Schur theorem](#accuracy-schur) additionally bounds the accumulator’s distance from an exact unitary. The [forward guarantee](#forward) uses a different precision and parameter schedule.
-    cost: |-
-      For admitted inputs on every tape, work and sequential span are at most $517367\,N^4(T+1)^2$ at unit instruction costs. This includes the program frame; the supplied parameter words are precomputed.
-    storage:
-    - name: Three supplied buffers
-      count: $4N^2+n_p$ real words
-      details: |-
-        Two complex matrices and a parameter buffer of length $n_p$. Total resident memory adds the static scratch bound.
-    sources:
-    - decl:NLAlib.SmallEig.smallEigAlgorithm
-    - decl:NLAlib.SmallEig.smallEigWork
-    - result:small-eig-certificate-accuracy
-    - decl:NLAlib.SmallEig.smallEigProg_pwrites_schur
-    - decl:NLAlib.SmallEig.smallEigProblem_initialBytes
-    finite_execution:
-      source: decl:NLAlib.Ops.RandomizedClaim.holds_finite
-      statement: |-
-        Fix the input and machine limits before sampling. The backend must pass index and word admission, have room for the certified resident payload and unit-cost instruction budget, and satisfy the claim's arithmetic and interpretation hypotheses. Its finite primitive contracts must hold on every tape of the specified law. With probability at least $1-\varphi$ the bounded execution meets its resource and write limits and stores the spectrum of a matrix within $\delta$ of $\mathbf{M}$. [Randomized claim](/explore/library/declarations/NLAlib.SmallEig.smallEigGinibreClaim/)
-operations:
-- name: Instrumented program
-  count: $\le80557\,N^4(T+1)^2$
-  unit: instructions
-  guarantee: |-
-    Each instruction, including loop control and random draws, has unit cost. The larger headline bound includes the program frame.
-::: end-implementation-theorem
+    contract:
+      model_note: The Lean model adds tape reads and an exact polar-disk sampling operation to real scalar arithmetic
+        with indices. Its cost charges the polar sampler as a primitive.
+    work:
+      cost: For admitted inputs on every tape, work and sequential span are at most $517367\,N^4(T+1)^2$ at unit instruction
+        costs. This includes the program frame; the supplied parameter words are precomputed.
+    space:
+      storage:
+      - name: Three supplied buffers
+        count: $4N^2+n_p$ real words
+        details: Two complex matrices and a parameter buffer of length $n_p$. Total resident memory adds the static scratch
+          bound.
+    evidence:
+      cost_sources:
+      - decl:NLAlib.SmallEig.smallEigWork
+      - decl:NLAlib.SmallEig.smallEigProblem_initialBytes
+    result:
+      assumptions: Use standard rounding, exact bounded literals, measurable tape-local primitives, independent uniform
+        and Gaussian streams, $\|\mathbf{M}\|_2\le\Sigma$, $0<\delta\le\Sigma$, $0<\varphi\le1$ and the specified roundoff
+        threshold with the proved Ginibre tail records.
+      accuracy: With probability at least $1-\varphi$ the diagonal lists the eigenvalues of $\mathbf{M}+\mathbf{E}$ with
+        $\|\mathbf{E}\|_2\le\delta$. The [Schur theorem](#accuracy-schur) additionally bounds the accumulator’s distance
+        from an exact unitary. The [forward guarantee](#forward) uses a different precision and parameter schedule.
+      finite_execution:
+        source: decl:NLAlib.Ops.RandomizedClaim.holds_finite
+        statement: Fix the input and machine limits before sampling. The backend must pass index and word admission,
+          have room for the certified resident payload and unit-cost instruction budget, and satisfy the claim's arithmetic
+          and interpretation hypotheses. Its finite primitive contracts must hold on every tape of the specified law.
+          With probability at least $1-\varphi$ the bounded execution meets its resource and write limits and stores
+          the spectrum of a matrix within $\delta$ of $\mathbf{M}$. [Randomized claim](/explore/library/declarations/NLAlib.SmallEig.smallEigGinibreClaim/)
+      sources:
+      - decl:NLAlib.SmallEig.smallEigAlgorithm
+      - result:small-eig-certificate-accuracy
+      - decl:NLAlib.SmallEig.smallEigProg_pwrites_schur
+::: end-implementation
 
-## Algorithm
+## @procedure
 
 For a complex matrix of order $N$, initialize the accumulator to the identity. If $N\le1$, keep the block. Otherwise add a scaled complex Gaussian perturbation using $2N^2$ real draws, then reduce the result to Hessenberg form with rounded rotations. Replay these rotations on the accumulator. With high probability the perturbation gives separated eigenvalues and bounded eigenvector conditioning.
 
@@ -104,7 +119,7 @@ Every loop is capped, by the words $m,t,m_2\le T$ and by $2N$ rounds of the work
 
 The twelve parameter words are computed by the library from the order bound $n_{\max}$, the norm bound $\Sigma$, the backward error $\delta$, the failure probability $\varphi$ and the two tail records (`smallEigParams`). They are supplied as exact reals, and their computation is not charged.
 
-## Model of arithmetic
+## @contract
 
 {{ generated:arithmetic-model-selector }}
 
@@ -118,7 +133,7 @@ $$\log_2\frac1{u_{\mathrm{SmallEig}}}\le e_1\log_2^2Y+e_2,\qquad Y=\frac{4n_{\ma
 
 This is `logb_inv_uSmallEig_le`: $O(\log^2)$ bits, as in Theorem 1.1. The constants are not stated in closed form.
 
-## Operations and Storage
+## @resources
 
 {{ statement:nlalib-smalleig-smalleigalgorithm-cf55d814 }}
 
@@ -126,7 +141,7 @@ The bound counts every instruction at unit cost: scalar operations, comparisons,
 
 The factor $n^4$ comes from re-randomizing the Hessenberg form after each deflation: `RHess` runs at every node of the worklist, with fresh randomness, at a cost of order $d^3$ for a block of order $d$. One random Hessenberg form followed by one-step decoupling would cost of order $n^3$, but no proof is known for it. The library keeps the per-node re-randomization, and it is open whether it is needed.
 
-## Accuracy
+## @results
 
 {{ statement:nlalib-smalleig-smalleigprog-pwrites-schur }}
 
@@ -144,7 +159,7 @@ This contract lets the [shifted QR program](/explore/algorithms/qr-iteration/imp
 
 {{ statement:small-eig-certificate-accuracy }}
 
-## Not yet presented
+## @coverage
 
 - The formulas of the five per-block precision terms of $u_{\mathrm{SmallEig}}$, of $u^{\mathrm{fwd}}_{\mathrm{SmallEig}}$, and of the twelve parameter words.
 - The guarantees of the blocks on their own: `RHess`, `OneEig`, `DistSpec`, `Decouple` and the core worklist. They are in the Library under `NLAlib.Eigensolvers.SmallEig`.
@@ -152,6 +167,6 @@ This contract lets the [shifted QR program](/explore/algorithms/qr-iteration/imp
 - A bit-operation count. The work counts instructions of unit cost; it gives no bit costs for arithmetic or sampling.
 - A rounded Gaussian or disk sampler: the drawn values are exact.
 
-## Mathematical method
+## @background
 
 {{ generated:mathematical-method }}

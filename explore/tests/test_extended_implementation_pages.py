@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 import yaml
 
 from content_pages import load_pages
-from theorem_viewer import BLOCK, model_available, render, selector_model_label, source_refs, theorem_data, validate_inventory
+from theorem_viewer import BLOCK, model_available, render, selector_model_label, spectral_oracle_signature, source_refs, theorem_data, validate_inventory
 from statement_sources import STATEMENT
 
 
@@ -25,21 +25,125 @@ IMPLEMENTATIONS = {
 
 
 class ExtendedImplementationTests(unittest.TestCase):
+    def test_additive_bounds_follow_the_certificate_in_each_snapshot(self):
+        from theorem_viewer import certified_bounds
+        alg = 'N.algorithm'
+        bounded = 'NLAlib.Ops.Algorithm.BoundedBy'
+        records = {alg: {'statement_callers': ['flops', 'reads', 'other', 'helper', 'correct']},
+                   'flops': {'kind': 'theorem', 'statement_dependencies': [alg, bounded]},
+                   'reads': {'kind': 'theorem', 'statement_dependencies': [bounded, alg]},
+                   'other': {'kind': 'theorem', 'statement_dependencies': ['N.other', bounded]},
+                   'helper': {'kind': 'def', 'statement_dependencies': [alg, bounded]},
+                   'correct': {'kind': 'theorem', 'statement_dependencies': [alg]}}
+        self.assertEqual(certified_bounds(alg, records), ['flops', 'reads'])
+        self.assertEqual(certified_bounds(alg, {alg: {}}), [])
+        block = ("::: implementation-theorem\n"
+                 "certified_model: {profile: exact, algorithm: N.algorithm}\n"
+                 "::: end-implementation-theorem")
+        self.assertEqual(list(source_refs(block, records)),
+                         [('decl', alg), ('decl', 'flops'), ('decl', 'reads')])
+        self.assertEqual(list(source_refs(block, records, legacy_profiles=set())), [])
+
     @classmethod
     def setUpClass(cls):
         cls.pages = load_pages(CONTENT)
 
+    def test_batched_signature_requires_the_library_operations_and_tape(self):
+        core = 'NLAlib.Ops.RealKernels.DenseSpectralOracleOp'
+        access = 'NLAlib.Ops.RealKernels.denseSpectralOracle'
+        tape = 'NLAlib.LowRank.Gaussian.Operation'
+        routine = 'NLAlib.LowRank.Gaussian.rsvdFactors'
+        records = {
+            core: {'proof_or_value_dependencies': ['NLAlib.Ops.BatchedOperatorOp',
+                                                   'NLAlib.Ops.RealKernels.DenseSpectralOp']},
+            access: {'signature': 'model : Ops.AccessModel Ops.RealKernels.DenseSpectralOracleOp Ops.CmpTst P'},
+            tape: {'proof_or_value_dependencies': [core, 'NLAlib.Ops.SampleOp']},
+            routine: {'kind': 'def', 'signature': 'f : Ops.Routine LowRank.Gaussian.Operation Ops.CmpTst'},
+        }
+        self.assertEqual(spectral_oracle_signature(routine, records), (tape, access))
+        records[tape]['proof_or_value_dependencies'].pop()
+        with self.assertRaisesRegex(ValueError, 'signature'):
+            spectral_oracle_signature(routine, records)
+        records[routine]['signature'] = 'f : Ops.Routine Ops.RealKernels.DenseSpectralOracleOp Ops.CmpTst'
+        self.assertEqual(spectral_oracle_signature(routine, records), (core, access))
+        records[core]['proof_or_value_dependencies'].remove('NLAlib.Ops.BatchedOperatorOp')
+        with self.assertRaisesRegex(ValueError, 'signature'):
+            spectral_oracle_signature(routine, records)
+
+    def test_tape_certificate_needs_both_constructors_and_the_actual_routine(self):
+        from theorem_viewer import certified_profile
+        core = 'NLAlib.Ops.RealKernels.SpectralPrices.model'
+        extension = 'NLAlib.Ops.AccessModel.withSamples'
+        supplied = 'NLAlib.LowRank.Oracle.rsvdFactors'
+        sampled = 'NLAlib.LowRank.Gaussian.rsvdFactors'
+        binding = {'profile': 'sampled', 'algorithm': 'NLAlib.Gaussian.algorithm'}
+        record = {'kind': 'def', 'statement_dependencies': [core, extension, sampled],
+                  'signature': 'Gaussian.algorithm : Ops.Algorithm ((price.model inputs A).withSamples draw) S'}
+        records = {binding['algorithm']: record,
+                   core: {'certificate_profiles': {'base': ('Base', (core,))}},
+                   extension: {'certificate_profiles': {'sampled': ('Sampling', (extension, core))}}}
+        sources = ['decl:' + sampled, 'decl:' + supplied]
+        self.assertEqual(certified_profile(binding, records, sources), ('sampled', 'Sampling'))
+        from theorem_viewer import model_evidence
+        data = {'models': {'tape': {'certified_model': binding, 'algorithm_sources': sources,
+                                    'finite_execution': {'source': 'decl:Run', 'statement': 'Terminates.'}}}}
+        record['statement_callers'] = ['Price']
+        records['Price'] = {'kind': 'theorem', 'statement_dependencies': [
+            binding['algorithm'], 'NLAlib.Ops.Algorithm.BoundedBy']}
+        self.assertEqual(model_evidence(data, {'id': 'tape'}, records), 'sampled · additive bound')
+        records['Run'] = {'kind': 'theorem'}
+        self.assertEqual(model_evidence(data, {'id': 'tape'}, records),
+                         'sampled · additive bound · finite execution')
+        self.assertEqual(model_evidence(data, {'id': 'other'}, records), '')
+        with self.assertRaises(ValueError):
+            certified_profile(binding, records, sources[::-1])
+        with self.assertRaises(ValueError):
+            certified_profile({**binding, 'profile': 'base'}, records, sources)
+        record['statement_dependencies'].remove(extension)
+        with self.assertRaises(ValueError):
+            certified_profile(binding, records, sources)
+
+    def test_krylov_links_add_accounting_only_to_the_exact_model(self):
+        for family, name, old, routine in [
+            ('conjugate-gradient', 'ordinary', 'batched', 'cg'),
+            ('conjugate-gradient', 'full-reorthogonalization', 'batched-reorthogonalization', 'reorthCG'),
+            ('preconditioned-conjugate-gradient', 'standard', 'batched', 'PCG.solve'),
+            ('lanczos', 'ordinary', 'batched', 'lanczos'),
+            ('lanczos', 'full-reorthogonalization', 'batched-reorthogonalization', 'reorthLanczos'),
+        ]:
+            with self.subTest(routine=routine):
+                key = 'implementation:' + family + '/'
+                self.assertEqual(self.pages[key + old].meta['superseded_by'], name)
+                self.assertNotIn('implementation_groups', self.pages['algorithm:' + family].meta)
+                body = BLOCK.search(self.pages[key + name].body)['body']
+                original = theorem_data(body)
+                self.assertNotIn('resource_bounds', original.get('models', {}).get('exact', original))
+                source = 'NLAlib.Krylov.Oracle.' + routine
+                data = theorem_data(body, {source + '_oracleCost'})
+                exact = data.get('models', {}).get('exact', data)
+                self.assertIn('decl:' + source + '_meets', exact['sources'])
+                self.assertIn('decl:' + source + '_oracleCost', exact['cost_sources'])
+                self.assertIn('decl:' + source, exact['algorithm_sources'])
+                counts = {r['name']: r['count'] for r in exact['resource_bounds']}
+                products = '$k$' if family == 'lanczos' else '$k+1$'
+                self.assertEqual(counts['Forward products'], products)
+                self.assertEqual(counts['Adjoint products'], '$0$')
+                self.assertIn('Local arithmetic', counts)
+                if routine == 'PCG.solve':
+                    self.assertEqual(counts['Passes over the system matrix'], '$k+1$')
+                    self.assertEqual(counts['Preconditioner passes'], '$k+1$')
+                else:
+                    self.assertEqual(counts['Passes'], products)
+                for model, fields in data.get('models', {}).items():
+                    if model != 'exact':
+                        self.assertNotIn('resource_bounds', fields)
+                self.assertTrue({'Output entries', 'Peak scratch entries'} <= {r['name'] for r in exact['storage']})
+
     def test_matrix_oracle_pages_link_execution_and_separate_passes_from_products(self):
         cases = {
-            'conjugate-gradient/batched': ('k+1', 'k+1', '0'),
-            'conjugate-gradient/batched-fixed': ('k+1', 'k+1', '0'),
-            'conjugate-gradient/batched-reorthogonalization': ('k+1', 'k+1', '0'),
-            'preconditioned-conjugate-gradient/batched': ('k+1', 'k+1', '0'),
             'arnoldi/ordinary': ('k', 'k', '0'),
             'gmres/batched': ('k', 'k', '0'),
             'minres/full-orthogonalization': ('k', 'k', '0'),
-            'lanczos/batched': ('k', 'k', '0'),
-            'lanczos/batched-reorthogonalization': ('k', 'k', '0'),
             'golub-kahan/batched': ('2q', 'qb', 'qb'),
             'hutchpp/batched': ('2', r'2k+\ell', '0'),
             'girard-hutchinson/batched': ('N', 'N', '0'),
@@ -61,7 +165,8 @@ class ExtendedImplementationTests(unittest.TestCase):
                     self.assertEqual(counts['Preconditioner passes'], '$k+1$')
                 for name, value in zip((passes, 'Forward products', 'Adjoint products'), expected):
                     self.assertEqual(counts[name], '$' + value + '$')
-                self.assertTrue({'Local arithmetic', 'Output entries', 'Peak scratch entries'} <= counts.keys())
+                self.assertIn('Local arithmetic', counts)
+                self.assertEqual({row['name'] for row in exact['storage']}, {'Output entries', 'Peak scratch entries'})
 
     def test_automatic_shah_resources_follow_the_selected_program(self):
         page = self.pages['implementation:hermitian-spectral-bisection/shah-eigh-automatic-scaling']
@@ -470,19 +575,19 @@ class ExtendedImplementationTests(unittest.TestCase):
         axpy = data['models']['oracle-blas']['operations'][1]['operations'][1]
         self.assertIn('One length-$n$ AXPY', output())
         self.assertIn(axpy['count'], output())
-        self.assertIn(r'$\leq k$ matvec calls + ', output())
+        self.assertIn(r'$\leq k$ matvec calls · ', output())
         self.assertIn('>Other work</em>', output())
 
         page = self.pages['implementation:conjugate-gradient/ordinary']
         data = theorem_data(BLOCK.search(page.body)['body'])
         cg = output()
-        self.assertIn(r'$\leq k$ matvec calls + $\leq 7k+3$ vector calls + $O(k+1)$ scalar and control instructions', cg)
-        self.assertIn(r'$\leq k+1$ matvec calls + $\leq 7k+4$ vector calls', cg)
+        self.assertIn(r'$\leq k$ matvec calls · $\leq 7k+3$ vector calls · $O(k+1)$ scalar and control instructions', cg)
+        self.assertIn(r'$\leq k+1$ matvec calls · $\leq 7k+4$ vector calls', cg)
         self.assertIn(r'$\leq 3k$ AXPY calls', cg)
 
     def test_main_theorem_requires_named_interfaces_and_sourced_pseudocode(self):
         page = self.pages['implementation:complex-schur-spectral-subdivision/colbrook-schur']
-        original = yaml.safe_load(BLOCK.search(page.body)['body'])
+        original = theorem_data(BLOCK.search(page.body)['body'])
         for field in ('input', 'output', 'algorithm', 'storage'):
             with self.subTest(field=field), self.assertRaisesRegex(ValueError, 'main theorem'):
                 data = original.copy()
@@ -526,25 +631,104 @@ class ExtendedImplementationTests(unittest.TestCase):
             with self.subTest(page=page.key):
                 routine = page.meta['implementation_declarations'][0]
                 self.assertTrue(routine.endswith('Factors'))
-                self.assertEqual(page.meta['requires_certificate'], routine + '_resources')
+                sampled = routine.startswith('NLAlib.LowRank.Gaussian.')
+                core = routine.replace('.Gaussian.', '.Oracle.')
+                gate = '_gaussian' if sampled else '_resources'
+                self.assertEqual(page.meta['requires_certificate'], routine + gate)
                 data = theorem_data(BLOCK.search(page.body)['body'])
                 model = data['models']['exact']
                 self.assertEqual([field['name'] for field in data['output']],
-                                 [r'$\mathbf{U}$', r'$\mathbf{V}^\top$'])
+                                 [r'$\mathbf{U}$', r'$\mathbf{V}^{\mathsf{T}}$'])
                 self.assertIn('decl:' + routine + '_writes', model['sources'])
                 for suffix in ('_oracleCost', '_resources'):
-                    self.assertIn('decl:' + routine + suffix, model['cost_sources'])
+                    self.assertIn('decl:' + core + suffix, model['cost_sources'])
                 rows = {row['name']: row['count'] for row in model['operations']}
-                late = 'late-truncated' in key or page.meta['id'] == 'truncated-batched'
-                self.assertEqual(rows['Output entries'], '$(m+n)h$' if late else '$(m+n)b$')
+                late = 'late-truncated' in key or page.meta['id'] in ('truncated-batched', 'truncated-gaussian')
+                space = {row['name']: row['count'] for row in model['storage']}
+                self.assertEqual(space['Output entries'], '$(m+n)h$' if late else '$(m+n)b$')
                 self.assertEqual(late, r'\mathsf{C}' in rows['Local arithmetic'])
-                self.assertIn('Peak scratch entries', rows)
+                self.assertIn('Peak scratch entries', space)
                 if key in {'early-truncated-rsvd', 'early-and-late-truncated-rsvd'}:
                     self.assertEqual(rows['Adjoint products'], '$b$')
                 seen[key].add(late)
         for key in variants:
             expected = {False, True} if key in {'nystrom', 'rbki-sum'} else {'late-truncated' in key}
             self.assertEqual(seen[key], expected, key)
+
+    def test_krylov_execution_and_recurrence_evidence(self):
+        for key, passes, forward, adjoint in [
+            ('fom/basis', 'k', 'k', '0'),
+            ('block-conjugate-gradient/batched', 'k', r'k\ell', '0'),
+            ('minres/short-recurrence', 'k', 'k', '0'),
+            ('lsqr/batched', '2k+1', 'k', 'k+1'),
+            ('lsmr/batched', '2k+1', 'k', 'k+1'),
+        ]:
+            with self.subTest(page=key):
+                page = self.pages['implementation:' + key]
+                routine = page.meta['implementation_declarations'][0]
+                model = theorem_data(BLOCK.search(page.body)['body'])['models']['exact']
+                evidence = {'fom': 'fom_meets', 'block-conjugate-gradient': 'blockState_correction',
+                            'minres': 'shortState_eq', 'lsqr': 'qrState_eq_pinv_iff',
+                            'lsmr': 'mrState_eq_pinv_iff'}
+                name = evidence[key.split('/')[0]]
+                self.assertIn('decl:NLAlib.Krylov.OracleSolvers.' + name, model['sources'])
+                self.assertNotIn('remains open', model['accuracy'])
+                self.assertEqual(page.meta['status'], 'ready')
+                self.assertEqual(page.meta['requires_certificate'], routine + '_meets')
+                self.assertIn('decl:' + routine + '_meets', model['sources'])
+                for suffix in ['_oracleCost', '_localWork',
+                               '_stmtPeak_le' if 'block-conjugate' in key else '_stmtPeak']:
+                    self.assertIn('decl:' + routine + suffix, model['cost_sources'])
+                counts = {o['name']: o['count'].strip('$') for o in model['operations']}
+                self.assertEqual([counts[row] for row in
+                                  ['Passes', 'Forward products', 'Adjoint products']],
+                                 [passes, forward, adjoint])
+
+    def test_gaussian_oracle_starts_share_core_costs_and_charge_their_windows(self):
+        count = 0
+        for key, page in self.pages.items():
+            if page.kind != 'implementation' or not page.meta['id'].endswith('gaussian'):
+                continue
+            alg = page.meta['algorithm']
+            if not page.meta.get('requires_certificate', '').startswith('NLAlib.LowRank.Gaussian.'):
+                continue
+            count += 1
+            with self.subTest(page=key):
+                groups = self.pages['algorithm:' + alg].meta['implementation_groups']
+                group, = (g for g in groups if g['implementations'][0] == page.meta['id'])
+                core = self.pages['implementation:' + alg + '/' + group['implementations'][1]]
+                routine = page.meta['implementation_declarations'][0]
+                self.assertEqual(routine.replace('.Gaussian.', '.Oracle.'),
+                                 core.meta['implementation_declarations'][0])
+                data = theorem_data(BLOCK.search(page.body)['body'])
+                model = data['models']['exact']
+                self.assertIn('decl:' + routine + '_budget', model['cost_sources'])
+                self.assertIn('decl:NLAlib.LowRank.Gaussian.Budget.exec', model['cost_sources'])
+                self.assertIn('decl:' + routine + '_gaussian', model['sources'])
+                name = routine.rsplit('.', 1)[1]
+                self.assertTrue(any('.integral_' in ref and '_' + name + '_' in ref
+                                    for ref in model['sources']))
+                if name in {'lateGNFactors', 'lateRSVDFactors', 'lateNystromFactors'}:
+                    self.assertIn('decl:NLAlib.LowRank.Gaussian.natCast_div_lt_of_' + name,
+                                  model['sources'])
+                inputs = {item['name'] for item in data['input']}
+                self.assertIn(r'$\tau$', inputs)
+                self.assertFalse(inputs & {r'$\mathbf{X}$', r'$\mathbf{P}$', r'$\mathbf{S}$'})
+                charges = {x['name']: x['count'] for x in model['operations'] + model['storage']}
+                deterministic = theorem_data(BLOCK.search(core.body)['body'])['models']['exact']
+                previous = {x['name']: x['count'] for x in deterministic['operations'] + deterministic['storage']}
+                draws = r'n\ell'
+                if 'generalized-nystrom' in alg:
+                    draws += '+mp'
+                elif alg == 'rbki-sum':
+                    draws += '+np'
+                self.assertEqual('decl:NLAlib.LowRank.Gaussian.indepFun_blocks' in model['sources'],
+                                 '+' in draws)
+                self.assertEqual(charges.pop('Gaussian draws'), '$' + draws + '$')
+                self.assertEqual(charges.pop('Peak scratch entries'),
+                                 '$' + draws + '+' + previous.pop('Peak scratch entries')[1:])
+                self.assertEqual(charges, previous)
+        self.assertEqual(count, 19)
 
     def test_ready_implementation_headlines_cover_the_declared_models(self):
         for page in self.pages.values():
@@ -569,6 +753,11 @@ class ExtendedImplementationTests(unittest.TestCase):
                             effective = viewer | variant
                             field = 'sources' if 'label' in viewer or 'accuracy' in effective else 'algorithm_sources'
                             self.assertTrue(effective.get(field))
+                            for required in ('input', 'output', 'algorithm', 'algorithm_sources',
+                                             'cost', 'operations', 'storage', 'cost_sources'):
+                                self.assertTrue(effective.get(required), (viewer['id'], required))
+                            if binding := effective.get('certified_model'):
+                                self.assertTrue(effective.get('finite_execution'), binding['algorithm'])
 
 
 @unittest.skipUnless(os.environ.get('NLA_DENSE_DATA') and os.environ.get('NLA_DENSE_SOURCE'),
@@ -584,6 +773,27 @@ class ExtendedPublishedEvidenceTests(unittest.TestCase):
         whole_definitions(cls.data['decls'], source)
         cls.declarations = {d['name']: d for d in cls.data['decls']}
         cls.pages = load_pages(CONTENT)
+
+    def test_batched_bounds_follow_each_selected_certificate(self):
+        if 'NLAlib.HutchPlusPlus.Oracle.Certification.arithmetic' not in self.declarations:
+            self.skipTest('Snapshot predates the two-pass estimator arithmetic theorem')
+        bounds = set()
+        for record in self.declarations.values():
+            deps = record.get('typeDeps', [])
+            if record['kind'] == 'theorem' and 'NLAlib.Ops.Algorithm.BoundedBy' in deps:
+                bounds.update(deps)
+        for page in self.pages.values():
+            if page.kind != 'implementation' or page.meta.get('status') != 'ready':
+                continue
+            data = theorem_data(BLOCK.search(page.body)['body'], self.declarations)
+            for variant in data.get('models', {}).values() or [{}]:
+                effective = data | variant
+                binding = effective.get('certified_model', {})
+                if 'batched' in binding.get('profile', ''):
+                    with self.subTest(page=page.key):
+                        self.assertIn(binding['algorithm'], bounds)
+                        finite = effective['finite_execution']['source'].removeprefix('decl:')
+                        self.assertIn(binding['algorithm'], self.declarations[finite]['typeDeps'])
 
     def test_spectral_implementation_resources_are_visible_in_each_model(self):
         families = {'hermitian-spectral-bisection', 'complex-schur-spectral-subdivision', 'qr-iteration'}

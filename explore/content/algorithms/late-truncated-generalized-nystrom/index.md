@@ -18,11 +18,17 @@ search_aliases:
 - truncated GN
 - late truncated GN
 - truncated generalized Nystrom
-result_ids:
-- tgn-expected-error
-- truncated-gn-lower-bound
 uses:
 - generalized-nystrom
+implementation_groups:
+- title: Generalized Nyström with late truncation
+  summary: Draw two independent sketches before the first query. Return two low-rank factors.
+  implementations:
+  - gaussian
+  - batched
+  execution_labels:
+    gaussian: Gaussian tape
+    batched: Supplied sketches
 ---
 
 Late-truncated generalized Nyström (TGN) truncates the completed GN approximation to the target rank.
@@ -33,11 +39,9 @@ Late-truncated generalized Nyström (TGN) truncates the completed GN approximati
 
 {{ generated:implementations }}
 
-## Mathematical guarantees
+## Mathematical analyses
 
-{{ statement:nlalib-integral-frobnorm-sub-truncatedsvd-generalizednystrom-sq-le-one-add-of-haslaw-gaussianmatrix-of-truncatedgeneralizednystromrangedim-le }}
-
-{{ statement:truncated-gn-lower-bound }}
+{{ generated:analyses }}
 
 ## Components
 

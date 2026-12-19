@@ -26,11 +26,6 @@ search_aliases:
 source_guides:
 - docs/algorithms/Block-Golub-Kahan.md
 library_results: false
-result_ids:
-- block-golub-kahan-existence
-- block-golub-kahan-krylov-range
-- block-golub-kahan-band-structure
-- block-golub-kahan-factored-output
 implementation_groups:
 - title: Fully reorthogonalized block Golub–Kahan
   summary: Alternate forward and adjoint products with basis extensions.
@@ -56,6 +51,10 @@ The column driver applies each operator one vector at a time. With block access,
 
 {{ generated:implementations }}
 
+## Mathematical analyses
+
+{{ generated:analyses }}
+
 ## Definition
 
 The process is defined over an orthogonalization step given by a contract, not by a formula.
@@ -63,24 +62,6 @@ The process is defined over an orthogonalization step given by a contract, not b
 {{ statement:nlalib-isbasisextension-12a7ec72 }}
 
 {{ statement:nlalib-isblockgolubkahan-4dfc5d02 }}
-
-## Mathematical guarantees
-
-These statements hold in exact arithmetic, for every $\mathbf{A}$, every start block, and every exact extension scheme. Dependent start columns, rank-deficient $\mathbf{A}$, and breakdown inside the run are included: a dropped direction is a zero column of the stored basis.
-
-{{ statement:nlalib-isblockgolubkahan-mul-blockprefix-right-eq }}
-
-{{ statement:nlalib-isblockgolubkahan-conjtranspose-mul-left-eq }}
-
-{{ statement:nlalib-isblockgolubkahan-gramdefect-right-eq-zero }}
-
-{{ statement:nlalib-isblockgolubkahan-range-blockprefix-right }}
-
-{{ statement:block-golub-kahan-band-structure }}
-
-{{ statement:block-golub-kahan-existence }}
-
-{{ statement:block-golub-kahan-factored-output }}
 
 ## Components
 
@@ -93,10 +74,6 @@ The orthogonalization step is a parameter of the process. The scheme the library
 The process returns bases and coefficients. Using the factors for an approximation task is a further algorithmic step with its own page.
 
 {{ generated:applications }}
-
-## Further results
-
-{{ generated:results }}
 
 ## Mathematical background
 

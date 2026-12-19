@@ -18,9 +18,15 @@ search_aliases:
 - NysSI
 - Nyström power iteration
 library_results: false
-result_ids:
-- nyssi-gapped-error
-- nyssi-gapless-error
+implementation_groups:
+- title: Nyström subspace iteration
+  summary: Draw the starting block before the first query. Return two low-rank factors.
+  implementations:
+  - gaussian
+  - batched
+  execution_labels:
+    gaussian: Gaussian tape
+    batched: Supplied sketch
 ---
 
 Use a powered test matrix in a Nyström approximation of a positive-semidefinite matrix. This page concerns the untruncated approximation. Its rank-$r$ truncation is on the [late-truncated Nyström subspace iteration](/explore/algorithms/late-truncated-nyssi/) page.
@@ -28,6 +34,10 @@ Use a powered test matrix in a Nyström approximation of a positive-semidefinite
 ## Implementations
 
 {{ generated:implementations }}
+
+## Mathematical analyses
+
+{{ generated:analyses }}
 
 ## Definition
 
@@ -38,20 +48,6 @@ The library states its results for the Nyström approximation with the powered t
 ## Components
 
 {{ generated:components }}
-
-## Mathematical guarantees
-
-These are upper bounds on the expected spectral error, not its square, for a real positive-semidefinite $\mathbf{A}$ of order $n$, an $n\times\ell$ test matrix $\mathbf{X}$ with independent standard normal entries, and every number of power steps $p\ge0$.
-
-{{ statement:nyssi-gapped-error }}
-
-{{ statement:nyssi-gapless-error }}
-
-The same result groups contain a relative form of the gapless bound with a factor $(1+\varepsilon)^2$ and forms that give a sufficient number of power steps; they are in the Library.
-
-## Further results
-
-{{ generated:results }}
 
 ## Used by other algorithms
 

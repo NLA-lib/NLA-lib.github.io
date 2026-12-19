@@ -11,11 +11,6 @@ theory:
 - random-matrices
 - sketching-theory
 library_results: false
-result_ids:
-- sketch-and-precondition
-- sketch-and-precondition-ls
-- sketch-and-precondition-convergence
-- sketch-and-precondition-realisation
 ---
 
 Build a preconditioner from a sketch before solving the original problem.
@@ -24,15 +19,13 @@ Build a preconditioner from a sketch before solving the original problem.
 
 {{ generated:implementations }}
 
+## Mathematical analyses
+
+{{ generated:analyses }}
+
 ## Definition
 
 {{ statement:sketch-and-precondition-least-squares-b2f1a8ae }}
-
-
-
-## Results
-
-{{ generated:results }}
 
 ## Mathematical background
 

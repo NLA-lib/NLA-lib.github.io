@@ -4,22 +4,13 @@ kind: implementation
 id: standard
 algorithm: block-conjugate-gradient
 title: Block recurrence
-summary: Placeholder for a reviewed block CG recurrence and treatment of rank loss.
+summary: Advance several right-hand sides with a block recurrence.
 status: placeholder
+superseded_by: batched
 ---
+
+Advance several right-hand sides with a block recurrence. This library snapshot has no verified routine for this variant.
 
 ## Mathematical method
 
 {{ generated:mathematical-method }}
-
-## Definition
-
-Reviewed block pseudocode will be added here.
-
-## Operations and Storage
-
-The block size, matrix access, and stored bases will determine these bounds.
-
-## Accuracy
-
-A connection to the mathematical block method is required before exposing arithmetic models.

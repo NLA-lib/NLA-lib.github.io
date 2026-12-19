@@ -11,11 +11,6 @@ theory:
 - concentration
 - sketching-theory
 library_results: false
-result_ids:
-- countsketch-second-moment
-- countsketch-jl-moment
-- countsketch-osi
-- amm-countsketch
 ---
 
 Use a sparse randomized embedding to compress a vector or matrix.
@@ -24,19 +19,13 @@ Use a sparse randomized embedding to compress a vector or matrix.
 
 {{ generated:implementations }}
 
+## Mathematical analyses
+
+{{ generated:analyses }}
+
 ## Definition
 
 {{ statement:nlalib-countsketchmatrix-161d8fd6 }}
-
-
-
-## Mathematical guarantees
-
-{{ statement:countsketch-second-moment }}
-
-## Further results
-
-{{ generated:results }}
 
 ## Mathematical background
 

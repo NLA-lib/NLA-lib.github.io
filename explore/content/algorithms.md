@@ -10,4 +10,6 @@ order: 0
 
 Choose a task, then browse the methods organized for that problem. A method may appear under several tasks; every entry links to its shared canonical page.
 
+[View the Explorer map](/explore/map/)
+
 {{ generated:tasks }}

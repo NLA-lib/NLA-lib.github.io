@@ -18,6 +18,7 @@ source_guides:
 - docs/algorithms/Sign-Deflation.md
 uses:
 - qr
+library_results: false
 ---
 
 The deflation component used by spectral bisection extracts a basis from a sampled matrix image. It is distinct from locking already converged eigenvectors in an iterative eigensolver.
@@ -28,15 +29,13 @@ The deflation component used by spectral bisection extracts a basis from a sampl
 
 {{ generated:implementations }}
 
+## Mathematical analyses
+
+{{ generated:analyses }}
+
 ## Definition
 
 {{ statement:randomized-subspace-extraction-a0a6bea3 }}
-
-
-
-## Results
-
-{{ generated:results }}
 
 ## Components
 

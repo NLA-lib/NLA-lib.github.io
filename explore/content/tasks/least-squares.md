@@ -18,6 +18,7 @@ groups:
     iteratively.
   algorithms:
   - lsqr
+  - lsmr
   - cgls
   family: residual-minimization-methods
 - id: sketched

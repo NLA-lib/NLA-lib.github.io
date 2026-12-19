@@ -11,13 +11,6 @@ theory:
 - concentration
 - sketching-theory
 library_results: false
-result_ids:
-- srht-flattening
-- srht-ose
-- srht-osi
-- srht-pcp
-- jl-srht
-- amm-srht-spectral
 ---
 
 Combine randomized signs, a structured orthogonal transform, and sampling.
@@ -26,19 +19,13 @@ Combine randomized signs, a structured orthogonal transform, and sampling.
 
 {{ generated:implementations }}
 
+## Mathematical analyses
+
+{{ generated:analyses }}
+
 ## Definition
 
 {{ statement:nlalib-srhtmatrix-604d3a67 }}
-
-
-
-## Mathematical guarantees
-
-{{ statement:srht-flattening }}
-
-## Further results
-
-{{ generated:results }}
 
 ## Mathematical background
 

@@ -5,8 +5,6 @@ id: iterative-sketching
 title: Iterative sketching
 summary: Use a fixed sketched Gram matrix to precondition repeated least-squares corrections.
 status: outline
-result_ids:
-- iterative-sketching-convergence
 theory:
 - sketching-theory
 - pseudoinverses
@@ -14,9 +12,13 @@ theory:
 
 {{ statement:iterative-sketching-4d02220c }}
 
-## Results
+## Implementations
 
-{{ generated:results }}
+{{ generated:implementations }}
+
+## Mathematical analyses
+
+{{ generated:analyses }}
 
 ## Mathematical background
 

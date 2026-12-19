@@ -32,106 +32,121 @@ search_aliases:
 - dense scalar PCG
 ---
 
-::: implementation-theorem
-id: stored-pcg-prefix
-certified_model: {profile: rounded-real, algorithm: NLAlib.Krylov.CG.HSPCG.Rounded.Stored.Certification.algorithm}
-label: Main theorem
-title: Stored scalar PCG prefix
-input:
-- name: $\mathbf A,\mathbf C$
-  type: Two stored real symmetric positive-definite $n\times n$ matrices
-- name: $\mathbf b$
-  type: Right-hand side in $\mathbb R^n$
-- name: $k$
-  type: Nonnegative cap
-output:
-- name: $\widehat{\mathbf x}$
-  type: Stored iterate of length $n$
-- name: $\widehat{\mathbf r}$
-  type: Stored recurrence residual of length $n$
-- name: $\widehat{\mathbf z}$
-  type: Stored preconditioned residual of length $n$
-- name: $\widehat{\mathbf p}$
-  type: Stored search direction of length $n$
-algorithm: |-
-  ```text
-  x = literal_zero_vector(n)
-  r = copy(b)
-  z = dense_scalar_matvec(C, r)
-  p = copy(z)
-  allocate pairing_cache
-  pairing_cache = sequential_dot(r, z)
-  for at most cap rounds, while pairing_cache > 0:
-      allocate q[n], v[n], t[4]
-      rho = sequential_dot(r, z)
-      q = dense_scalar_matvec(A, p)
-      curvature = sequential_dot(p, q)
-      alpha = rho / curvature
-      x = axpy(alpha, p, x)
-      neg_alpha = -alpha
-      r = axpy(neg_alpha, q, r)
-      z = dense_scalar_matvec(C, r)
-      beta = sequential_dot(r, z) / rho
-      v = copy(z)
-      v = axpy(beta, p, v)
-      p = copy(v)
-      release q, v, t
-      pairing_cache = sequential_dot(r, z)
-  release pairing_cache
-  return x, r, z, p
-  ```
-
-  All vector operations, both dense products and dot reductions are expanded into scalar loops. The program writes the zero iterate itself.
-algorithm_sources:
-- decl:NLAlib.Krylov.CG.HSPCG.Rounded.Stored.Certification.program
-- decl:NLAlib.Krylov.CG.HSPCG.Rounded.Stored.zeroStartRoutine
-assumptions: |-
-  Scalar arithmetic satisfies the standard relative-error model with $u\ge0$, and decoded comparisons are exact. Supply live separated operands with the declared capacities. Let
-
-  $$\sigma(\mathbf A)\subseteq[a_0,a_1],\quad\sigma(\mathbf C)\subseteq[c_0,c_1],\quad a_0,c_0>0.$$
-
-  Choose $0\le E\le1/100$ satisfying `Standard.Accuracy` for both stored dense actions and sequential vector loops (in particular $16u\le E$), and require
-
-  $$6Ea_1\le a_0,\qquad6Ec_1\le c_0,\qquad E\left(1024\frac{a_1}{a_0}\frac{c_1}{c_0}\right)^{k+1}\le\frac12.$$
-accuracy: The run succeeds, releases its scoped scratch and stores the terminal state of a rounded zero-start PCG
-  prefix of length $m\le k$ for these same stored matrices and right-hand side. If $m<k$, the stored recurrence
-  residual is zero. Zero-length prefixes and a zero right-hand side are included. This residual need not equal $\mathbf
-  b-\mathbf A\widehat{\mathbf x}$ after rounding; no solution-error convergence rate is claimed for this endpoint.
-cost: The unit-instruction bound applies to both work and sequential span.
-operations:
-- name: Total unit-cost instructions
-  count: $O(n^2k+n^2+nk+k+n+1)$
-  unit: instructions
-  guarantee: At most $66n^2k+33n^2+228nk+390k+73n+181$ instructions, including scalar operations, comparisons, indexing,
-    addressing, loops and allocation.
-storage:
-- name: Abstract cell
-  count: $2n^2+5n+S$
-  details: Supplied storage includes the two dense matrices, right-hand side and all four output capacities. Scratch
-    includes the stopping cache, step buffers and workspace of the actual lowered scalar program. These are abstract
-    cells, not native bytes.
-  parts:
-  - name: Supplied storage
-    count: $2n^2+5n$
-  - name: Scratch
-    count: $S=\operatorname{staticPeak}(R,P_{\mathrm{scalar}})$
-sources:
-- decl:NLAlib.Krylov.CG.HSPCG.Rounded.Stored.Certification.algorithm_checked
-- decl:NLAlib.Krylov.CG.HSPCG.Rounded.Stored.Certification.eval_countPoly_program
-- decl:NLAlib.Krylov.CG.HSPCG.Rounded.Stored.Certification.countedSpecification
-- decl:NLAlib.Krylov.CG.HSPCG.Rounded.Stored.Certification.initialBytes_problem
-::: end-implementation-theorem
-
-This program reads a real symmetric positive-definite system matrix $A$, a
-real symmetric positive-definite **inverse** preconditioner $C$, and a right-hand
-side $b$. Both matrix actions read the supplied dense matrix words through scalar
+This program reads a real symmetric positive-definite system matrix $\mathbf{A}$, a
+real symmetric positive-definite **inverse** preconditioner $\mathbf{C}$, and a right-hand
+side $\mathbf{b}$. Both matrix actions read the supplied dense matrix words through scalar
 row loops. The preconditioner is supplied, rather than constructed by the solver.
 The endpoint is a certified prefix of a rounded PCG run; reaching the iteration
 cap does not assert convergence.
 
-## Algorithm
+::: implementation
+schema: implementation/v1
+id: stored-pcg-prefix
+label: Main theorem
+title: Stored scalar PCG prefix
+contract:
+  certified_model:
+    profile: rounded-real
+    algorithm: NLAlib.Krylov.CG.HSPCG.Rounded.Stored.Certification.algorithm
+procedure:
+  input:
+  - name: $\mathbf A,\mathbf C$
+    type: Two stored real symmetric positive-definite $n\times n$ matrices
+  - name: $\mathbf b$
+    type: Right-hand side in $\mathbb R^n$
+  - name: $k$
+    type: Nonnegative cap
+  output:
+  - name: $\widehat{\mathbf x}$
+    type: Stored iterate of length $n$
+  - name: $\widehat{\mathbf r}$
+    type: Stored recurrence residual of length $n$
+  - name: $\widehat{\mathbf z}$
+    type: Stored preconditioned residual of length $n$
+  - name: $\widehat{\mathbf p}$
+    type: Stored search direction of length $n$
+  algorithm: |-
+    ```text
+    x = literal_zero_vector(n)
+    r = copy(b)
+    z = dense_scalar_matvec(C, r)
+    p = copy(z)
+    allocate pairing_cache
+    pairing_cache = sequential_dot(r, z)
+    for at most cap rounds, while pairing_cache > 0:
+        allocate q[n], v[n], t[4]
+        rho = sequential_dot(r, z)
+        q = dense_scalar_matvec(A, p)
+        curvature = sequential_dot(p, q)
+        alpha = rho / curvature
+        x = axpy(alpha, p, x)
+        neg_alpha = -alpha
+        r = axpy(neg_alpha, q, r)
+        z = dense_scalar_matvec(C, r)
+        beta = sequential_dot(r, z) / rho
+        v = copy(z)
+        v = axpy(beta, p, v)
+        p = copy(v)
+        release q, v, t
+        pairing_cache = sequential_dot(r, z)
+    release pairing_cache
+    return x, r, z, p
+    ```
 
-The seven caller buffers contain $A$, $C$, $b$, and four length-$n$ output
+    All vector operations, both dense products and dot reductions are expanded into scalar loops. The program writes the zero iterate itself.
+  algorithm_sources:
+  - decl:NLAlib.Krylov.CG.HSPCG.Rounded.Stored.Certification.program
+  - decl:NLAlib.Krylov.CG.HSPCG.Rounded.Stored.zeroStartRoutine
+work:
+  cost: The unit-instruction bound applies to both work and sequential span.
+  operations:
+  - name: Total unit-cost instructions
+    count: $O(n^2k+n^2+nk+k+n+1)$
+    unit: instructions
+    guarantee: At most $66n^2k+33n^2+228nk+390k+73n+181$ instructions, including scalar operations, comparisons, indexing,
+      addressing, loops and allocation.
+space:
+  storage:
+  - name: Abstract cell
+    count: $2n^2+5n+S$
+    details: Supplied storage includes the two dense matrices, right-hand side and all four output capacities. Scratch
+      includes the stopping cache, step buffers and workspace of the actual lowered scalar program. These are abstract
+      cells, not native bytes.
+    parts:
+    - name: Supplied storage
+      count: $2n^2+5n$
+    - name: Scratch
+      count: $S=\operatorname{staticPeak}(R,P_{\mathrm{scalar}})$
+evidence:
+  cost_sources:
+  - decl:NLAlib.Krylov.CG.HSPCG.Rounded.Stored.Certification.eval_countPoly_program
+  - decl:NLAlib.Krylov.CG.HSPCG.Rounded.Stored.Certification.countedSpecification
+  - decl:NLAlib.Krylov.CG.HSPCG.Rounded.Stored.Certification.initialBytes_problem
+result:
+  assumptions: |-
+    Scalar arithmetic satisfies the standard relative-error model with $u\ge0$, and decoded comparisons are exact. Supply live separated operands with the declared capacities. Let
+
+    $$\sigma(\mathbf A)\subseteq[a_0,a_1],\quad\sigma(\mathbf C)\subseteq[c_0,c_1],\quad a_0,c_0>0.$$
+
+    Choose $0\le E\le1/100$ satisfying `Standard.Accuracy` for both stored dense actions and sequential vector loops (in particular $16u\le E$), and require
+
+    $$6Ea_1\le a_0,\qquad6Ec_1\le c_0,\qquad E\left(1024\frac{a_1}{a_0}\frac{c_1}{c_0}\right)^{k+1}\le\frac12.$$
+  accuracy: The run succeeds, releases its scoped scratch and stores the terminal state of a rounded zero-start PCG prefix
+    of length $m\le k$ for these same stored matrices and right-hand side. If $m<k$, the stored recurrence residual is
+    zero. Zero-length prefixes and a zero right-hand side are included. This residual need not equal $\mathbf b-\mathbf
+    A\widehat{\mathbf x}$ after rounding; no solution-error convergence rate is claimed for this endpoint.
+  finite_execution:
+    source: decl:NLAlib.Krylov.CG.HSPCG.Rounded.Stored.Certification.algorithm_checked
+    statement: When the finite backend admits the input sizes and initial words, meets the primitive contracts, and supplies
+      the certified payload and instruction budgets, the bounded execution returns the same kind of rounded prefix within
+      those limits.
+  sources:
+  - decl:NLAlib.Krylov.CG.HSPCG.Rounded.Stored.Certification.algorithm_checked
+::: end-implementation
+
+## @procedure
+
+The seven caller buffers contain $\mathbf{A}$, $\mathbf{C}$, $\mathbf{b}$, and four length-$n$ output
 capacities $x,r,z,p$. Matrix storage is column-major, with entry $(i,j)$ at
 offset $jn+i$. The routine isolates the two read-only matrix operands and
 requires the buffer separation and capacities expressed by its interface.
@@ -171,7 +186,7 @@ need no initialized iterate: the program writes $x=0$ itself.
 
 {{ generated:implementation-source }}
 
-## Model of arithmetic
+## @contract
 
 {{ generated:arithmetic-model-selector }}
 
@@ -189,7 +204,7 @@ most $E/16$, and vector-update error at most $E$.
 :::
 
 The input spectral windows must satisfy
-$\sigma(A)\subseteq[a_0,a_1]$ and $\sigma(C)\subseteq[c_0,c_1]$, with
+$\sigma(\mathbf{A})\subseteq[a_0,a_1]$ and $\sigma(\mathbf{C})\subseteq[c_0,c_1]$, with
 $a_0,c_0>0$. In addition to the local accuracy envelope, require
 $$
 6Ea_1\le a_0,\qquad 6Ec_1\le c_0,\qquad
@@ -199,7 +214,7 @@ These are sufficient hypotheses for this particular rounded prefix theorem.
 They are not an unconditional precision recommendation for all PCG runs.
 The relative-error model does not supply finite-range or underflow guarantees.
 
-## Operations and Storage
+## @resources
 
 ::: theorem decl:NLAlib.Krylov.CG.HSPCG.Rounded.Stored.Certification.eval_countPoly_program name="Explicit scalar instruction bound"
 For order $n$ and cap $k$, the fixed scalar program has the upper bound
@@ -224,7 +239,7 @@ cache, the scoped step buffers and the workspace of the expanded scalar loops.
 No native byte or bit-operation estimate is asserted.
 :::
 
-## Accuracy
+## @results
 
 ::: theorem decl:NLAlib.Krylov.CG.HSPCG.Rounded.Stored.zeroStartRoutine_meets name="Stored scalar routine judgment"
 Under the standard scalar model, exact comparisons, the stated spectral and
@@ -253,11 +268,11 @@ and span.
 A zero-length prefix records the actual initialized state and pairing bound.
 A positive-length prefix identifies an existing `PCGRun` with the same matrix,
 stored preconditioner action, right-hand side, allowance and terminal state.
-The residual here is the recurrence residual; it need not equal $b-Ax$ exactly
+The residual here is the recurrence residual; it need not equal $\mathbf{b}-\mathbf{A}\mathbf{x}$ exactly
 after rounded updates.
 :::
 
-## Not yet presented
+## @coverage
 
 This endpoint does not certify a general starting guess, build an incomplete
 factorization preconditioner, or turn the cap into a requested solution-error
@@ -266,6 +281,6 @@ transfer to a rounded run; they are not asserted as a convergence rate for
 this stored scalar endpoint. The matrix-free standard recurrence is a
 [different implementation](/explore/algorithms/preconditioned-conjugate-gradient/implementations/standard/).
 
-## Mathematical method
+## @background
 
 {{ generated:mathematical-method }}

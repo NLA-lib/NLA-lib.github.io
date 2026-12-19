@@ -7,8 +7,6 @@ summary: Use inverse averaging to compute a matrix sign.
 status: outline
 library_algorithm: matrix-sign-newton
 library_results: false
-result_ids:
-- matrix-sign-newton
 theory:
 - matrix-functions
 - singular-values
@@ -18,9 +16,13 @@ search_aliases:
 
 {{ statement:nlalib-signnewtoniterate-ccee634c }}
 
-## Results
+## Implementations
 
-{{ generated:results }}
+{{ generated:implementations }}
+
+## Mathematical analyses
+
+{{ generated:analyses }}
 
 ## Used by other algorithms
 

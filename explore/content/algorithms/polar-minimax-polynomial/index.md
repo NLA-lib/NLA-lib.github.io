@@ -7,8 +7,6 @@ summary: Apply a sequence of odd polynomial singular-value filters.
 status: outline
 library_algorithm: polar-minimax-polynomial
 library_results: false
-result_ids:
-- polar-minimax-polynomial-iteration
 theory:
 - matrix-functions
 - singular-values
@@ -20,9 +18,13 @@ families:
 
 {{ statement:nlalib-oddmatrixiterate-062e6bec }}
 
-## Results
+## Implementations
 
-{{ generated:results }}
+{{ generated:implementations }}
+
+## Mathematical analyses
+
+{{ generated:analyses }}
 
 ## Mathematical background
 
