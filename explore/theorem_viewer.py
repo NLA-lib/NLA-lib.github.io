@@ -325,6 +325,20 @@ def theorem_data(body, declarations=()):
     return data
 
 
+def certified_bounds(algorithm, declarations):
+    """Find additional bounds from theorem statements in this library snapshot."""
+    if not isinstance(declarations, dict):
+        return []
+    bounds = []
+    for name in declarations.get(algorithm, {}).get('statement_callers', []):
+        record = declarations.get(name, {})
+        deps = record.get('statement_dependencies', [])
+        if (record.get('kind') == 'theorem' and algorithm in deps
+                and 'NLAlib.Ops.Algorithm.BoundedBy' in deps):
+            bounds.append(name)
+    return bounds
+
+
 def source_refs(text, declarations=(), models=(), legacy_profiles=None):
     """Formal sources visible in viewer evidence, including scoped model variants."""
     unavailable = {model['id'] for model in models if not model_available(model, declarations)}
@@ -335,6 +349,8 @@ def source_refs(text, declarations=(), models=(), legacy_profiles=None):
             binding = section.get('certified_model')
             if binding and binding['algorithm'] in declarations and (legacy_profiles is None or binding['profile'] in legacy_profiles):
                 yield 'decl', binding['algorithm']
+                for bound in certified_bounds(binding['algorithm'], declarations):
+                    yield 'decl', bound
             for field in ('algorithm_sources', 'cost_sources', 'sources'):
                 for ref in section.get(field, []):
                     kind, name = ref.split(':', 1)
@@ -861,6 +877,11 @@ def render(body, page, markdown, evidence, declarations=(), *, primary=False, op
                     parts['model_note'] = original_note
                 certified[key] = binding['algorithm']
                 sources.add(binding['algorithm'])
+                listed = set(data.get('cost_sources', [])) | set(variants[key].get('cost_sources', []))
+                bounds = ['decl:' + name for name in certified_bounds(certified[key], declarations)
+                          if 'decl:' + name not in listed]
+                if bounds:
+                    parts['cost_sources'] = parts.get('cost_sources', '') + render_sources(bounds)
         if profile and profile[1]:
             note = parts.get('model_note', '')
             if note and parts.get('algorithm'):

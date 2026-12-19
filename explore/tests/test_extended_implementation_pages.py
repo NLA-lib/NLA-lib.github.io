@@ -25,6 +25,25 @@ IMPLEMENTATIONS = {
 
 
 class ExtendedImplementationTests(unittest.TestCase):
+    def test_additive_bounds_follow_the_certificate_in_each_snapshot(self):
+        from theorem_viewer import certified_bounds
+        alg = 'N.algorithm'
+        bounded = 'NLAlib.Ops.Algorithm.BoundedBy'
+        records = {alg: {'statement_callers': ['flops', 'reads', 'other', 'helper', 'correct']},
+                   'flops': {'kind': 'theorem', 'statement_dependencies': [alg, bounded]},
+                   'reads': {'kind': 'theorem', 'statement_dependencies': [bounded, alg]},
+                   'other': {'kind': 'theorem', 'statement_dependencies': ['N.other', bounded]},
+                   'helper': {'kind': 'def', 'statement_dependencies': [alg, bounded]},
+                   'correct': {'kind': 'theorem', 'statement_dependencies': [alg]}}
+        self.assertEqual(certified_bounds(alg, records), ['flops', 'reads'])
+        self.assertEqual(certified_bounds(alg, {alg: {}}), [])
+        block = ("::: implementation-theorem\n"
+                 "certified_model: {profile: exact, algorithm: N.algorithm}\n"
+                 "::: end-implementation-theorem")
+        self.assertEqual(list(source_refs(block, records)),
+                         [('decl', alg), ('decl', 'flops'), ('decl', 'reads')])
+        self.assertEqual(list(source_refs(block, records, legacy_profiles=set())), [])
+
     @classmethod
     def setUpClass(cls):
         cls.pages = load_pages(CONTENT)

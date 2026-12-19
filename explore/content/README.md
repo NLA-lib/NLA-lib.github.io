@@ -530,6 +530,12 @@ constructors in the compiled result type against `certificate_model` in the
 library registry. A sampled profile requires both the tape extension and its
 base family. Older snapshots without the algorithm omit its certificate link.
 
+The Explorer adds a theorem to **Cost evidence** when its statement refers
+directly to both this algorithm certificate and `Ops.Algorithm.BoundedBy`.
+Each snapshot uses its own declaration index. Keep routine-level formulas
+and storage lemmas in `evidence.cost_sources`. The renderer suppresses a
+duplicate direct citation of an automatically discovered bound.
+
 See the [model audit](../docs/design/routine-operation-model-audit.md).
 
 An analysis that depends on a theorem absent from earlier snapshots can use

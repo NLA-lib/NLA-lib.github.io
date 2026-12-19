@@ -58,7 +58,8 @@ models:
         algorithm: NLAlib.Krylov.Arnoldi.Certification.algorithm
       operation_guarantees: Count $2n$ for a dot product or an axpy, $n$ for scaling and one for a square root or negation.
         Copies, tests and constants have zero arithmetic price. The static budget includes the guarded normalization
-        even when a zero norm makes the routine skip it.
+        even when a zero norm makes the routine skip it. The same basis routine also runs under the dense spectral model.
+        Its local arithmetic cost is unchanged because the routine never calls the SVD kernel.
     work:
       cost: Arnoldi costs $W=(k+1)(3n+1)+\frac{k(k+1)}{2}(4n+1)$ local arithmetic operations in the static budget. There
         are $k+1$ normalizations and $1+\cdots+k$ projections.
@@ -89,6 +90,8 @@ models:
       cost_sources:
       - decl:NLAlib.Krylov.Arnoldi.basis_oracleCost
       - decl:NLAlib.Krylov.Arnoldi.basis_resources
+      - if_declaration: NLAlib.Krylov.OracleSolvers.Certification.arnoldi_arithmetic
+        present: decl:NLAlib.Krylov.OracleSolvers.Certification.arnoldi_arithmetic
       - decl:NLAlib.SpectralKernels.arithmeticPrice
       - decl:NLAlib.Ops.Count.oracle_resources
       - decl:NLAlib.Ops.exec_within
